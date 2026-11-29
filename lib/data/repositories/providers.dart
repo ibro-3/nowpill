@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/deep_links/deep_link_bridge.dart';
+import '../../domain/deep_link_parser.dart';
 import '../backup/auto_backup_service.dart';
 import '../db/app_database.dart';
 import '../export/backup_service.dart';
@@ -97,6 +99,13 @@ NotificationService notificationService(Ref ref) {
     final parsed = parseReminderPayload(response.payload);
     if (parsed == null) return;
     final action = response.actionId;
+    if (action == null || action.isEmpty) {
+      // Plain tap: open the entity the reminder was about. Done/Snooze stay
+      // data-only actions and never navigate.
+      final route = AppDeepLinks.routeForReminderPayload(response.payload);
+      if (route != null) DeepLinkBridge.instance.openRoute(route);
+      return;
+    }
     if (action == kActionDone) {
       await applyDoneAction(db, parsed);
       // Surface the write to the reactive UI immediately.

@@ -110,7 +110,7 @@ void main() {
 
     await pumpScreen(tester, id);
     expect(find.textContaining('clean days'), findsOneWidget);
-    expect(find.text('Relapses: 1'), findsOneWidget);
+    expect(find.text('Relapse: 1'), findsOneWidget);
     expect(find.textContaining('Best day:'), findsNothing);
     await cleanup(tester);
   });

@@ -6,6 +6,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/l10n/service_strings.dart';
 import '../../domain/reminder_planner.dart';
 import 'notification_action_handler.dart';
 
@@ -94,6 +95,7 @@ class NotificationService {
       }
 
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+      final labels = ServiceStrings.current;
       final ios = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
@@ -102,9 +104,9 @@ class NotificationService {
           DarwinNotificationCategory(
             kIosReminderCategory,
             actions: [
-              DarwinNotificationAction.plain(kActionDone, 'Done'),
-              DarwinNotificationAction.plain(kActionSnooze10, 'Snooze 10 min'),
-              DarwinNotificationAction.plain(kActionSnooze60, 'Snooze 1 hour'),
+              DarwinNotificationAction.plain(kActionDone, labels.done),
+              DarwinNotificationAction.plain(kActionSnooze10, labels.snooze10),
+              DarwinNotificationAction.plain(kActionSnooze60, labels.snooze60),
             ],
           ),
         ],
@@ -165,21 +167,22 @@ class NotificationService {
   }
 
   NotificationDetails _details({ReminderOccurrence? occ}) {
+    final labels = ServiceStrings.current;
     return NotificationDetails(
       android: AndroidNotificationDetails(
         kReminderChannelId,
-        kReminderChannelName,
-        channelDescription: kReminderChannelDescription,
+        labels.channelName,
+        channelDescription: labels.channelDescription,
         importance: Importance.high,
         priority: Priority.high,
         // Done / Snooze actions (Phase 22). Handled in a background isolate
         // when the app is closed; see notificationBackgroundHandler.
         actions: occ == null
             ? null
-            : const [
-                AndroidNotificationAction(kActionDone, 'Done'),
-                AndroidNotificationAction(kActionSnooze10, 'Snooze 10 min'),
-                AndroidNotificationAction(kActionSnooze60, 'Snooze 1 hour'),
+            : [
+                AndroidNotificationAction(kActionDone, labels.done),
+                AndroidNotificationAction(kActionSnooze10, labels.snooze10),
+                AndroidNotificationAction(kActionSnooze60, labels.snooze60),
               ],
       ),
       iOS: DarwinNotificationDetails(
@@ -221,6 +224,7 @@ class NotificationService {
     ReminderOccurrence occ,
     AndroidScheduleMode mode,
   ) async {
+    final labels = ServiceStrings.current;
     try {
       if (supportsOsScheduling) {
         final when = tz.TZDateTime.from(occ.when, tz.local);
@@ -229,7 +233,7 @@ class NotificationService {
           scheduledDate: when,
           notificationDetails: _details(occ: occ),
           androidScheduleMode: mode,
-          title: 'NowPill reminder',
+          title: labels.title,
           body: occ.label,
           payload: occ.payload,
         );
@@ -240,7 +244,7 @@ class NotificationService {
         if (delay.isNegative) return;
         _fallbackTimers[id] = Timer(delay, () {
           _fallbackTimers.remove(id);
-          showNow(id: id, title: 'NowPill reminder', body: occ.label);
+          showNow(id: id, title: labels.title, body: occ.label);
         });
       }
     } catch (_) {
@@ -300,6 +304,7 @@ class NotificationService {
     required String label,
     required String payload,
   }) async {
+    final labels = ServiceStrings.current;
     await initialize();
     if (!supportsOsScheduling) {
       // Linux / web fallback: in-app timer.
@@ -308,7 +313,7 @@ class NotificationService {
       if (delay.isNegative) return;
       _fallbackTimers[id] = Timer(delay, () {
         _fallbackTimers.remove(id);
-        showNow(id: id, title: 'NowPill reminder', body: label);
+        showNow(id: id, title: labels.title, body: label);
       });
       return;
     }
@@ -316,29 +321,29 @@ class NotificationService {
     await _plugin.zonedSchedule(
       id: id,
       scheduledDate: tz.TZDateTime.from(when, tz.local),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           kReminderChannelId,
-          kReminderChannelName,
-          channelDescription: kReminderChannelDescription,
+          labels.channelName,
+          channelDescription: labels.channelDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
-            AndroidNotificationAction(kActionDone, 'Done'),
-            AndroidNotificationAction(kActionSnooze10, 'Snooze 10 min'),
-            AndroidNotificationAction(kActionSnooze60, 'Snooze 1 hour'),
+            AndroidNotificationAction(kActionDone, labels.done),
+            AndroidNotificationAction(kActionSnooze10, labels.snooze10),
+            AndroidNotificationAction(kActionSnooze60, labels.snooze60),
           ],
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           categoryIdentifier: kIosReminderCategory,
         ),
-        linux: LinuxNotificationDetails(),
-        web: WebNotificationDetails(),
+        linux: const LinuxNotificationDetails(),
+        web: const WebNotificationDetails(),
       ),
       androidScheduleMode: mode == AndroidScheduleMode.exactAllowWhileIdle
           ? AndroidScheduleMode.inexactAllowWhileIdle
           : mode,
-      title: 'NowPill reminder',
+      title: labels.title,
       body: label,
       payload: payload,
     );

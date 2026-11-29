@@ -51,10 +51,7 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
   String _modeLabel(UpdateCheckMode mode, AppLocalizations l10n) {
     return switch (mode) {
       UpdateCheckMode.off => l10n.updateModeOff,
-      UpdateCheckMode.manual => l10n.updateModeManual,
       UpdateCheckMode.startup => l10n.updateModeStartup,
-      UpdateCheckMode.daily => l10n.updateModeDaily,
-      UpdateCheckMode.weekly => l10n.updateModeWeekly,
     };
   }
 

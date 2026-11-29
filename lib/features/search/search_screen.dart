@@ -7,7 +7,6 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../habits/habit_detail_screen.dart';
 import '../habits/habit_icons.dart';
 import '../tasks/task_editor_sheet.dart';
 import 'search_providers.dart';
@@ -17,7 +16,11 @@ import 'search_providers.dart';
 /// Live-as-you-type; results grouped by entity with tap-through to the
 /// existing editors/detail screens.
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({this.initialQuery, super.key});
+
+  /// Optional deep-link query (`/search?q=…`). When absent the screen starts
+  /// with a clean search field, as before.
+  final String? initialQuery;
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -29,9 +32,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    // Start each visit with a clean query.
+    final initial = widget.initialQuery;
+    if (initial != null && initial.isNotEmpty) {
+      _controller.text = initial;
+    }
+    // Sync the provider after the first frame so the results stream sees the
+    // deep-linked query (or a clean one on a normal visit).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(searchQueryProvider.notifier).set('');
+      ref.read(searchQueryProvider.notifier).set(initial ?? '');
     });
   }
 
@@ -56,7 +64,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           variant: M3EIconButtonVariant.standard,
           icon: const Icon(M3EIcons.arrow_back),
           tooltip: l10n.back,
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.today);
+            }
+          },
         ),
       ),
       body: Column(
@@ -252,10 +266,9 @@ class _HabitResult extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: M3ECard(
         variant: M3ECardVariant.filled,
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => HabitDetailScreen(habitId: habit.id),
-          ),
+        onPressed: () => context.pushNamed(
+          AppRouteNames.habitDetail,
+          pathParameters: {'id': '${habit.id}'},
         ),
         // 12dp vertical padding + 24dp text line = a 48dp card target.
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

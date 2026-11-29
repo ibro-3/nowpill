@@ -69,7 +69,7 @@ class _TokenWalletState extends State<TokenWallet>
               children: [
                 for (var i = 0; i < maxTokens; i++)
                   Padding(
-                    padding: const EdgeInsets.only(right: 4),
+                    padding: const EdgeInsetsDirectional.only(end: 4),
                     child: _TokenSlot(
                       filled: i < widget.tokens,
                       // The newest filled slot pops when a token is earned.

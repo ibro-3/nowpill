@@ -115,63 +115,75 @@ class _YearHeatmapState extends State<YearHeatmap>
               // 53 columns + gaps fit the available width; cells stay square.
               const gap = 2.0;
               final cell = ((constraints.maxWidth - gap * 52) / 53)
-                  .floorToDouble();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _MonthLabels(
-                    weeks: weeks,
-                    cell: cell,
-                    gap: gap,
-                    theme: theme,
-                  ),
-                  const SizedBox(height: 4),
-                  // Individual year cells are only a few dp wide — far below
-                  // M3's 48dp target. Make the whole grid the gesture target
-                  // and map the tap position to a day instead of giving each
-                  // square its own tiny GestureDetector.
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) {
-                      final pitch = cell + gap;
-                      final w = (details.localPosition.dx / pitch)
-                          .floor()
-                          .clamp(0, weeks.length - 1);
-                      final d = (details.localPosition.dy / pitch)
-                          .floor()
-                          .clamp(0, 6);
-                      final day = weeks[w].monday.add(Duration(days: d));
-                      if (_canBackfill(day)) widget.onToggleDay(day);
-                    },
-                    child: SizedBox(
-                      height: cell * 7 + gap * 6,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var w = 0; w < weeks.length; w++) ...[
-                            if (w > 0) const SizedBox(width: gap),
-                            Column(
-                              children: [
-                                for (var d = 0; d < 7; d++) ...[
-                                  if (d > 0) const SizedBox(height: gap),
-                                  _YearCell(
-                                    day: weeks[w].monday.add(Duration(days: d)),
-                                    state: weeks[w].states[d],
-                                    color: widget.color,
-                                    size: cell,
-                                    backfillable: _canBackfill(
-                                      weeks[w].monday.add(Duration(days: d)),
-                                    ),
-                                  ),
-                                ],
+                  .floorToDouble()
+                  // Design decision: cap the cells so the year grid stays
+                  // legible on desktop and tappable on a narrow split view.
+                  .clamp(4.0, 14.0);
+              return Center(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _MonthLabels(
+                      weeks: weeks,
+                      cell: cell,
+                      gap: gap,
+                      theme: theme,
+                    ),
+                    const SizedBox(height: 4),
+                    // Individual year cells are only a few dp wide — far below
+                    // M3's 48dp target. Make the whole grid the gesture target
+                    // and map the tap position to a day instead of giving each
+                    // square its own tiny GestureDetector.
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapUp: (details) {
+                          final pitch = cell + gap;
+                          final w = (details.localPosition.dx / pitch)
+                              .floor()
+                              .clamp(0, weeks.length - 1);
+                          final d = (details.localPosition.dy / pitch)
+                              .floor()
+                              .clamp(0, 6);
+                          final day = weeks[w].monday.add(Duration(days: d));
+                          if (_canBackfill(day)) widget.onToggleDay(day);
+                        },
+                        child: SizedBox(
+                          height: cell * 7 + gap * 6,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (var w = 0; w < weeks.length; w++) ...[
+                                if (w > 0) const SizedBox(width: gap),
+                                Column(
+                                  children: [
+                                    for (var d = 0; d < 7; d++) ...[
+                                      if (d > 0) const SizedBox(height: gap),
+                                      _YearCell(
+                                        day: weeks[w].monday.add(
+                                          Duration(days: d),
+                                        ),
+                                        state: weeks[w].states[d],
+                                        color: widget.color,
+                                        size: cell,
+                                        backfillable: _canBackfill(
+                                          weeks[w].monday.add(
+                                            Duration(days: d),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ],
-                            ),
-                          ],
-                        ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               );
             },
           ),
@@ -197,7 +209,26 @@ class _MonthLabels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+    final l10n = AppLocalizations.of(context);
+    // Short month names come from the active locale (Spanish starts January
+    // with E, not J); the axis shows the first letter of each.
+    final months = [
+      for (final name in [
+        l10n.monthJan,
+        l10n.monthFeb,
+        l10n.monthMar,
+        l10n.monthApr,
+        l10n.monthMay,
+        l10n.monthJun,
+        l10n.monthJul,
+        l10n.monthAug,
+        l10n.monthSep,
+        l10n.monthOct,
+        l10n.monthNov,
+        l10n.monthDec,
+      ])
+        name.substring(0, 1),
+    ];
     // Label a column when it contains the 1st of a month (or the first
     // column, so the grid never starts unlabeled).
     final labels = <int, String>{};

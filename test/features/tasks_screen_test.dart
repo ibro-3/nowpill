@@ -184,4 +184,29 @@ void main() {
     expect(tasks.any((t) => t.title == 'Water plants'), isTrue);
     await cleanup(tester);
   });
+  testWidgets('long press enters multi-select and bulk completes tasks', (
+    tester,
+  ) async {
+    final repo = TaskRepository(db);
+    final id = await repo.create(title: 'Bulk task');
+    await repo.create(title: 'Other task');
+
+    await pumpScreen(tester);
+    await tester.tap(find.text('All').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.longPress(find.text('Bulk task'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('1 selected'), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('Complete'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect((await repo.getById(id))!.completedAt, isNotNull);
+    expect(find.text('1 selected'), findsNothing);
+    await cleanup(tester);
+  });
 }

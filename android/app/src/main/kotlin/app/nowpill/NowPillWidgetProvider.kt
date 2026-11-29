@@ -142,6 +142,7 @@ class NowPillWidgetProvider : AppWidgetProvider() {
 
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                data = android.net.Uri.parse("nowpill://today")
             }
             val pending = PendingIntent.getActivity(
                 context,

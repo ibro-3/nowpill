@@ -9,6 +9,7 @@ import '../../domain/enums.dart';
 import '../../domain/insights_engine.dart';
 import '../../domain/streak_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../undo/undo_snackbar.dart';
 import 'habit_editor_sheet.dart';
 import 'habit_icons.dart';
 import 'habit_providers.dart';
@@ -234,8 +235,13 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
       ),
     );
     if (confirmed == true) {
-      await ref.read(habitRepositoryProvider).delete(widget.habitId);
-      if (mounted) Navigator.of(context).pop();
+      final snapshot = await ref
+          .read(habitRepositoryProvider)
+          .deleteWithUndo(widget.habitId);
+      if (mounted) {
+        showDeleteUndo(context, ref, snapshot);
+        Navigator.of(context).pop();
+      }
     }
   }
 

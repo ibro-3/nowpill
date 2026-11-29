@@ -295,7 +295,7 @@ class _HabitEditorFormState extends ConsumerState<_HabitEditorForm> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 48,
+            height: 48 * MediaQuery.textScalerOf(context).scale(1.0),
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -313,7 +313,7 @@ class _HabitEditorFormState extends ConsumerState<_HabitEditorForm> {
                     in ref.watch(allRoutinesProvider).value ??
                         const <Routine>[])
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChipHitArea(
                       onTap: () => setState(() => _routineId = routine.id),
                       child: M3EChip(
@@ -499,7 +499,7 @@ class _HabitEditorFormState extends ConsumerState<_HabitEditorForm> {
           ],
           const SizedBox(height: 28),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: M3EButton(
               onPressed: _saving ? null : _save,
               label: Text(_isEdit ? l10n.save : l10n.addHabit),

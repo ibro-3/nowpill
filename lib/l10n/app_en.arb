@@ -1,14 +1,45 @@
 {
   "@@locale": "en",
   "appName": "NowPill",
+  "reminderChannelName": "Reminders",
+  "reminderChannelDescription": "Habit and task reminders scheduled by NowPill.",
+  "notificationDone": "Done",
+  "snooze10": "Snooze 10 min",
+  "snooze60": "Snooze 1 hour",
+  "notificationOpen": "Open NowPill",
+  "notificationTitle": "NowPill reminder",
+  "backupSaveLabel": "Save NowPill backup",
+  "backupPickLabel": "Choose a NowPill backup",
+  "backupShareSubject": "NowPill backup",
+  "syncFolderPickerLabel": "Choose the NowPill sync folder",
+  "syncFolderFallback": "Folder",
   "navToday": "Today",
   "navTasks": "Tasks",
   "navHabits": "Habits",
   "navStats": "Stats",
   "settings": "Settings",
   "back": "Back",
+  "notFoundTitle": "Page not found",
+  "notFoundBody": "That page isn't part of NowPill. It may have moved or the link may be out of date.",
+  "goToToday": "Go to Today",
   "cancel": "Cancel",
   "delete": "Delete",
+  "undo": "Undo",
+  "undoDeleted": "Deleted",
+  "selectItems": "Select items",
+  "bulkSelected": "{count} selected",
+  "@bulkSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkComplete": "Complete",
+  "bulkCheckIn": "Check in",
+  "bulkDelete": "Delete",
+  "selectAll": "Select all",
+  "clearSelection": "Clear selection",
   "create": "Create",
   "save": "Save",
   "replace": "Replace",
@@ -131,7 +162,7 @@
   "scheduleWeekdays": "Weekdays",
   "scheduleWeekly": "Weekly",
   "everyDay": "Every day",
-  "perWeek": "{value}× per week",
+  "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -147,7 +178,7 @@
   "weekdaySat": "Sat",
   "weekdaySun": "Sun",
   "goal": "Goal:",
-  "goalPerWeek": "{value}× / week",
+  "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
   "@goalPerWeek": {
     "placeholders": {
       "value": {
@@ -608,7 +639,7 @@
       }
     }
   },
-  "a11yStreak": "{count} day streak",
+  "a11yStreak": "{count, plural, =1{1 day streak} other{{count} day streaks}}",
   "@a11yStreak": {
     "placeholders": {
       "count": {
@@ -616,7 +647,7 @@
       }
     }
   },
-  "a11yTokens": "{count} freeze tokens",
+  "a11yTokens": "{count, plural, =1{1 freeze token} other{{count} freeze tokens}}",
   "@a11yTokens": {
     "placeholders": {
       "count": {
@@ -635,7 +666,7 @@
   "quitDate": "Quit date",
   "setQuitDate": "Set quit date",
   "clearQuitDate": "Clear quit date",
-  "daysClean": "{count} days clean",
+  "daysClean": "{count, plural, =1{1 day clean} other{{count} days clean}}",
   "@daysClean": {
     "placeholders": {
       "count": {
@@ -756,7 +787,7 @@
     }
   },
   "a11yExpandPaused": "Show habits paused for vacation",
-  "statsLastNDays": "Last {days} days",
+  "statsLastNDays": "{days, plural, =1{Last 1 day} other{Last {days} days}}",
   "@statsLastNDays": {
     "placeholders": {
       "days": {
@@ -769,7 +800,7 @@
   "statsHabitCompletion": "Habit completion",
   "statsRoutineComparison": "By routine",
   "statsCompletionEmpty": "No habit history yet.",
-  "insightDays": "{completed} of {tracked} days",
+  "insightDays": "{tracked, plural, =1{{completed} of 1 day} other{{completed} of {tracked} days}}",
   "@insightDays": {
     "placeholders": {
       "completed": {
@@ -780,7 +811,7 @@
       }
     }
   },
-  "insightWeeks": "{completed} of {tracked} weeks",
+  "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
   "@insightWeeks": {
     "placeholders": {
       "completed": {
@@ -791,7 +822,7 @@
       }
     }
   },
-  "insightCleanDays": "{completed} of {tracked} clean days",
+  "insightCleanDays": "{tracked, plural, =1{{completed} of 1 clean day} other{{completed} of {tracked} clean days}}",
   "@insightCleanDays": {
     "placeholders": {
       "completed": {
@@ -802,7 +833,7 @@
       }
     }
   },
-  "insightRelapses": "Relapses: {count}",
+  "insightRelapses": "{count, plural, =1{Relapse: 1} other{Relapses: {count}}}",
   "@insightRelapses": {
     "placeholders": {
       "count": {
@@ -829,7 +860,7 @@
   "insightTitle": "Insights",
   "insightNeutralHint": "Paused and frozen days are not counted.",
   "insightNoHistory": "Not enough history yet",
-  "insightHabitCount": "Habits: {count}",
+  "insightHabitCount": "{count, plural, =1{Habit: 1} other{Habits: {count}}}",
   "@insightHabitCount": {
     "placeholders": {
       "count": {
@@ -850,6 +881,24 @@
     }
   },
   "navChat": "To me",
+  "navPlanner": "Planner",
+  "plannerWeek": "Week of {date}",
+  "@plannerWeek": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plannerPreviousWeek": "Previous week",
+  "plannerNextWeek": "Next week",
+  "plannerThisWeek": "This week",
+  "plannerEmptyDay": "Nothing planned",
+  "plannerAddTask": "Add a task for this day",
+  "plannerToday": "Today",
+  "railExpand": "Expand navigation",
+  "railCollapse": "Collapse navigation",
+  "railMore": "More",
   "chatTitle": "Notes to me",
   "chatLinkError": "Could not open that link.",
   "chatLinkSemantic": "Link: {url}",
@@ -875,10 +924,7 @@
   "settingsUpdates": "Updates",
   "updateCheckMode": "Check for updates",
   "updateModeOff": "Off",
-  "updateModeManual": "Manual",
   "updateModeStartup": "On launch",
-  "updateModeDaily": "Daily",
-  "updateModeWeekly": "Weekly",
   "updateCheckNow": "Check now",
   "updateChecking": "Checking GitHub…",
   "updateLastChecked": "Last checked {date}",

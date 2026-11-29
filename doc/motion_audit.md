@@ -460,3 +460,24 @@ drift.
 `flutter analyze` clean; full `flutter test` green (568 tests), including the
 chat M3E compliance test (48dp delete target, token type steps, role contrast)
 and a 320dp / 2× text-scale chat layout regression.
+
+## v0.14 — adaptive layouts and hero-moment budget
+
+### From M3
+
+- M3 advises **one or two hero moments per product**; more are overwhelming.
+  NowPill's all-done celebration (ring overshoot + confetti + two-stage bloom)
+  remains the single hero. The new adaptive and navigation work adds no new
+  celebration, stagger or choreography.
+- M3's breakpoints (600/840/1200/1600dp), margins (16/24dp) and pane widths
+  (360dp expanded, 412dp large, 24dp spacer) are published values;
+  `core/layout/app_breakpoints.dart` mirrors them exactly.
+
+### My design decision (not in M3)
+
+- The 960dp content cap, 320dp feed column extent, 720dp chart cap, 14dp
+  year-heatmap cell cap and 500dp short-landscape threshold are local design
+  decisions; M3 does not publish these numbers.
+- The expanded rail's secondary section (Search, Archived, Settings) uses the
+  M3 expanded rail as the drawer replacement; the grouping of those three
+  destinations is ours.

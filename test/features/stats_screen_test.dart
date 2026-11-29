@@ -239,7 +239,7 @@ void main() {
     expect(find.text('Habit completion'), findsOneWidget);
     expect(find.text('By routine'), findsOneWidget);
     expect(find.text('4 of 10 days'), findsOneWidget);
-    expect(find.text('Habits: 1'), findsOneWidget);
+    expect(find.text('Habit: 1'), findsOneWidget);
     expect(find.text('Morning'), findsWidgets);
     await cleanup(tester);
   });

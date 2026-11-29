@@ -21,6 +21,8 @@ class HabitCard extends ConsumerWidget {
     required this.onTap,
     required this.onCheckIn,
     this.onLogRelapse,
+    this.selected = false,
+    this.onLongPress,
     super.key,
   });
 
@@ -28,6 +30,10 @@ class HabitCard extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onCheckIn;
   final VoidCallback? onLogRelapse;
+
+  /// Multi-select state supplied by the Habits screen.
+  final bool selected;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,10 +47,13 @@ class HabitCard extends ConsumerWidget {
       variant: M3ECardVariant.filled,
       // The habit's own color is an accent fill/border, never body text.
       color: checkedToday ? null : AppSurfaces.tint(theme.colorScheme, color),
-      border: checkedToday
+      border: selected
+          ? BorderSide(color: theme.colorScheme.primary, width: 2)
+          : checkedToday
           ? null
           : BorderSide(color: AppSurfaces.accentBorder(color)),
       onPressed: onTap,
+      onLongPress: onLongPress,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [

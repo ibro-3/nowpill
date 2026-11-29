@@ -6,6 +6,8 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:motor/motor.dart';
 
+import '../../core/layout/app_breakpoints.dart';
+import '../../core/layout/content_pane.dart';
 import '../../core/motion/ambient_backdrop.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/motion/motion_scheme_provider.dart';
@@ -18,14 +20,11 @@ import '../../data/updates/update_coordinator.dart';
 import '../../features/today/today_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Width at or above which the shell switches from a bottom navigation bar to
-/// a navigation rail (M3 medium window class).
-const double _kRailBreakpoint = 600;
-
-/// Width at or above which the rail may expand (M3 expanded window class).
-/// Medium windows keep the 96dp collapsed rail; the 220–360dp expanded rail
-/// belongs to expanded windows where there is room to spare.
-const double _kExpandedBreakpoint = 840;
+/// Below this content height the rail would compete with the app bar, filter
+/// chips and composer for space (e.g. a landscape phone). Those windows keep
+/// the compact bar even when they are wide enough for a rail. My design
+/// decision — M3 publishes width breakpoints, not height thresholds.
+const double _kShortHeight = 500;
 
 /// The five primary destinations, shared by the bar and the rail. Labels are
 /// resolved from the active locale at build time.
@@ -57,6 +56,30 @@ List<_Destination> _destinations(AppLocalizations l10n) => [
   ),
 ];
 
+/// Secondary destinations revealed by the expanded rail (M3's replacement
+/// for a navigation drawer). They stay out of the compact bar and collapsed
+/// rail, which remain limited to the five primary tabs.
+List<_SecondaryDestination> _secondaryDestinations(AppLocalizations l10n) => [
+  _SecondaryDestination(
+    label: l10n.search,
+    icon: M3EIcons.search_outlined,
+    selectedIcon: M3EIcons.search,
+    route: AppRoutes.search,
+  ),
+  _SecondaryDestination(
+    label: l10n.archivedHabits,
+    icon: M3EIcons.archive,
+    selectedIcon: M3EIcons.archive,
+    route: AppRoutes.archivedHabits,
+  ),
+  _SecondaryDestination(
+    label: l10n.settings,
+    icon: M3EIcons.settings_outlined,
+    selectedIcon: M3EIcons.settings,
+    route: AppRoutes.settings,
+  ),
+];
+
 class _Destination {
   const _Destination({
     required this.label,
@@ -67,6 +90,20 @@ class _Destination {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+}
+
+class _SecondaryDestination {
+  const _SecondaryDestination({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.route,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String route;
 }
 
 /// Adaptive navigation shell around the go_router [StatefulNavigationShell].
@@ -126,12 +163,21 @@ class _AppShellState extends ConsumerState<AppShell>
     }
   }
 
-  void _onDestinationSelected(int index) {
-    widget.navigationShell.goBranch(
-      index,
-      // Tapping the active tab again pops to its root.
-      initialLocation: index == widget.navigationShell.currentIndex,
-    );
+  void _onDestinationSelected(int index, {required bool expanded}) {
+    if (index < 5) {
+      widget.navigationShell.goBranch(
+        index,
+        // Tapping the active tab again pops to its root.
+        initialLocation: index == widget.navigationShell.currentIndex,
+      );
+      return;
+    }
+    if (!expanded) return;
+    final secondary = _secondaryDestinations(AppLocalizations.of(context));
+    final position = index - 5;
+    if (position < secondary.length) {
+      context.push(secondary[position].route);
+    }
   }
 
   @override
@@ -145,103 +191,155 @@ class _AppShellState extends ConsumerState<AppShell>
     // Activate GitHub release checks (startup/manual/periodic per settings).
     ref.watch(updateCoordinatorProvider);
 
-    final width = MediaQuery.sizeOf(context).width;
-    final useRail = width >= _kRailBreakpoint;
-    final index = widget.navigationShell.currentIndex;
-    final l10n = AppLocalizations.of(context);
-    final destinations = _destinations(l10n);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // Short landscape windows keep the bottom bar: a rail would eat the
+        // vertical space the app bar, filters and composer need.
+        final useRail =
+            width >= AppBreakpoints.compactMax &&
+            constraints.maxHeight >= _kShortHeight;
+        final expanded = width >= AppBreakpoints.mediumMax;
+        final index = widget.navigationShell.currentIndex;
+        final l10n = AppLocalizations.of(context);
+        final railTheme = M3ETheme.of(context);
+        final destinations = _destinations(l10n);
+        final secondary = _secondaryDestinations(l10n);
 
-    // M3 navigation badges report dynamic information and clear once the user
-    // has seen the destination. Counts come from the same Today view model the
-    // dashboard renders, so they never drift from the list itself.
-    final today = ref.watch(todayViewModelProvider);
-    final badgeCounts = <int, int>{
-      1: today.overdueTasks.length,
-      2: today.habits.length,
-    };
-    int? badgeFor(int destination) {
-      final count = badgeCounts[destination] ?? 0;
-      return count > 0 ? count : null;
-    }
+        // Badges are reserved for the compact bottom bar. On an expanded
+        // rail they sit beside labels and make items different widths, so
+        // rail destinations carry no badge; counts remain visible on Today.
+        final today = ref.watch(todayViewModelProvider);
+        final badgeCounts = <int, int>{
+          1: today.overdueTasks.length,
+          2: today.habits.length,
+        };
+        int? badgeFor(int destination) {
+          final count = badgeCounts[destination] ?? 0;
+          return count > 0 ? count : null;
+        }
 
-    // The branch itself keeps its state (IndexedStack); only the incoming
-    // content's opacity/position springs. Reduced motion renders it directly.
-    final branch = SpringSwitcher(
-      switchKey: index,
-      child: widget.navigationShell,
-    );
-
-    if (useRail) {
-      return Scaffold(
-        body: Row(
+        // The branch keeps its state (IndexedStack); only the incoming
+        // content's opacity/position springs. Cap its width so wide windows
+        // don't stretch every card and text block across the whole screen.
+        final branch = SpringSwitcher(
+          switchKey: index,
+          child: AppContentPane(child: widget.navigationShell),
+        );
+        Widget withBackdrop(Widget child) => Stack(
           children: [
-            M3ENavigationRail(
-              type: width >= _kExpandedBreakpoint
-                  ? M3ENavigationRailType.expanded
-                  : M3ENavigationRailType.collapsed,
-              selectedIndex: index,
-              onDestinationSelected: _onDestinationSelected,
-              leading: const _RailBrand(),
-              sections: [
-                M3ENavigationRailSection(
-                  destinations: [
-                    for (var i = 0; i < destinations.length; i++)
-                      M3ENavigationRailDestination(
-                        icon: _NavIconWiggle(
-                          selected: i == index,
-                          icon: destinations[i].icon,
-                          selectedIcon: destinations[i].selectedIcon,
+            const Positioned.fill(child: AmbientBackdrop()),
+            child,
+          ],
+        );
+
+        if (useRail) {
+          return Scaffold(
+            body: Row(
+              children: [
+                M3ENavigationRail(
+                  type: expanded
+                      ? M3ENavigationRailType.expanded
+                      : M3ENavigationRailType.collapsed,
+                  selectedIndex: index,
+                  onDestinationSelected: (i) =>
+                      _onDestinationSelected(i, expanded: expanded),
+                  leading: const _RailBrand(),
+                  expandTooltip: l10n.railExpand,
+                  collapseTooltip: l10n.railCollapse,
+                  // Top alignment matches the leading brand mark and M3's
+                  // menu/FAB rule; centred items read as inconsistent here.
+                  alignment: M3ENavigationRailAlignment.top,
+                  // Pin the expanded rail width so every item container has
+                  // the same footprint (220dp is M3's minimum expanded rail).
+                  expandedWidth: 220,
+                  sections: [
+                    M3ENavigationRailSection(
+                      destinations: [
+                        for (var i = 0; i < destinations.length; i++)
+                          M3ENavigationRailDestination(
+                            icon: _NavIconWiggle(
+                              selected: i == index,
+                              icon: destinations[i].icon,
+                              selectedIcon: destinations[i].selectedIcon,
+                            ),
+                            selectedIcon: _NavIconWiggle(
+                              selected: i == index,
+                              icon: destinations[i].icon,
+                              selectedIcon: destinations[i].selectedIcon,
+                            ),
+                            label: destinations[i].label,
+                            short: false,
+                          ),
+                      ],
+                    ),
+                    if (expanded)
+                      M3ENavigationRailSection(
+                        header: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            l10n.railMore,
+                            style: railTheme.typography.baseline.labelSmall
+                                .copyWith(
+                                  color: railTheme.colorScheme.onSurfaceVariant,
+                                ),
+                          ),
                         ),
-                        selectedIcon: _NavIconWiggle(
-                          selected: i == index,
-                          icon: destinations[i].icon,
-                          selectedIcon: destinations[i].selectedIcon,
-                        ),
-                        label: destinations[i].label,
-                        badgeCount: badgeFor(i),
+                        destinations: [
+                          for (var i = 0; i < secondary.length; i++)
+                            M3ENavigationRailDestination(
+                              // Same icon widget as the primary section, so
+                              // selection feedback and item height match.
+                              icon: _NavIconWiggle(
+                                selected: destinations.length + i == index,
+                                icon: secondary[i].icon,
+                                selectedIcon: secondary[i].selectedIcon,
+                              ),
+                              selectedIcon: _NavIconWiggle(
+                                selected: destinations.length + i == index,
+                                icon: secondary[i].icon,
+                                selectedIcon: secondary[i].selectedIcon,
+                              ),
+                              label: secondary[i].label,
+                              short: false,
+                            ),
+                        ],
                       ),
                   ],
+                  // Settings is a secondary destination on expanded rails;
+                  // collapsed rails keep the trailing shortcut.
+                  trailing: expanded ? null : const _SettingsButton(),
                 ),
+                Expanded(child: withBackdrop(branch)),
               ],
-              trailing: const _SettingsButton(),
             ),
-            Expanded(
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: AmbientBackdrop()),
-                  branch,
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+          );
+        }
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: AmbientBackdrop()),
-          branch,
-        ],
-      ),
-      // The bar sizes itself from its content (which scales with the system
-      // text size) and adds the bottom safe-area inset internally. Wrapping it
-      // in a fixed height clipped the labels and hid them behind the gesture
-      // pill on devices with a bottom inset.
-      bottomNavigationBar: M3ENavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: _onDestinationSelected,
-        destinations: [
-          for (var i = 0; i < destinations.length; i++)
-            M3ENavigationBarDestination(
-              icon: Icon(destinations[i].icon),
-              selectedIcon: Icon(destinations[i].selectedIcon),
-              label: destinations[i].label,
-              badgeCount: badgeFor(i),
-            ),
-        ],
-      ),
+        return Scaffold(
+          body: withBackdrop(branch),
+          // The bar sizes itself from its content (which scales with the
+          // system text size) and adds the bottom safe-area inset internally.
+          // A fixed height clipped labels on devices with a bottom inset.
+          bottomNavigationBar: M3ENavigationBar(
+            selectedIndex: index,
+            onDestinationSelected: (i) =>
+                _onDestinationSelected(i, expanded: false),
+            destinations: [
+              for (var i = 0; i < destinations.length; i++)
+                M3ENavigationBarDestination(
+                  icon: Icon(destinations[i].icon),
+                  selectedIcon: Icon(destinations[i].selectedIcon),
+                  label: destinations[i].label,
+                  badgeCount: badgeFor(i),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

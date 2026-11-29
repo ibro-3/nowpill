@@ -2,23 +2,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout/responsive_list.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../data/repositories/undo_delete.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../selection/selection_action_bar.dart';
 import '../shell/feature_placeholders.dart';
 import '../today/widgets/floating_pills.dart';
+import '../undo/undo_snackbar.dart';
 import 'task_editor_sheet.dart';
 import 'task_filter.dart';
 import 'task_providers.dart';
 import 'widgets/task_card.dart';
 
-/// The Tasks tab: filterable list of to-dos with a create FAB.
-class TasksScreen extends ConsumerWidget {
+/// The Tasks tab: filterable list of to-dos with a create FAB and multi-select
+/// actions for bulk complete/delete.
+class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TasksScreen> createState() => _TasksScreenState();
+}
+
+class _TasksScreenState extends ConsumerState<TasksScreen> {
+  final Set<int> _selected = <int>{};
+
+  bool get _selecting => _selected.isNotEmpty;
+
+  void _toggleSelection(int id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  void _clearSelection() => setState(_selected.clear);
+
+  Future<void> _bulkComplete() async {
+    final repo = ref.read(taskRepositoryProvider);
+    for (final task in ref.read(filteredTasksProvider)) {
+      if (_selected.contains(task.id) && task.completedAt == null) {
+        await repo.complete(task.id);
+      }
+    }
+    _clearSelection();
+  }
+
+  Future<void> _bulkDelete() async {
+    final repo = ref.read(taskRepositoryProvider);
+    final snapshots = <UndoSnapshot>[];
+    for (final id in _selected.toList()) {
+      final snapshot = await repo.deleteWithUndo(id);
+      if (snapshot != null) snapshots.add(snapshot);
+    }
+    _clearSelection();
+    if (mounted) showBulkDeleteUndo(context, ref, snapshots);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
     final l10n = AppLocalizations.of(context);
     final filter = ref.watch(taskFilterProvider);
     final tasks = ref.watch(filteredTasksProvider);
@@ -37,12 +81,37 @@ class TasksScreen extends ConsumerWidget {
       appBar: M3EAppBar.top(
         // Keep the ambient backdrop continuous behind the bar.
         backgroundColor: Colors.transparent,
-        titleText: l10n.navTasks,
-        actions: const [SearchAction(), SettingsAction()],
+        titleText: _selecting
+            ? l10n.bulkSelected(_selected.length)
+            : l10n.navTasks,
+        leading: _selecting
+            ? M3EIconButton(
+                variant: M3EIconButtonVariant.standard,
+                icon: const Icon(M3EIcons.close),
+                tooltip: l10n.clearSelection,
+                onPressed: _clearSelection,
+              )
+            : null,
+        actions: _selecting
+            ? [
+                M3EIconButton(
+                  variant: M3EIconButtonVariant.standard,
+                  icon: const Icon(M3EIcons.select_all),
+                  tooltip: l10n.selectAll,
+                  onPressed: () => setState(
+                    () => _selected
+                      ..clear()
+                      ..addAll(tasks.map((t) => t.id)),
+                  ),
+                ),
+              ]
+            : const [SearchAction(), SettingsAction()],
       ),
       // M3: use an extended FAB when a label clarifies the primary action on
       // larger windows, and a medium FAB on compact/medium ones.
-      floatingActionButton: wide
+      floatingActionButton: _selecting
+          ? null
+          : wide
           ? M3EExtendedFab(
               label: l10n.newTask,
               icon: const Icon(M3EIcons.add),
@@ -86,7 +155,7 @@ class TasksScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
                   child: Center(
                     child: M3EChip(
                       label: l10n.taskLists,
@@ -99,7 +168,7 @@ class TasksScreen extends ConsumerWidget {
                 ),
                 for (final list in lists)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     child: Center(
                       child: M3EChip(
                         label: list.name,
@@ -112,7 +181,7 @@ class TasksScreen extends ConsumerWidget {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
                   child: Center(
                     child: M3EChip(
                       label: l10n.newList,
@@ -139,14 +208,16 @@ class TasksScreen extends ConsumerWidget {
           ),
           if (tags.isNotEmpty)
             SizedBox(
-              height: 44,
+              // Match the list-filter strip: large accessibility text must
+              // not be clipped by a fixed-height chip row.
+              height: chipRowHeight,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   for (final tag in tags)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsetsDirectional.only(end: 8),
                       child: Center(
                         child: M3EChip(
                           label: tag.name,
@@ -166,22 +237,36 @@ class TasksScreen extends ConsumerWidget {
               switchKey: ValueKey('$filter|$listFilter|$tagFilter'),
               child: tasks.isEmpty
                   ? _EmptyState(filter: filter)
-                  : ListView.separated(
+                  : AppResponsiveList(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                       itemCount: tasks.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final task = tasks[i];
                         return TaskCard(
                           key: ValueKey('task-${task.id}'),
                           task: task,
-                          onTap: () => showTaskEditor(context, task: task),
-                          onToggleComplete: () => _toggle(ref, task),
+                          selected: _selected.contains(task.id),
+                          onLongPress: () => _toggleSelection(task.id),
+                          onTap: _selecting
+                              ? () => _toggleSelection(task.id)
+                              : () => showTaskEditor(context, task: task),
+                          onToggleComplete: _selecting
+                              ? () => _toggleSelection(task.id)
+                              : () => _toggle(ref, task),
                         );
                       },
                     ),
             ),
           ),
+          if (_selecting)
+            SelectionActionBar(
+              count: _selected.length,
+              primaryLabel: l10n.bulkComplete,
+              icon: M3EIcons.check_circle,
+              onPrimary: _bulkComplete,
+              onDelete: _bulkDelete,
+              onClear: _clearSelection,
+            ),
         ],
       ),
     );

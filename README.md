@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker & to-do list. Local-first and
 offline, with strict streaks, freeze tokens, recurring tasks, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.13.0** (see `CHANGELOG.md`).
+Current release: **v0.14.1** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -79,10 +79,26 @@ Current release: **v0.13.0** (see `CHANGELOG.md`).
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW
   merge with tombstones — no server, no account; on Chromium web through the
   File System Access API with the folder handle kept in IndexedDB).
-- **Updates** — optional GitHub release checks (off / manual / on launch / daily /
-  weekly). Android downloads a verified APK through the system DownloadManager;
+- **Updates** — optional GitHub release checks, once on launch or off; a
+  manual "Check now" button is always available. Android downloads a verified
+  APK through the system DownloadManager;
   Linux saves and verifies the release tarball in Downloads. No background service.
-- **Languages** — English and Spanish, switchable live in Settings.
+- **Bulk selection** — long-press cards on Tasks or Habits to complete,
+  check in, or delete several at once.
+- **Undo deletes** — a deleted task, habit or note can be brought back with
+  all of its linked data and sync tombstones cleared.
+- **Week planner** — a glanceable seven-day view of due tasks and habit
+  check-ins, accessible from Today and the expanded rail.
+- **Adaptive layout** — M3 window-class breakpoints drive the navigation
+  shell, centred width-capped content, a Settings two-pane layout, a
+  multi-column task feed on medium+ windows, charts that keep their aspect
+  ratio, and a compact-bar fallback in short landscape windows. Stats uses a
+  supporting pane for rankings on wide screens.
+- **Deep links** — named routes for habits, tasks, settings sections and
+  search queries; `nowpill://` links on Android and iOS; reminder and widget
+  taps open the entity they refer to; clean path URLs on the web.
+- **Languages** — English and Spanish with ICU plural forms, locale-aware
+  formatting and RTL-safe layout; switchable live in Settings.
 - **Design** — Material 3 Expressive (`material_3_expressive` + `motor` +
   `material_new_shapes`), Nunito emphasized type scale, Material You dynamic
   color, spring-driven shape morphs on completion/selection, a slowly drifting

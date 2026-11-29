@@ -172,7 +172,7 @@ void main() {
 
     expectOverflowMenuGroups(tester);
     await expectWrappedActionButtons(tester, 'Export');
-    await scrollUntilFound(tester, find.text('Weekly'));
+    await scrollUntilFound(tester, find.text('On launch'));
     expectOverflowMenuGroups(tester);
     expect(tester.takeException(), isNull);
   });
@@ -195,7 +195,7 @@ void main() {
 
     expectOverflowMenuGroups(tester);
     await expectWrappedActionButtons(tester, 'Exportar');
-    await scrollUntilFound(tester, find.text('Semanalmente'));
+    await scrollUntilFound(tester, find.text('Al iniciar'));
     expectOverflowMenuGroups(tester);
     expect(tester.takeException(), isNull);
   });

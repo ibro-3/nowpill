@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/core/settings/app_settings.dart';
 import 'package:nowpill/core/settings/app_settings_provider.dart';
+import 'package:nowpill/domain/update_checker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -105,4 +106,25 @@ void main() {
       expect(s.clearDefaultReminder().themeMode, AppThemeMode.system);
     },
   );
+  test('legacy update modes migrate to the on-launch/off pair', () async {
+    for (final entry in {
+      'manual': UpdateCheckMode.off,
+      'daily': UpdateCheckMode.startup,
+      'weekly': UpdateCheckMode.startup,
+      'off': UpdateCheckMode.off,
+      'startup': UpdateCheckMode.startup,
+    }.entries) {
+      SharedPreferences.setMockInitialValues({
+        'settings.updateCheckMode': entry.key,
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(appSettingsProvider.future);
+      expect(
+        container.read(currentSettingsProvider).updateCheckMode,
+        entry.value,
+        reason: 'legacy mode ${entry.key}',
+      );
+    }
+  });
 }

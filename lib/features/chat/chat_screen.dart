@@ -11,6 +11,7 @@ import '../../domain/chat_links.dart';
 import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shell/feature_placeholders.dart';
+import '../undo/undo_snackbar.dart';
 import 'chat_providers.dart';
 import 'chat_view_model.dart';
 import 'widgets/chat_composer.dart';
@@ -100,7 +101,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
     );
     if (confirmed == true) {
-      await ref.read(chatRepositoryProvider).delete(note.id);
+      final snapshot = await ref
+          .read(chatRepositoryProvider)
+          .deleteWithUndo(note.id);
+      if (!mounted) return;
+      showDeleteUndo(context, ref, snapshot);
     }
   }
 

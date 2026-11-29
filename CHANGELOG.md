@@ -1,5 +1,62 @@
 # Changelog
 
+## v0.14.1 — 2026-11-29
+
+Adaptive layouts, deep links and localisation completeness. No data, schema, or
+export changes — format stays v8.
+
+### Features
+- **Adaptive content** — a shared M3 breakpoint/margin helper drives the shell
+  and content panes. Wide windows get centred, width-capped content instead of
+  phone-width lists stretched across the desktop; Settings gets a
+  list–detail pane at medium and wider widths; Tasks becomes a multi-column
+  feed on medium+ windows. Charts, the chat composer and the heatmaps now
+  respect their available width, and a short-landscape window keeps the
+  navigation bar instead of a cramped rail.
+- **Bulk selection** — long-press a task or habit card to select several;
+  bulk-complete tasks, bulk-check-in habits, or bulk-delete with a single
+  Undo action.
+- **Undo deletes** — deleting a task, habit or note now offers an Undo action
+  that restores the row, everything that cascaded with it (subtasks, tag
+  links, check-ins, freezes, relapses, vacation scopes) and clears the local
+  sync tombstones.
+- **Week planner** — a read-only week view of due tasks and scheduled habits,
+  reachable from Today's app bar and the expanded rail. Compact windows get a
+  vertical list; wider ones a horizontal week strip. No new storage: everything
+  is derived from existing dates and check-ins.
+- **Deep links** — named go_router routes for habit detail (`/habits/:id`),
+  task editing (`/tasks/:id`) and settings sections (`/settings/:section`), plus
+  a branded 404 page and deep-linkable search queries. `nowpill://` links are
+  registered on Android and iOS; notification and widget taps now open the
+  entity they refer to instead of always landing on Today. Web uses clean path
+  URLs (no `/#/`). The onboarding redirect preserves the intended destination.
+- **Localisation** — count messages use ICU `plural` forms in English and
+  Spanish, notification/channel/file-picker labels follow the active locale,
+  percentages use `NumberFormat`, month names in the heatmap and quick-add
+  preview come from the ARBs, and directional padding/alignment is RTL-safe.
+
+### Changed
+- Update checks are now **on launch or off**; the daily/weekly timers and the
+  separate manual mode were removed (the "Check now" button remains).
+  Previously saved `daily`/`weekly` preferences migrate to on-launch, and
+  `manual` migrates to off.
+
+### Fixed
+- Desktop navigation rail items are top-aligned and use one icon/height/treat
+  width; count badges now appear only on the compact bottom bar.
+- The Settings category pane is narrower (220dp medium, 260dp expanded) so
+  the detail pane gets the space.
+- The week planner has a back button with a Today fallback for cold deep links.
+- Back buttons on Search and Archived habits now fall back to a tab when the
+  screen was opened from a cold deep link.
+- Chip strips scale with system text; the weekly review's three figures stack
+  at large text or in a narrow pane.
+
+### Under the hood
+- New `core/layout`, `core/format`, `core/l10n` and `core/deep_links` helpers;
+  router/deep-link, ARB-parity and breakpoint regression tests. No new hero
+  moments: the all-done celebration remains the product's single hero.
+
 ## v0.13.0 — 2026-11-27
 
 Riverpod codegen revisit. No data, schema, or export changes — format stays v8.

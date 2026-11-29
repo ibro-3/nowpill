@@ -136,10 +136,13 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
   }
 
   static UpdateCheckMode _decodeUpdateMode(String? name) {
-    return UpdateCheckMode.values.firstWhere(
-      (m) => m.name == name,
-      orElse: () => UpdateCheckMode.startup,
-    );
+    // Modes removed in v0.14: manual maps to off (no auto-check), while the
+    // old periodic modes map to startup (auto-check still enabled).
+    return switch (name) {
+      'off' || 'manual' => UpdateCheckMode.off,
+      'startup' || 'daily' || 'weekly' => UpdateCheckMode.startup,
+      _ => UpdateCheckMode.startup,
+    };
   }
 
   static AppThemeMode _decodeTheme(String? name) {

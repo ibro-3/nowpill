@@ -37,6 +37,22 @@ class ArchivedHabitsAction extends StatelessWidget {
   }
 }
 
+/// Opens the week planner from a compact app bar. Expanded rails have a
+/// dedicated secondary destination instead.
+class PlannerAction extends StatelessWidget {
+  const PlannerAction({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return M3EIconButton(
+      variant: M3EIconButtonVariant.standard,
+      icon: const Icon(M3EIcons.calendar_month_outlined),
+      tooltip: AppLocalizations.of(context).navPlanner,
+      onPressed: () => context.push(AppRoutes.planner),
+    );
+  }
+}
+
 /// App-bar action that opens global search (v0.4). Sits beside [SettingsAction]
 /// on every primary tab.
 class SearchAction extends StatelessWidget {

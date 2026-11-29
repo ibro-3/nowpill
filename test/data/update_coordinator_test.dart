@@ -33,9 +33,11 @@ class _FakeSource implements ReleaseSource {
   ReleaseFetchResult result;
   final fetched = <String>[];
   String? lastEtag;
+  int fetchCount = 0;
 
   @override
   Future<ReleaseFetchResult> fetchLatest({String? etag}) async {
+    fetchCount++;
     lastEtag = etag;
     return result;
   }
@@ -172,6 +174,26 @@ void main() {
     expect(installer.installedSha, 'a' * 64);
     expect(states.last.status, UpdateStatus.downloaded);
     coordinator.dispose();
+  });
+  test('off disables the startup check; startup checks exactly once', () async {
+    final source = _FakeSource(const ReleaseFetchResult(notModified: true));
+    final states = <UpdateState>[];
+    final coordinator = coordinatorFor(source, _FakeInstaller(), states);
+    addTearDown(coordinator.dispose);
+
+    coordinator.setMode(UpdateCheckMode.off);
+    coordinator.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(source.fetchCount, 0);
+
+    coordinator.setMode(UpdateCheckMode.startup);
+    coordinator.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(source.fetchCount, 1);
+
+    // No periodic timer remains: advancing time does not trigger more checks.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(source.fetchCount, 1);
   });
 }
 

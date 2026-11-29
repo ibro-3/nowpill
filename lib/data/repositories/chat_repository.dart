@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../db/daos/chat_notes_dao.dart';
+import 'undo_delete.dart';
 
 /// Maximum length of a note, after trimming.
 const int kMaxChatNoteLength = 4000;
@@ -54,4 +55,12 @@ class ChatRepository {
   }
 
   Future<int> delete(int id) => _notes.deleteNote(id);
+
+  /// Deletes a note and returns a snapshot for an Undo snackbar.
+  Future<NoteUndoSnapshot?> deleteWithUndo(int id) async {
+    final note = await _notes.getNote(id);
+    if (note == null) return null;
+    await delete(id);
+    return NoteUndoSnapshot(note);
+  }
 }

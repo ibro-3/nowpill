@@ -29,11 +29,18 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val payload = intent.getStringExtra(EXTRA_PAYLOAD) ?: return
         val appContext = context.applicationContext
 
-        // List-widget label taps: open the app on Today.
+        // List-widget label taps: open the app on that habit's detail.
         if (payload == NowPillHabitsWidgetProvider.PAYLOAD_OPEN) {
+            val habitId = intent.getIntExtra(EXTRA_HABIT_ID, -1)
+            val uri = if (habitId >= 0) {
+                "nowpill://open/habits/$habitId"
+            } else {
+                "nowpill://today"
+            }
             appContext.startActivity(
                 Intent(appContext, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    data = android.net.Uri.parse(uri)
                 }
             )
             return
@@ -118,6 +125,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_CHECK = "app.nowpill.widget.CHECK"
         const val EXTRA_PAYLOAD = "payload"
+        const val EXTRA_HABIT_ID = "habitId"
         const val CHANNEL = "app.nowpill/widget_action"
 
         /** Broadcast PendingIntent for a habit check pill (`check:<id>`). */

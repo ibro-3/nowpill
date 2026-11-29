@@ -1,28 +1,75 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/spring_switcher.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../data/repositories/undo_delete.dart';
 import '../../domain/date_utils.dart';
+import '../../domain/enums.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../selection/selection_action_bar.dart';
 import '../shell/feature_placeholders.dart';
 import '../today/widgets/floating_pills.dart';
-import 'habit_detail_screen.dart';
+import '../undo/undo_snackbar.dart';
 import 'habit_editor_sheet.dart';
 import 'habit_providers.dart';
 import 'relapse_sheet.dart';
 import 'widgets/habit_card.dart';
 
-/// The Habits tab: active habits with check-pills, streaks, and tokens.
-class HabitsScreen extends ConsumerWidget {
+/// The Habits tab: active habits with check-pills, streaks, and tokens, plus
+/// multi-select bulk check-in/delete.
+class HabitsScreen extends ConsumerStatefulWidget {
   const HabitsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HabitsScreen> createState() => _HabitsScreenState();
+}
+
+class _HabitsScreenState extends ConsumerState<HabitsScreen> {
+  final Set<int> _selected = <int>{};
+
+  bool get _selecting => _selected.isNotEmpty;
+
+  void _toggleSelection(int id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  void _clearSelection() => setState(_selected.clear);
+
+  Future<void> _bulkCheckIn() async {
+    final repo = ref.read(habitRepositoryProvider);
+    final today = formatDate(DateTime.now());
+    for (final habit
+        in ref.watch(activeHabitsProvider).value ?? const <Habit>[]) {
+      if (!_selected.contains(habit.id)) continue;
+      if (habit.kind == HabitKind.quit) continue;
+      await repo.checkIn(habit.id, today, amount: habit.targetAmount);
+    }
+    _clearSelection();
+  }
+
+  Future<void> _bulkDelete() async {
+    final repo = ref.read(habitRepositoryProvider);
+    final snapshots = <UndoSnapshot>[];
+    for (final id in _selected.toList()) {
+      final snapshot = await repo.deleteWithUndo(id);
+      if (snapshot != null) snapshots.add(snapshot);
+    }
+    _clearSelection();
+    if (mounted) showBulkDeleteUndo(context, ref, snapshots);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
     final habits = ref.watch(activeHabitsProvider).value ?? const [];
@@ -41,14 +88,35 @@ class HabitsScreen extends ConsumerWidget {
       appBar: M3EAppBar.top(
         // Keep the ambient backdrop continuous behind the bar.
         backgroundColor: Colors.transparent,
-        titleText: l10n.navHabits,
-        actions: const [
-          ArchivedHabitsAction(),
-          SearchAction(),
-          SettingsAction(),
-        ],
+        titleText: _selecting
+            ? l10n.bulkSelected(_selected.length)
+            : l10n.navHabits,
+        leading: _selecting
+            ? M3EIconButton(
+                variant: M3EIconButtonVariant.standard,
+                icon: const Icon(M3EIcons.close),
+                tooltip: l10n.clearSelection,
+                onPressed: _clearSelection,
+              )
+            : null,
+        actions: _selecting
+            ? [
+                M3EIconButton(
+                  variant: M3EIconButtonVariant.standard,
+                  icon: const Icon(M3EIcons.select_all),
+                  tooltip: l10n.selectAll,
+                  onPressed: () => setState(
+                    () => _selected
+                      ..clear()
+                      ..addAll(habits.map((h) => h.id)),
+                  ),
+                ),
+              ]
+            : const [ArchivedHabitsAction(), SearchAction(), SettingsAction()],
       ),
-      floatingActionButton: wide
+      floatingActionButton: _selecting
+          ? null
+          : wide
           ? M3EExtendedFab(
               label: l10n.newHabit,
               icon: const Icon(M3EIcons.add),
@@ -66,7 +134,8 @@ class HabitsScreen extends ConsumerWidget {
               children: [
                 if (routines.isNotEmpty)
                   SizedBox(
-                    height: 56,
+                    // Chip labels grow with the system text scale.
+                    height: 56 * MediaQuery.textScalerOf(context).scale(1.0),
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -159,6 +228,15 @@ class HabitsScreen extends ConsumerWidget {
                           ),
                   ),
                 ),
+                if (_selecting)
+                  SelectionActionBar(
+                    count: _selected.length,
+                    primaryLabel: l10n.bulkCheckIn,
+                    icon: M3EIcons.check,
+                    onPrimary: _bulkCheckIn,
+                    onDelete: _bulkDelete,
+                    onClear: _clearSelection,
+                  ),
               ],
             ),
     );
@@ -166,7 +244,7 @@ class HabitsScreen extends ConsumerWidget {
 
   Widget _chip(String label, bool selected, VoidCallback onPressed) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsetsDirectional.only(end: 8),
       child: ChipHitArea(
         onTap: onPressed,
         child: M3EChip(
@@ -187,12 +265,17 @@ class HabitsScreen extends ConsumerWidget {
           child: HabitCard(
             key: ValueKey('habit-${habit.id}'),
             habit: habit,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => HabitDetailScreen(habitId: habit.id),
-              ),
-            ),
-            onCheckIn: () => _toggleToday(ref, habit.id),
+            selected: _selected.contains(habit.id),
+            onLongPress: () => _toggleSelection(habit.id),
+            onTap: _selecting
+                ? () => _toggleSelection(habit.id)
+                : () => context.pushNamed(
+                    AppRouteNames.habitDetail,
+                    pathParameters: {'id': '${habit.id}'},
+                  ),
+            onCheckIn: _selecting
+                ? () => _toggleSelection(habit.id)
+                : () => _toggleToday(ref, habit.id),
             onLogRelapse: () => _logRelapse(context, ref, habit.id),
           ),
         ),

@@ -5,7 +5,9 @@ library;
 import 'dart:convert';
 
 /// How often the app contacts GitHub for updates.
-enum UpdateCheckMode { off, manual, startup, daily, weekly }
+/// Update checking policy. Auto-checks run only once at startup; "Check now"
+/// is always available manually, so no separate manual mode is needed.
+enum UpdateCheckMode { off, startup }
 
 /// Platforms the updater knows how to handle.
 enum UpdatePlatform { android, linux, other }

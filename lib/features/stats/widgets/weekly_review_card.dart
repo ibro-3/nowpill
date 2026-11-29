@@ -30,33 +30,51 @@ class WeeklyReviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _Figure(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final figures = [
+                _Figure(
                   value: '${review.lastWeekTotal}',
                   caption: l10n.reviewDone,
                   valueStyle: valueStyle,
                   captionStyle: caption,
                 ),
-              ),
-              Expanded(
-                child: _Figure(
+                _Figure(
                   value: '${review.tasksDoneLastWeek}',
                   caption: l10n.reviewTasks,
                   valueStyle: valueStyle,
                   captionStyle: caption,
                 ),
-              ),
-              Expanded(
-                child: _Figure(
+                _Figure(
                   value: '${review.bestStreak}',
                   caption: l10n.reviewBest,
                   valueStyle: valueStyle,
                   captionStyle: caption,
                 ),
-              ),
-            ],
+              ];
+              // At large text or in a narrow pane the three columns cannot
+              // hold their labels; stack them like the Stats summary tiles.
+              final stack =
+                  constraints.maxWidth < 360 ||
+                  MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+              if (stack) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final figure in figures)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: figure,
+                      ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  for (final figure in figures) Expanded(child: figure),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Text(

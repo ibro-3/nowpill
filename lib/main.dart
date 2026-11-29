@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/deep_links/deep_link_bridge.dart';
+import 'core/l10n/service_strings.dart';
 import 'core/motion/motion_scheme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/settings/app_settings.dart';
 import 'core/settings/app_settings_provider.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/app_shortcuts.dart';
 import 'core/widgets/splash_logo.dart';
 import 'data/sync/device_identity.dart';
 import 'data/widget/widget_action_handler.dart' as widget_action;
@@ -15,6 +21,9 @@ import 'l10n/generated/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Clean `/settings`-style web URLs instead of `/#/settings`; a no-op on
+  // native platforms. Must run before the router reads the current URL.
+  usePathUrlStrategy();
   // The device identity must exist before the database opens so tombstones
   // carry it (Phase 18/19 sync).
   setBootDeviceId(await loadOrCreateDeviceId());
@@ -50,12 +59,38 @@ class _NowPillAppState extends ConsumerState<NowPillApp> {
   /// the redirect can safely read the persisted onboarding flag.
   late final GoRouter _router = buildRouter(
     redirect: (context, state) {
-      if (state.matchedLocation == AppRoutes.onboarding) return null;
       final seen =
           ref.read(appSettingsProvider).value?.onboardingComplete ?? false;
-      return seen ? null : AppRoutes.onboarding;
+      if (!seen && state.matchedLocation != AppRoutes.onboarding) {
+        // Carry the intended destination through onboarding so a deep link
+        // from a notification survives the first-run flow.
+        final target = Uri.encodeQueryComponent(state.uri.toString());
+        return '${AppRoutes.onboarding}?from=$target';
+      }
+      if (seen && state.matchedLocation == AppRoutes.onboarding) {
+        return AppRoutes.today;
+      }
+      return null;
     },
   );
+
+  @override
+  void initState() {
+    super.initState();
+    DeepLinkBridge.instance.addListener(_onDeepLink);
+    unawaited(DeepLinkBridge.instance.start());
+  }
+
+  void _onDeepLink() {
+    final route = DeepLinkBridge.instance.takeRoute();
+    if (route != null) _router.go(route);
+  }
+
+  @override
+  void dispose() {
+    DeepLinkBridge.instance.removeListener(_onDeepLink);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +147,11 @@ class _NowPillAppState extends ConsumerState<NowPillApp> {
         return _ExpressiveThemeHost(
           themeMode: settings.themeMode,
           dynamicColor: settings.dynamicColor,
-          child: MotionScope(child: child ?? const SizedBox.shrink()),
+          child: ServiceStringsHost(
+            child: AppKeyboardShortcuts(
+              child: MotionScope(child: child ?? const SizedBox.shrink()),
+            ),
+          ),
         );
       },
     );

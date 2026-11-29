@@ -21,12 +21,28 @@ class MainActivity : FlutterActivity() {
     private val syncChannelName = "app.nowpill/sync"
     private val openTreeRequestCode = 4711
     private var pendingPickResult: MethodChannel.Result? = null
+    private var pendingDeepLink: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Widget taps route to this live engine while the app is running
         // (Phase 27); the receiver falls back to a headless engine otherwise.
         NowPillEngineHolder.engine = flutterEngine
+        // Deep-link bridge: Flutter asks for the cold-start URI once, then
+        // receives later links over the same channel from onNewIntent.
+        pendingDeepLink = intent?.data?.toString()
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.nowpill/deep_links"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "initialUri" -> {
+                    result.success(pendingDeepLink)
+                    pendingDeepLink = null
+                }
+                else -> result.notImplemented()
+            }
+        }
         // Home-screen widget bridge: the Flutter side pushes a today-summary
         // JSON snapshot whenever the data changes (Phase 15).
         MethodChannel(
@@ -267,6 +283,18 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val uri = intent.data?.toString() ?: return
+        flutterEngine?.let { engine ->
+            MethodChannel(
+                engine.dartExecutor.binaryMessenger,
+                "app.nowpill/deep_links"
+            ).invokeMethod("openUri", uri)
         }
     }
 

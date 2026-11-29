@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/l10n/service_strings.dart';
 import 'sync_folder_base.dart';
 import 'web_sync_platform_stub.dart'
     if (dart.library.js_interop) 'web_sync_platform_web.dart'
@@ -139,14 +140,15 @@ Future<SyncFolder?> pickSyncFolder({MethodChannel? safChannel}) async {
     return SafSyncFolder(
       uri,
       channel: channel,
-      label: result['label'] as String?,
+      label:
+          result['label'] as String? ?? ServiceStrings.current.folderFallback,
     );
   }
   if (defaultTargetPlatform == TargetPlatform.linux ||
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.windows) {
     final uri = await FilePicker.pickDirectory(
-      dialogTitle: 'Choose the NowPill sync folder',
+      dialogTitle: ServiceStrings.current.pickSyncFolder,
     );
     if (uri == null) return null;
     return IoSyncFolder(uri.toFilePath());

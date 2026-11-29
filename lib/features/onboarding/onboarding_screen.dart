@@ -10,6 +10,7 @@ import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/repositories/providers.dart';
+import '../../domain/deep_link_parser.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
 
@@ -78,7 +79,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
     }
     ref.read(appSettingsProvider.notifier).setOnboardingComplete(true);
-    if (mounted) context.go(AppRoutes.today);
+    if (mounted) {
+      // Honour the deep link that was interrupted by first-run onboarding.
+      // Validate it as an internal location before handing it to the router.
+      final from = GoRouterState.of(context).uri.queryParameters['from'];
+      final target = AppDeepLinks.toRoute(from) ?? AppRoutes.today;
+      context.go(target);
+    }
   }
 
   @override

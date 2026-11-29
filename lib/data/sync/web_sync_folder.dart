@@ -1,3 +1,5 @@
+import '../../core/l10n/service_strings.dart';
+
 import 'sync_folder_base.dart';
 
 /// Prefix marking a persisted handle as belonging to the web folder provider.
@@ -55,7 +57,8 @@ class WebSyncFolder implements SyncFolder {
   final WebSyncBackend _backend;
 
   @override
-  String get displayName => webSyncNameFromHandle(handle) ?? 'Folder';
+  String get displayName =>
+      webSyncNameFromHandle(handle) ?? ServiceStrings.current.folderFallback;
 
   @override
   Future<bool> isAccessible() => _backend.ensureAccess();

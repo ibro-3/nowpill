@@ -4,6 +4,7 @@ import '../../domain/enums.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../db/app_database.dart';
 import '../db/daos/habits_dao.dart';
+import 'undo_delete.dart';
 
 /// Feature-level API for habits and check-ins. Streak/freeze computation is
 /// delegated to the pure domain engine (Phase 3); this layer only stores and
@@ -101,6 +102,31 @@ class HabitRepository {
 
   /// Hard-deletes a habit and (via cascade) all its check-ins.
   Future<int> delete(int id) => _habits.deleteHabit(id);
+
+  /// Deletes a habit and returns a snapshot covering its check-ins, freezes,
+  /// relapses and vacation scopes so Undo can bring all of them back.
+  Future<HabitUndoSnapshot?> deleteWithUndo(int id) async {
+    final habit = await getById(id);
+    if (habit == null) return null;
+    final checkins = await _habits.getCheckins(id);
+    final freezes = await _habits.getFreezes(id);
+    final relapses = await _habits.getRelapses(id);
+    final scopes = (await _habits.getAllVacationScopes())
+        .where(
+          (scope) =>
+              scope.targetUuid == habit.uuid &&
+              scope.targetKind == VacationTargetKind.habit,
+        )
+        .toList();
+    await delete(id);
+    return HabitUndoSnapshot(
+      habit: habit,
+      checkins: checkins,
+      freezes: freezes,
+      relapses: relapses,
+      scopes: scopes,
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Check-ins

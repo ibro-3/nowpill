@@ -2,15 +2,18 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/deep_links/deep_link_bridge.dart';
+import '../../core/l10n/service_strings.dart';
+import '../../domain/deep_link_parser.dart';
 import '../db/app_database.dart';
 import '../db/connection_native.dart';
 import '../sync/device_identity.dart';
 import 'notification_action_handler.dart';
-import 'notification_service.dart'
-    show kReminderChannelId, kReminderChannelName, kReminderChannelDescription;
+import 'notification_service.dart' show kReminderChannelId;
 
 /// Handles Done / Snooze actions tapped on a reminder while the app is closed
 /// (Android background isolate). Opens the same database file the app uses,
@@ -28,7 +31,21 @@ Future<void> _handle(NotificationResponse response) async {
   final parsed = parseReminderPayload(response.payload);
   if (parsed == null) return;
   final action = response.actionId;
-  if (action == null || action.isEmpty) return; // plain tap → app opens
+  if (action == null || action.isEmpty) {
+    // Plain tap: the OS launches the app at /today. Persist the entity route
+    // so the bridge can redirect once the router exists.
+    final route = AppDeepLinks.routeForReminderPayload(response.payload);
+    if (route != null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(DeepLinkBridge.pendingRouteKey, route);
+      } catch (_) {
+        // Guarded: a preferences failure must not crash the background
+        // isolate; the app simply opens on Today.
+      }
+    }
+    return;
+  }
 
   final minutes = action == kActionSnooze10
       ? 10
@@ -80,17 +97,17 @@ Future<void> _snooze(
     await plugin.zonedSchedule(
       id: snoozeId,
       scheduledDate: when,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           kReminderChannelId,
-          kReminderChannelName,
-          channelDescription: kReminderChannelDescription,
+          ServiceStrings.current.channelName,
+          channelDescription: ServiceStrings.current.channelDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      title: 'NowPill reminder',
+      title: ServiceStrings.current.title,
       body: label,
       payload: response.payload,
     );

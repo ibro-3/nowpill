@@ -3,11 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/db/app_database.dart';
@@ -15,7 +17,6 @@ import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../habits/habit_detail_screen.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
 import '../habits/relapse_sheet.dart';
@@ -213,7 +214,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       variant: showBarSubtitle
                           ? M3EAppBarVariant.largeFlexible
                           : M3EAppBarVariant.small,
-                      actions: const [SearchAction(), SettingsAction()],
+                      actions: const [
+                        PlannerAction(),
+                        SearchAction(),
+                        SettingsAction(),
+                      ],
                     ),
                     // M3 layout-grid margins: 16dp compact, 24dp from the
                     // medium breakpoint the shell uses for its nav rail.
@@ -324,12 +329,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                     child: HabitCard(
                                       key: ValueKey('today-quit-${habit.id}'),
                                       habit: habit,
-                                      onTap: () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => HabitDetailScreen(
-                                            habitId: habit.id,
-                                          ),
-                                        ),
+                                      onTap: () => context.pushNamed(
+                                        AppRouteNames.habitDetail,
+                                        pathParameters: {'id': '${habit.id}'},
                                       ),
                                       onCheckIn: () {},
                                       onLogRelapse: () => _logRelapse(habit.id),

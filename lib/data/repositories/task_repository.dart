@@ -5,6 +5,7 @@ import '../../domain/recurrence.dart' as engine;
 import '../../domain/recurrence_rule.dart';
 import '../db/app_database.dart';
 import '../db/daos/tasks_dao.dart';
+import 'undo_delete.dart';
 
 /// Computes the next due date for a recurring task, anchored to [anchor].
 ///
@@ -68,6 +69,19 @@ class TaskRepository {
   Future<bool> update(Task task) => _tasks.updateTask(task);
 
   Future<int> delete(int id) => _tasks.deleteTask(id);
+
+  /// Deletes a task and returns a full snapshot for an Undo snackbar, or null
+  /// when the id no longer exists.
+  Future<TaskUndoSnapshot?> deleteWithUndo(int id) async {
+    final task = await getById(id);
+    if (task == null) return null;
+    final subtasks = await _tasks.getSubtasks(id);
+    final links = (await _tasks.getAllTaskTags())
+        .where((link) => link.taskId == id)
+        .toList();
+    await delete(id);
+    return TaskUndoSnapshot(task: task, subtasks: subtasks, links: links);
+  }
 
   Future<Task?> getById(int id) => _tasks.getTask(id);
 

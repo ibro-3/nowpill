@@ -273,4 +273,26 @@ void main() {
     expect(find.byIcon(M3EIcons.ac_unit), findsNWidgets(3 + visibleFrozenDays));
     await cleanup(tester);
   });
+  testWidgets('long press enters multi-select and bulk checks in habits', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final id = await repo.create(name: 'Read', color: 0xFF2DD4A8);
+    await repo.create(name: 'Stretch', color: 0xFFFF8800);
+
+    await pumpScreen(tester, const HabitsScreen());
+    await tester.longPress(find.text('Read'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('1 selected'), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('Check in'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final checkins = await repo.getCheckins(id);
+    expect(checkins.single.date, formatDate(DateTime.now()));
+    expect(find.text('1 selected'), findsNothing);
+    await cleanup(tester);
+  });
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +58,6 @@ class UpdateCoordinator {
   final void Function(UpdateState state) onState;
   final void Function(DateTime at) onChecked;
 
-  Timer? _timer;
   String? _etag;
   UpdateCheckMode _mode = UpdateCheckMode.startup;
   bool _disposed = false;
@@ -76,34 +73,14 @@ class UpdateCoordinator {
   }
 
   void start() {
-    _schedule();
+    if (_mode != UpdateCheckMode.startup) return;
     // Defer the first check so the provider is not modified while building.
-    if (_mode == UpdateCheckMode.startup) {
-      Future<void>.microtask(() {
-        if (!_disposed) checkNow();
-      });
-    }
+    Future<void>.microtask(() {
+      if (!_disposed) checkNow();
+    });
   }
 
-  void setMode(UpdateCheckMode mode) {
-    if (_mode == mode && _timer != null) return;
-    _mode = mode;
-    _schedule();
-  }
-
-  void _schedule() {
-    _timer?.cancel();
-    _timer = null;
-    final duration = switch (_mode) {
-      UpdateCheckMode.daily => const Duration(days: 1),
-      UpdateCheckMode.weekly => const Duration(days: 7),
-      _ => null,
-    };
-    if (duration != null) {
-      // In-process only: periodic checks run while the app is open.
-      _timer = Timer.periodic(duration, (_) => checkNow());
-    }
-  }
+  void setMode(UpdateCheckMode mode) => _mode = mode;
 
   Future<void> checkNow() async {
     if (_disposed) return;
@@ -227,8 +204,6 @@ class UpdateCoordinator {
 
   void dispose() {
     _disposed = true;
-    _timer?.cancel();
-    _timer = null;
   }
 }
 

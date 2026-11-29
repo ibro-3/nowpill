@@ -1,8 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../habits/habit_detail_screen.dart';
 import '../../habits/habit_icons.dart';
 import '../../habits/widgets/habit_insights_card.dart';
 import '../stats_view_model.dart';
@@ -36,10 +37,9 @@ class HabitCompletionList extends StatelessWidget {
             percent: entry.insight.percent,
             color: Color(entry.color),
             icon: habitIconForKey(entry.iconKey),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => HabitDetailScreen(habitId: entry.habitId),
-              ),
+            onTap: () => context.pushNamed(
+              AppRouteNames.habitDetail,
+              pathParameters: {'id': '${entry.habitId}'},
             ),
           ),
       ],

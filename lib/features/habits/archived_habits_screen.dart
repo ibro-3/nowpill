@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../today/widgets/floating_pills.dart';
+import '../undo/undo_snackbar.dart';
 import 'habit_icons.dart';
 import 'habit_providers.dart';
 
@@ -50,7 +53,11 @@ class ArchivedHabitsScreen extends ConsumerWidget {
       ),
     );
     if (confirmed == true) {
-      await ref.read(habitRepositoryProvider).delete(id);
+      final snapshot = await ref
+          .read(habitRepositoryProvider)
+          .deleteWithUndo(id);
+      if (!context.mounted) return;
+      showDeleteUndo(context, ref, snapshot);
     }
   }
 
@@ -67,7 +74,14 @@ class ArchivedHabitsScreen extends ConsumerWidget {
           variant: M3EIconButtonVariant.standard,
           icon: const Icon(M3EIcons.arrow_back),
           tooltip: l10n.back,
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            // Cold deep links have no previous entry to pop to.
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.habits);
+            }
+          },
         ),
       ),
       body: archived.isEmpty

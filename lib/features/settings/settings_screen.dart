@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout/app_breakpoints.dart';
+import '../../core/layout/two_pane.dart';
 import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/settings/app_settings_provider.dart';
@@ -34,7 +36,11 @@ import 'vacation_editor_sheet.dart';
 /// App preferences: appearance, motion, reminders, notifications, data
 /// backup/restore, and about.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({this.initialSection, super.key});
+
+  /// Deep-linked settings category (`/settings/:section`). The matching
+  /// header is scrolled into view on the first frame.
+  final String? initialSection;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -44,13 +50,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _busy = false;
   NotificationPermissionStatus? _permission;
   bool? _canExact;
+  String? _activeSection;
+  final _scrollController = ScrollController();
+
+  /// Stable ids for the headers, in display order. Also used to validate the
+  /// deep-link parameter so an unknown section never produces a blank pane.
+  static const sections = <String>[
+    'appearance',
+    'motion',
+    'reminders',
+    'routines',
+    'vacation',
+    'notifications',
+    'data',
+    'sync',
+    'about',
+    'updates',
+  ];
+  final _sectionKeys = {for (final id in sections) id: GlobalKey()};
 
   @override
   void initState() {
     super.initState();
     _loadPermission();
     _loadExactAlarmStatus();
+    final initial = widget.initialSection;
+    if (initial != null && _sectionKeys.containsKey(initial)) {
+      _activeSection = initial;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _showSection(initial),
+      );
+    }
   }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _showSection(String id) {
+    final context = _sectionKeys[id]?.currentContext;
+    if (context == null) return;
+    setState(() => _activeSection = id);
+    Scrollable.ensureVisible(
+      context,
+      duration: const Duration(milliseconds: 300),
+      alignment: 0,
+    );
+  }
+
+  static String sectionTitle(AppLocalizations l10n, String id) => switch (id) {
+    'appearance' => l10n.settingsAppearance,
+    'motion' => l10n.settingsMotion,
+    'reminders' => l10n.settingsRemindersWeek,
+    'routines' => l10n.settingsRoutines,
+    'vacation' => l10n.settingsVacation,
+    'notifications' => l10n.settingsNotifications,
+    'data' => l10n.settingsData,
+    'sync' => l10n.settingsSync,
+    'about' => l10n.settingsAbout,
+    'updates' => l10n.settingsUpdates,
+    _ => l10n.settings,
+  };
 
   Future<void> _loadPermission() async {
     final status = await ref
@@ -325,422 +387,499 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           },
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        children: [
-          _SectionHeader(title: l10n.settingsAppearance, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.settingsTheme,
-                  style: theme.typography.baseline.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                ConnectedChoiceGroup<AppThemeMode>(
-                  values: AppThemeMode.values,
-                  labels: [l10n.themeSystem, l10n.themeLight, l10n.themeDark],
-                  icons: const [
-                    M3EIcons.brightness_auto,
-                    M3EIcons.light_mode,
-                    M3EIcons.dark_mode,
-                  ],
-                  selected: settings.themeMode,
-                  onChanged: notifier.setThemeMode,
-                ),
-                const SizedBox(height: 20),
-                _SwitchRow(
-                  theme: theme,
-                  title: l10n.dynamicColor,
-                  subtitle: l10n.dynamicColorDesc,
-                  value: settings.dynamicColor,
-                  onChanged: notifier.setDynamicColor,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  l10n.settingsLanguage,
-                  style: theme.typography.baseline.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                ConnectedChoiceGroup<String>(
-                  values: const ['system', 'en', 'es'],
-                  labels: [
-                    l10n.languageSystem,
-                    l10n.languageEnglish,
-                    l10n.languageSpanish,
-                  ],
-                  selected: settings.localeCode ?? 'system',
-                  onChanged: (code) =>
-                      notifier.setLocaleCode(code == 'system' ? null : code),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsMotion, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.animationStyle,
-                  style: theme.typography.baseline.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.motionDesc,
-                  style: theme.typography.baseline.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ConnectedChoiceGroup<AppMotionMode>(
-                  values: AppMotionMode.values,
-                  labels: [l10n.motionExpressive, l10n.motionStandard],
-                  icons: const [
-                    M3EIcons.animation,
-                    M3EIcons.motion_photos_auto,
-                  ],
-                  selected: settings.motionMode,
-                  onChanged: notifier.setMotionMode,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsRemindersWeek, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.defaultReminderTime,
-                  style: theme.typography.baseline.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.defaultReminderDesc,
-                  style: theme.typography.baseline.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
+      body: Builder(
+        builder: (context) {
+          final content = ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            children: [
+              _SectionHeader(
+                key: _sectionKeys['appearance'],
+                title: l10n.settingsAppearance,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: M3EButton.icon(
-                        onPressed: _pickDefaultReminder,
-                        style: M3EButtonStyle.tonal,
-                        icon: const Icon(M3EIcons.notifications),
-                        label: Text(
-                          settings.defaultReminderMinutes == null
-                              ? l10n.setDefaultValue
-                              : _formatMinutes(
-                                  settings.defaultReminderMinutes!,
-                                ),
-                        ),
+                    Text(
+                      l10n.settingsTheme,
+                      style: theme.typography.baseline.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    ConnectedChoiceGroup<AppThemeMode>(
+                      values: AppThemeMode.values,
+                      labels: [
+                        l10n.themeSystem,
+                        l10n.themeLight,
+                        l10n.themeDark,
+                      ],
+                      icons: const [
+                        M3EIcons.brightness_auto,
+                        M3EIcons.light_mode,
+                        M3EIcons.dark_mode,
+                      ],
+                      selected: settings.themeMode,
+                      onChanged: notifier.setThemeMode,
+                    ),
+                    const SizedBox(height: 20),
+                    _SwitchRow(
+                      theme: theme,
+                      title: l10n.dynamicColor,
+                      subtitle: l10n.dynamicColorDesc,
+                      value: settings.dynamicColor,
+                      onChanged: notifier.setDynamicColor,
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.settingsLanguage,
+                      style: theme.typography.baseline.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    ConnectedChoiceGroup<String>(
+                      values: const ['system', 'en', 'es'],
+                      labels: [
+                        l10n.languageSystem,
+                        l10n.languageEnglish,
+                        l10n.languageSpanish,
+                      ],
+                      selected: settings.localeCode ?? 'system',
+                      onChanged: (code) => notifier.setLocaleCode(
+                        code == 'system' ? null : code,
                       ),
                     ),
-                    if (settings.defaultReminderMinutes != null) ...[
-                      const SizedBox(width: 8),
-                      M3EIconButton(
-                        variant: M3EIconButtonVariant.standard,
-                        icon: const Icon(M3EIcons.close),
-                        tooltip: l10n.clearDefaultReminder,
-                        onPressed: () =>
-                            notifier.setDefaultReminderMinutes(null),
-                      ),
-                    ],
                   ],
                 ),
-                const SizedBox(height: 20),
-                _SwitchRow(
-                  theme: theme,
-                  title: l10n.weekStartsMonday,
-                  subtitle: l10n.weekStartDesc,
-                  value: settings.weekStartsOnMonday,
-                  onChanged: notifier.setWeekStartsOnMonday,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsRoutines, theme: theme),
-          const SizedBox(height: 8),
-          RoutinesCard(theme: theme),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsVacation, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.vacationDescription,
-                  style: theme.typography.baseline.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (vacations.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      l10n.vacationEmpty,
-                      style: theme.typography.baseline.bodyMedium,
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['motion'],
+                title: l10n.settingsMotion,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.animationStyle,
+                      style: theme.typography.baseline.titleMedium,
                     ),
-                  ),
-                for (final period in vacations)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.motionDesc,
+                      style: theme.typography.baseline.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ConnectedChoiceGroup<AppMotionMode>(
+                      values: AppMotionMode.values,
+                      labels: [l10n.motionExpressive, l10n.motionStandard],
+                      icons: const [
+                        M3EIcons.animation,
+                        M3EIcons.motion_photos_auto,
+                      ],
+                      selected: settings.motionMode,
+                      onChanged: notifier.setMotionMode,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['reminders'],
+                title: l10n.settingsRemindersWeek,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.defaultReminderTime,
+                      style: theme.typography.baseline.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.defaultReminderDesc,
+                      style: theme.typography.baseline.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
                       children: [
-                        Icon(
-                          M3EIcons.beach_access,
-                          size: 18,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.vacationPeriod(
-                                  formatDate(parseDate(period.startDate)),
-                                  formatDate(parseDate(period.endDate)),
-                                ),
-                                style: theme.typography.baseline.bodyMedium,
-                              ),
-                              Text(
-                                period.allHabits
-                                    ? l10n.vacationSummaryAll
-                                    : l10n.vacationSummarySome(
-                                        _scopeSummary(period, scopes),
-                                      ),
-                                style: theme.typography.baseline.bodySmall
-                                    .copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
+                          child: M3EButton.icon(
+                            onPressed: _pickDefaultReminder,
+                            style: M3EButtonStyle.tonal,
+                            icon: const Icon(M3EIcons.notifications),
+                            label: Text(
+                              settings.defaultReminderMinutes == null
+                                  ? l10n.setDefaultValue
+                                  : _formatMinutes(
+                                      settings.defaultReminderMinutes!,
                                     ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                        M3EIconButton(
-                          variant: M3EIconButtonVariant.standard,
-                          icon: const Icon(M3EIcons.edit),
-                          tooltip: l10n.vacationEdit,
-                          key: ValueKey('vacation-edit-${period.id}'),
-                          onPressed: () async {
-                            final saved = await showVacationEditor(
-                              context,
-                              period: period,
-                              scopes: scopes
-                                  .where((s) => s.periodUuid == period.uuid)
-                                  .toList(),
-                            );
-                            if (saved == true && context.mounted) {
-                              M3ESnackbar.show(
-                                context,
-                                message: l10n.vacationSaved,
-                              );
-                            }
-                          },
-                        ),
-                        M3EIconButton(
-                          variant: M3EIconButtonVariant.standard,
-                          icon: const Icon(M3EIcons.delete_outline),
-                          tooltip: l10n.delete,
-                          key: ValueKey('vacation-delete-${period.id}'),
-                          onPressed: () => ref
-                              .read(habitRepositoryProvider)
-                              .deleteVacation(period.id),
-                        ),
+                        if (settings.defaultReminderMinutes != null) ...[
+                          const SizedBox(width: 8),
+                          M3EIconButton(
+                            variant: M3EIconButtonVariant.standard,
+                            icon: const Icon(M3EIcons.close),
+                            tooltip: l10n.clearDefaultReminder,
+                            onPressed: () =>
+                                notifier.setDefaultReminderMinutes(null),
+                          ),
+                        ],
                       ],
                     ),
-                  ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: M3EButton.icon(
-                    key: const ValueKey('vacation-save'),
-                    style: M3EButtonStyle.tonal,
-                    icon: const Icon(M3EIcons.add),
-                    label: Text(l10n.vacationAdd),
-                    onPressed: () async {
-                      final saved = await showVacationEditor(context);
-                      if (saved == true && context.mounted) {
-                        M3ESnackbar.show(context, message: l10n.vacationSaved);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsNotifications, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _NotificationStatusRow(
-                  theme: theme,
-                  status: _permission,
-                  onRequest: _requestPermission,
-                ),
-                if (!kIsWeb &&
-                    defaultTargetPlatform == TargetPlatform.android &&
-                    _canExact != null) ...[
-                  const SizedBox(height: 12),
-                  _ExactAlarmRow(
-                    theme: theme,
-                    canExact: _canExact!,
-                    onRequest: _requestExactAlarms,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: M3EButton.icon(
-                    onPressed: _sendTestNotification,
-                    style: M3EButtonStyle.tonal,
-                    icon: const Icon(M3EIcons.notifications_active),
-                    label: Text(l10n.sendTestNotification),
-                  ),
-                ),
-                if (kIsWeb) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.webReminderNote,
-                    style: theme.typography.baseline.bodySmall.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsData, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.backupRestore,
-                  style: theme.typography.baseline.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.backupDesc,
-                  style: theme.typography.baseline.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Let each button size to its label instead of splitting the
-                // row into equal halves — at narrow widths or large text the
-                // halves ellipsized "Change folder" into unreadable fragments.
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    M3EButton.icon(
-                      onPressed: _busy ? null : _export,
-                      style: M3EButtonStyle.tonal,
-                      icon: const Icon(M3EIcons.upload),
-                      label: Text(l10n.export),
-                    ),
-                    M3EButton.icon(
-                      onPressed: _busy ? null : _import,
-                      style: M3EButtonStyle.outlined,
-                      icon: const Icon(M3EIcons.download),
-                      label: Text(l10n.import),
+                    const SizedBox(height: 20),
+                    _SwitchRow(
+                      theme: theme,
+                      title: l10n.weekStartsMonday,
+                      subtitle: l10n.weekStartDesc,
+                      value: settings.weekStartsOnMonday,
+                      onChanged: notifier.setWeekStartsOnMonday,
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                _AutoBackupList(theme: theme, busy: _busy),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsSync, theme: theme),
-          const SizedBox(height: 8),
-          _SyncCard(
-            theme: theme,
-            settings: settings,
-            onChooseFolder: _chooseSyncFolder,
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(title: l10n.settingsAbout, theme: theme),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            theme: theme,
-            child: Row(
-              children: [
-                M3EShapeContainer(
-                  kind: M3EShapeKind.cookie9Sided,
-                  width: 48,
-                  height: 48,
-                  color: theme.colorScheme.primaryContainer,
-                  child: Icon(
-                    M3EIcons.medication,
-                    size: 24,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.appName,
-                        style: theme.typography.emphasized.titleMedium,
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['routines'],
+                title: l10n.settingsRoutines,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              RoutinesCard(theme: theme),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['vacation'],
+                title: l10n.settingsVacation,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.vacationDescription,
+                      style: theme.typography.baseline.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (vacations.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          l10n.vacationEmpty,
+                          style: theme.typography.baseline.bodyMedium,
+                        ),
+                      ),
+                    for (final period in vacations)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              M3EIcons.beach_access,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.vacationPeriod(
+                                      formatDate(parseDate(period.startDate)),
+                                      formatDate(parseDate(period.endDate)),
+                                    ),
+                                    style: theme.typography.baseline.bodyMedium,
+                                  ),
+                                  Text(
+                                    period.allHabits
+                                        ? l10n.vacationSummaryAll
+                                        : l10n.vacationSummarySome(
+                                            _scopeSummary(period, scopes),
+                                          ),
+                                    style: theme.typography.baseline.bodySmall
+                                        .copyWith(
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            M3EIconButton(
+                              variant: M3EIconButtonVariant.standard,
+                              icon: const Icon(M3EIcons.edit),
+                              tooltip: l10n.vacationEdit,
+                              key: ValueKey('vacation-edit-${period.id}'),
+                              onPressed: () async {
+                                final saved = await showVacationEditor(
+                                  context,
+                                  period: period,
+                                  scopes: scopes
+                                      .where((s) => s.periodUuid == period.uuid)
+                                      .toList(),
+                                );
+                                if (saved == true && context.mounted) {
+                                  M3ESnackbar.show(
+                                    context,
+                                    message: l10n.vacationSaved,
+                                  );
+                                }
+                              },
+                            ),
+                            M3EIconButton(
+                              variant: M3EIconButtonVariant.standard,
+                              icon: const Icon(M3EIcons.delete_outline),
+                              tooltip: l10n.delete,
+                              key: ValueKey('vacation-delete-${period.id}'),
+                              onPressed: () => ref
+                                  .read(habitRepositoryProvider)
+                                  .deleteVacation(period.id),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: M3EButton.icon(
+                        key: const ValueKey('vacation-save'),
+                        style: M3EButtonStyle.tonal,
+                        icon: const Icon(M3EIcons.add),
+                        label: Text(l10n.vacationAdd),
+                        onPressed: () async {
+                          final saved = await showVacationEditor(context);
+                          if (saved == true && context.mounted) {
+                            M3ESnackbar.show(
+                              context,
+                              message: l10n.vacationSaved,
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['notifications'],
+                title: l10n.settingsNotifications,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _NotificationStatusRow(
+                      theme: theme,
+                      status: _permission,
+                      onRequest: _requestPermission,
+                    ),
+                    if (!kIsWeb &&
+                        defaultTargetPlatform == TargetPlatform.android &&
+                        _canExact != null) ...[
+                      const SizedBox(height: 12),
+                      _ExactAlarmRow(
+                        theme: theme,
+                        canExact: _canExact!,
+                        onRequest: _requestExactAlarms,
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: M3EButton.icon(
+                        onPressed: _sendTestNotification,
+                        style: M3EButtonStyle.tonal,
+                        icon: const Icon(M3EIcons.notifications_active),
+                        label: Text(l10n.sendTestNotification),
+                      ),
+                    ),
+                    if (kIsWeb) ...[
+                      const SizedBox(height: 12),
                       Text(
-                        l10n.aboutVersion(version),
+                        l10n.webReminderNote,
                         style: theme.typography.baseline.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      M3EButton.icon(
-                        key: const ValueKey('onboarding-replay'),
-                        style: M3EButtonStyle.tonal,
-                        icon: const Icon(M3EIcons.autorenew),
-                        label: Text(l10n.onboardingReplay),
-                        onPressed: () {
-                          notifier.setOnboardingComplete(false);
-                          context.go(AppRoutes.onboarding);
-                        },
-                      ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          _SectionHeader(title: l10n.settingsUpdates, theme: theme),
-          const SizedBox(height: 8),
-          const UpdateCard(),
-          const SizedBox(height: 32),
-        ],
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['data'],
+                title: l10n.settingsData,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.backupRestore,
+                      style: theme.typography.baseline.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.backupDesc,
+                      style: theme.typography.baseline.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Let each button size to its label instead of splitting the
+                    // row into equal halves — at narrow widths or large text the
+                    // halves ellipsized "Change folder" into unreadable fragments.
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        M3EButton.icon(
+                          onPressed: _busy ? null : _export,
+                          style: M3EButtonStyle.tonal,
+                          icon: const Icon(M3EIcons.upload),
+                          label: Text(l10n.export),
+                        ),
+                        M3EButton.icon(
+                          onPressed: _busy ? null : _import,
+                          style: M3EButtonStyle.outlined,
+                          icon: const Icon(M3EIcons.download),
+                          label: Text(l10n.import),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _AutoBackupList(theme: theme, busy: _busy),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['sync'],
+                title: l10n.settingsSync,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SyncCard(
+                theme: theme,
+                settings: settings,
+                onChooseFolder: _chooseSyncFolder,
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['about'],
+                title: l10n.settingsAbout,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: Row(
+                  children: [
+                    M3EShapeContainer(
+                      kind: M3EShapeKind.cookie9Sided,
+                      width: 48,
+                      height: 48,
+                      color: theme.colorScheme.primaryContainer,
+                      child: Icon(
+                        M3EIcons.medication,
+                        size: 24,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.appName,
+                            style: theme.typography.emphasized.titleMedium,
+                          ),
+                          Text(
+                            l10n.aboutVersion(version),
+                            style: theme.typography.baseline.bodySmall.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          M3EButton.icon(
+                            key: const ValueKey('onboarding-replay'),
+                            style: M3EButtonStyle.tonal,
+                            icon: const Icon(M3EIcons.autorenew),
+                            label: Text(l10n.onboardingReplay),
+                            onPressed: () {
+                              notifier.setOnboardingComplete(false);
+                              context.go(AppRoutes.onboarding);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SectionHeader(
+                key: _sectionKeys['updates'],
+                title: l10n.settingsUpdates,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              const UpdateCard(),
+              const SizedBox(height: 32),
+            ],
+          );
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              if (AppBreakpoints.ofWidth(constraints.maxWidth) ==
+                  AppWindowSize.compact) {
+                return content;
+              }
+              return AppTwoPane(
+                // M3 allows two panes at medium for low-density settings.
+                // These categories are navigation, not content, so the pane
+                // is narrower than M3's 360/412dp content-pane defaults.
+                allowMedium: true,
+                mediumListExtent: 220,
+                wideListExtent: 260,
+                list: _SettingsCategoryList(
+                  l10n: l10n,
+                  activeSection: _activeSection,
+                  onSelected: _showSection,
+                ),
+                detail: content,
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -749,6 +888,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final h = (minutes ~/ 60).toString().padLeft(2, '0');
     final m = (minutes % 60).toString().padLeft(2, '0');
     return '$h:$m';
+  }
+}
+
+/// Leading navigation pane for Settings on medium-and-wider windows.
+///
+/// It scrolls the single settings detail list to the chosen header rather than
+/// duplicating the form: M3's list–detail guidance applies to settings, and
+/// keeping one form means no state can drift between two layouts.
+class _SettingsCategoryList extends StatelessWidget {
+  const _SettingsCategoryList({
+    required this.l10n,
+    required this.activeSection,
+    required this.onSelected,
+  });
+
+  final AppLocalizations l10n;
+  final String? activeSection;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = M3ETheme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: scheme.surfaceContainerLow),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        children: [
+          for (final id in _SettingsScreenState.sections)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: SizedBox(
+                height: 48,
+                child: M3EButton(
+                  style: activeSection == id
+                      ? M3EButtonStyle.tonal
+                      : M3EButtonStyle.text,
+                  size: M3EButtonSize.custom(height: 48, hPadding: 12),
+                  shape: M3EButtonShape.square,
+                  onPressed: () => onSelected(id),
+                  label: Text(
+                    _SettingsScreenState.sectionTitle(l10n, id),
+                    softWrap: true,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -995,7 +1183,7 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.theme});
+  const _SectionHeader({required this.title, required this.theme, super.key});
 
   final String title;
   final M3EThemeData theme;
@@ -1003,7 +1191,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
       child: Row(
         children: [
           ExcludeSemantics(

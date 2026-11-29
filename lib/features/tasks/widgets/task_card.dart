@@ -18,12 +18,18 @@ class TaskCard extends ConsumerWidget {
     required this.task,
     required this.onTap,
     required this.onToggleComplete,
+    this.selected = false,
+    this.onLongPress,
     super.key,
   });
 
   final Task task;
   final VoidCallback onTap;
   final VoidCallback onToggleComplete;
+
+  /// Multi-select state supplied by the Tasks screen.
+  final bool selected;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,10 +54,13 @@ class TaskCard extends ConsumerWidget {
       color: !completed && overdue
           ? AppSurfaces.tint(theme.colorScheme, theme.colorScheme.error)
           : null,
-      border: !completed && overdue
+      border: selected
+          ? BorderSide(color: theme.colorScheme.primary, width: 2)
+          : !completed && overdue
           ? BorderSide(color: AppSurfaces.accentBorder(theme.colorScheme.error))
           : null,
       onPressed: onTap,
+      onLongPress: onLongPress,
       onSwipe: completed ? null : onToggleComplete,
       swipeMode: M3ECardSwipeMode.dismiss,
       trailingSwipeColor: theme.colorScheme.primaryContainer,

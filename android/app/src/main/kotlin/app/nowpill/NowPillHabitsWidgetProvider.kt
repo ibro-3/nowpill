@@ -94,10 +94,12 @@ class HabitsRemoteViewsFactory(private val context: Context) :
         // Label tap opens the app.
         views.setOnClickFillInIntent(
             R.id.habit_row_name,
-            Intent().putExtra(
-                WidgetActionReceiver.EXTRA_PAYLOAD,
-                NowPillHabitsWidgetProvider.PAYLOAD_OPEN
-            )
+            Intent()
+                .putExtra(
+                    WidgetActionReceiver.EXTRA_PAYLOAD,
+                    NowPillHabitsWidgetProvider.PAYLOAD_OPEN
+                )
+                .putExtra(WidgetActionReceiver.EXTRA_HABIT_ID, row.id)
         )
 
         if (row.done) {
@@ -109,10 +111,12 @@ class HabitsRemoteViewsFactory(private val context: Context) :
             )
             views.setOnClickFillInIntent(
                 R.id.habit_row_pill,
-                Intent().putExtra(
-                    WidgetActionReceiver.EXTRA_PAYLOAD,
-                    NowPillHabitsWidgetProvider.PAYLOAD_OPEN
-                )
+                Intent()
+                    .putExtra(
+                        WidgetActionReceiver.EXTRA_PAYLOAD,
+                        NowPillHabitsWidgetProvider.PAYLOAD_OPEN
+                    )
+                    .putExtra(WidgetActionReceiver.EXTRA_HABIT_ID, row.id)
             )
         } else {
             views.setTextViewText(R.id.habit_row_pill, pillLabel(row))

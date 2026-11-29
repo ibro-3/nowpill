@@ -84,7 +84,7 @@ class RoutinesCard extends ConsumerWidget {
             ),
           const SizedBox(height: 8),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: M3EButton.icon(
               key: const ValueKey('routine-add'),
               style: M3EButtonStyle.tonal,

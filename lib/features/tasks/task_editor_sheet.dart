@@ -10,6 +10,7 @@ import '../../data/repositories/task_repository.dart';
 import '../../domain/enums.dart';
 import '../../domain/recurrence_rule.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../undo/undo_snackbar.dart';
 import 'task_providers.dart';
 
 /// Opens the task editor sheet. Pass [task] to edit, or null to create.
@@ -240,8 +241,13 @@ class _TaskEditorFormState extends ConsumerState<_TaskEditorForm> {
 
   Future<void> _delete() async {
     if (!_isEdit) return;
-    await ref.read(taskRepositoryProvider).delete(widget.task!.id);
-    if (mounted) Navigator.of(context).pop();
+    final snapshot = await ref
+        .read(taskRepositoryProvider)
+        .deleteWithUndo(widget.task!.id);
+    if (mounted) {
+      showDeleteUndo(context, ref, snapshot);
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -271,7 +277,7 @@ class _TaskEditorFormState extends ConsumerState<_TaskEditorForm> {
             )
           else
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: M3EButton(
                 style: M3EButtonStyle.text,
                 icon: const Icon(M3EIcons.add),

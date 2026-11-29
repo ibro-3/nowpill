@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout/app_breakpoints.dart';
+import '../../core/layout/two_pane.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/widgets/connected_choice_group.dart';
@@ -29,6 +31,117 @@ class StatsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(statsViewModelProvider);
 
+    final range = <Widget>[
+      ConnectedChoiceGroup<InsightRange>(
+        key: const ValueKey('stats-range'),
+        values: InsightRange.values,
+        labels: [l10n.statsRange30, l10n.statsRange90],
+        selected: vm.range,
+        onChanged: ref.read(statsRangeProvider.notifier).set,
+      ),
+      const SizedBox(height: 16),
+    ];
+    final primary = <Widget>[
+      if (!vm.hasData)
+        Padding(
+          padding: const EdgeInsets.only(top: 32),
+          child: FloatingPills(
+            icon: M3EIcons.insights,
+            message: l10n.statsEmpty,
+          ),
+        )
+      else ...[
+        _SummaryRow(
+          theme: theme,
+          checkins: vm.totalCheckins,
+          tasksDone: vm.totalTasksDone,
+          bestStreak: vm.bestStreakOverall,
+        ),
+        const SizedBox(height: 16),
+        SpringEntrance(
+          key: const ValueKey('stats-entrance-0'),
+          index: 0,
+          child: _StatsCard(
+            theme: theme,
+            title: l10n.statsLastNDays(vm.range.days),
+            child: TrendChart(trend: vm.trend),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SpringEntrance(
+          key: const ValueKey('stats-entrance-1'),
+          index: 1,
+          child: _StatsCard(
+            theme: theme,
+            title: l10n.statsWeeklySummary,
+            child: WeeklyBars(
+              weeks: vm.weeks,
+              thisWeekTotal: vm.thisWeekTotal,
+              lastWeekTotal: vm.lastWeekTotal,
+            ),
+          ),
+        ),
+      ],
+    ];
+    final supporting = <Widget>[
+      SpringEntrance(
+        key: const ValueKey('stats-entrance-2'),
+        index: 2,
+        child: _StatsCard(
+          theme: theme,
+          title: l10n.statsStreakLeaderboard,
+          child: StreakLeaderboard(entries: vm.leaderboard),
+        ),
+      ),
+      const SizedBox(height: 16),
+      SpringEntrance(
+        key: const ValueKey('stats-entrance-3'),
+        index: 3,
+        child: _StatsCard(
+          theme: theme,
+          title: l10n.statsTasksByTag,
+          child: TagDonut(slices: vm.tagSlices),
+        ),
+      ),
+      const SizedBox(height: 16),
+      SpringEntrance(
+        key: const ValueKey('stats-entrance-4'),
+        index: 4,
+        child: _StatsCard(
+          theme: theme,
+          title: l10n.statsWeeklyReview,
+          child: WeeklyReviewCard(review: vm.review),
+        ),
+      ),
+      const SizedBox(height: 16),
+      SpringEntrance(
+        key: const ValueKey('stats-entrance-5'),
+        index: 5,
+        child: _StatsCard(
+          theme: theme,
+          title: l10n.statsHabitCompletion,
+          child: HabitCompletionList(entries: vm.habitCompletion),
+        ),
+      ),
+      if (vm.routineCompletion.any((entry) => entry.key != null)) ...[
+        const SizedBox(height: 16),
+        SpringEntrance(
+          key: const ValueKey('stats-entrance-6'),
+          index: 6,
+          child: _StatsCard(
+            theme: theme,
+            title: l10n.statsRoutineComparison,
+            child: RoutineComparison(entries: vm.routineCompletion),
+          ),
+        ),
+      ],
+    ];
+
+    Widget feed(List<Widget> children) => ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: children,
+    );
+
     return Scaffold(
       // The shell paints the shared ambient backdrop behind the branch.
       backgroundColor: Colors.transparent,
@@ -38,114 +151,22 @@ class StatsScreen extends ConsumerWidget {
         titleText: l10n.navStats,
         actions: const [SearchAction(), SettingsAction()],
       ),
-      // Range changes replay a spring fade-through on the whole scroll view,
-      // preserving the list's lazy child building.
+      // Range changes replay a spring fade-through on the whole scroll view.
       body: SpringSwitcher(
         switchKey: vm.range,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            ConnectedChoiceGroup<InsightRange>(
-              key: const ValueKey('stats-range'),
-              values: InsightRange.values,
-              labels: [l10n.statsRange30, l10n.statsRange90],
-              selected: vm.range,
-              onChanged: ref.read(statsRangeProvider.notifier).set,
-            ),
-            const SizedBox(height: 16),
-            if (!vm.hasData)
-              Padding(
-                padding: const EdgeInsets.only(top: 32),
-                child: FloatingPills(
-                  icon: M3EIcons.insights,
-                  message: l10n.statsEmpty,
-                ),
-              )
-            else ...[
-              _SummaryRow(
-                theme: theme,
-                checkins: vm.totalCheckins,
-                tasksDone: vm.totalTasksDone,
-                bestStreak: vm.bestStreakOverall,
-              ),
-              const SizedBox(height: 16),
-              SpringEntrance(
-                key: const ValueKey('stats-entrance-0'),
-                index: 0,
-                child: _StatsCard(
-                  theme: theme,
-                  title: l10n.statsLastNDays(vm.range.days),
-                  child: TrendChart(trend: vm.trend),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SpringEntrance(
-                key: const ValueKey('stats-entrance-1'),
-                index: 1,
-                child: _StatsCard(
-                  theme: theme,
-                  title: l10n.statsWeeklySummary,
-                  child: WeeklyBars(
-                    weeks: vm.weeks,
-                    thisWeekTotal: vm.thisWeekTotal,
-                    lastWeekTotal: vm.lastWeekTotal,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SpringEntrance(
-                key: const ValueKey('stats-entrance-2'),
-                index: 2,
-                child: _StatsCard(
-                  theme: theme,
-                  title: l10n.statsStreakLeaderboard,
-                  child: StreakLeaderboard(entries: vm.leaderboard),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SpringEntrance(
-                key: const ValueKey('stats-entrance-3'),
-                index: 3,
-                child: _StatsCard(
-                  theme: theme,
-                  title: l10n.statsTasksByTag,
-                  child: TagDonut(slices: vm.tagSlices),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SpringEntrance(
-                key: const ValueKey('stats-entrance-4'),
-                index: 4,
-                child: _StatsCard(
-                  theme: theme,
-                  title: l10n.statsWeeklyReview,
-                  child: WeeklyReviewCard(review: vm.review),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SpringEntrance(
-                key: const ValueKey('stats-entrance-5'),
-                index: 5,
-                child: _StatsCard(
-                  theme: theme,
-                  title: l10n.statsHabitCompletion,
-                  child: HabitCompletionList(entries: vm.habitCompletion),
-                ),
-              ),
-              if (vm.routineCompletion.any((entry) => entry.key != null)) ...[
-                const SizedBox(height: 16),
-                SpringEntrance(
-                  key: const ValueKey('stats-entrance-6'),
-                  index: 6,
-                  child: _StatsCard(
-                    theme: theme,
-                    title: l10n.statsRoutineComparison,
-                    child: RoutineComparison(entries: vm.routineCompletion),
-                  ),
-                ),
-              ],
-            ],
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = AppBreakpoints.ofWidth(constraints.maxWidth);
+            if (size == AppWindowSize.compact || size == AppWindowSize.medium) {
+              return feed([...range, ...primary, ...supporting]);
+            }
+            // M3 supporting-pane layout at expanded widths: chart-focused
+            // primary pane plus a fixed rankings/review pane.
+            return AppTwoPane(
+              list: feed([...range, ...primary]),
+              detail: feed(supporting),
+            );
+          },
         ),
       ),
     );

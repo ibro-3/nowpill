@@ -38,44 +38,51 @@ class ChatComposer extends StatelessWidget {
     return Container(
       color: theme.colorScheme.surfaceContainer,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: M3ETextField(
-              controller: controller,
-              focusNode: focusNode,
-              label: l10n.chatComposerLabel,
-              maxLines: 4,
-              minLines: 1,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              onChanged: onChanged,
-              showClearButton: true,
-              clearButtonSemanticsLabel: l10n.chatClear,
-              maxLength: kMaxChatNoteLength,
-              showCounter: false,
-            ),
+      // Match the 640dp note stream so the composer doesn't detach from it on
+      // wide windows, while the surface still spans the full pane width.
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: M3ETextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  label: l10n.chatComposerLabel,
+                  maxLines: 4,
+                  minLines: 1,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => onSend(),
+                  onChanged: onChanged,
+                  showClearButton: true,
+                  clearButtonSemanticsLabel: l10n.chatClear,
+                  maxLength: kMaxChatNoteLength,
+                  showCounter: false,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                // Align the 40dp visual with the first line of the growing field.
+                padding: const EdgeInsets.only(bottom: 8),
+                child: M3EIconButton(
+                  variant: M3EIconButtonVariant.filled,
+                  size: M3EIconButtonSize.sm,
+                  icon: rtl
+                      ? Transform.rotate(
+                          angle: math.pi,
+                          child: const Icon(M3EIcons.send),
+                        )
+                      : const Icon(M3EIcons.send),
+                  tooltip: l10n.chatSend,
+                  semanticLabel: l10n.chatSend,
+                  onPressed: hasText ? onSend : null,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Padding(
-            // Align the 40dp visual with the first line of the growing field.
-            padding: const EdgeInsets.only(bottom: 8),
-            child: M3EIconButton(
-              variant: M3EIconButtonVariant.filled,
-              size: M3EIconButtonSize.sm,
-              icon: rtl
-                  ? Transform.rotate(
-                      angle: math.pi,
-                      child: const Icon(M3EIcons.send),
-                    )
-                  : const Icon(M3EIcons.send),
-              tooltip: l10n.chatSend,
-              semanticLabel: l10n.chatSend,
-              onPressed: hasText ? onSend : null,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

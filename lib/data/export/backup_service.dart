@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/l10n/service_strings.dart';
 import '../export/export_service.dart';
 
 /// Outcome of an export attempt, for the Settings UI to report.
@@ -84,7 +85,7 @@ class BackupService {
               ),
             ],
             fileNameOverrides: [fileName],
-            subject: 'NowPill backup',
+            subject: ServiceStrings.current.shareBackup,
           ),
         );
         return result.status == ShareResultStatus.success
@@ -93,7 +94,7 @@ class BackupService {
       }
       // Desktop (Linux/macOS/Windows): native save dialog.
       final uri = await FilePicker.saveFile(
-        dialogTitle: 'Save NowPill backup',
+        dialogTitle: ServiceStrings.current.saveBackup,
         fileName: fileName,
         bytes: bytes,
         mimeType: 'application/json',
@@ -108,7 +109,7 @@ class BackupService {
   /// null if the user cancels. Throws on read failure.
   Future<String?> pickBackupFile() async {
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Choose a NowPill backup',
+      dialogTitle: ServiceStrings.current.pickBackup,
       type: FileType.custom,
       allowedExtensions: const ['json'],
     );

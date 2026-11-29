@@ -183,45 +183,56 @@ class _HabitHeatmapState extends State<HabitHeatmap>
             const SizedBox(height: 6),
             // Seven 48dp columns need 372dp; scroll horizontally on narrow
             // windows rather than shrinking the day targets below 48dp.
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: 7 * 48 + 6 * 6,
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 7,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
-                    mainAxisExtent: 48,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final grid = SizedBox(
+                  width: 7 * 48 + 6 * 6,
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                          mainAxisExtent: 48,
+                        ),
+                    itemCount: totalCells,
+                    itemBuilder: (context, i) {
+                      final day = gridStart.add(Duration(days: i));
+                      final inMonth = day.month == widget.month.month;
+                      // Stagger by cell index. Geometry uses the spatial
+                      // spring, opacity the effects spring; they must not
+                      // share a value.
+                      final delay = (i / totalCells) * 0.5;
+                      final local = ((entrance - delay) / (1 - delay)).clamp(
+                        0.0,
+                        1.0,
+                      );
+                      final localFade = ((entranceFade - delay) / (1 - delay))
+                          .clamp(0.0, 1.0);
+                      return _HeatmapCell(
+                        day: day,
+                        inMonth: inMonth,
+                        state: _stateFor(day),
+                        color: widget.color,
+                        entrance: local,
+                        opacity: localFade,
+                        backfillable: inMonth && _canBackfill(day),
+                        onTap: () => widget.onToggleDay(day),
+                      );
+                    },
                   ),
-                  itemCount: totalCells,
-                  itemBuilder: (context, i) {
-                    final day = gridStart.add(Duration(days: i));
-                    final inMonth = day.month == widget.month.month;
-                    // Stagger by cell index. Geometry uses the spatial spring,
-                    // opacity the effects spring; they must not share a value.
-                    final delay = (i / totalCells) * 0.5;
-                    final local = ((entrance - delay) / (1 - delay)).clamp(
-                      0.0,
-                      1.0,
-                    );
-                    final localFade = ((entranceFade - delay) / (1 - delay))
-                        .clamp(0.0, 1.0);
-                    return _HeatmapCell(
-                      day: day,
-                      inMonth: inMonth,
-                      state: _stateFor(day),
-                      color: widget.color,
-                      entrance: local,
-                      opacity: localFade,
-                      backfillable: inMonth && _canBackfill(day),
-                      onTap: () => widget.onToggleDay(day),
-                    );
-                  },
-                ),
-              ),
+                );
+                const gridWidth = 7 * 48.0 + 6 * 6;
+                if (constraints.maxWidth >= gridWidth) {
+                  return Center(child: grid);
+                }
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: grid,
+                );
+              },
             ),
           ],
         );

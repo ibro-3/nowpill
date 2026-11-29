@@ -78,44 +78,47 @@ class TagDonut extends StatelessWidget {
           ),
           const SizedBox(width: 20),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final s in slices.take(6))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: AppSurfaces.fill(scheme, Color(s.color)),
-                            borderRadius: BorderRadius.circular(
-                              AppShape.xsmall,
+            // Cap the legend so it doesn't detach from the donut on desktop.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final s in slices.take(6))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: AppSurfaces.fill(scheme, Color(s.color)),
+                              borderRadius: BorderRadius.circular(
+                                AppShape.xsmall,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            s.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.typography.baseline.bodyMedium
-                                .copyWith(color: scheme.onSurface),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.typography.baseline.bodyMedium
+                                  .copyWith(color: scheme.onSurface),
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${s.taskCount}',
-                          style: theme.typography.baseline.labelMedium.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          Text(
+                            '${s.taskCount}',
+                            style: theme.typography.baseline.labelMedium
+                                .copyWith(color: scheme.onSurfaceVariant),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

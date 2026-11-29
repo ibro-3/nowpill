@@ -1,6 +1,7 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/app_format.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/spring_progress.dart';
 
@@ -66,7 +67,10 @@ class CompletionRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Text(
-          '$percent%',
+          AppFormat.percent(
+            percent,
+            Localizations.localeOf(context).toLanguageTag(),
+          ),
           style: theme.typography.emphasized.titleSmall.copyWith(
             color: scheme.onSurface,
           ),
@@ -76,7 +80,8 @@ class CompletionRow extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '$label $percent%',
+      label:
+          '$label ${AppFormat.percent(percent, Localizations.localeOf(context).toLanguageTag())}',
       child: Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(
@@ -105,7 +110,10 @@ class CompletionRow extends StatelessWidget {
               // M3: the active indicator uses the primary role so it clears
               // 3:1 on the track. Per-entity color stays in the icon wash.
               color: scheme.primary,
-              semanticsLabel: '$percent%',
+              semanticsLabel: AppFormat.percent(
+                percent,
+                Localizations.localeOf(context).toLanguageTag(),
+              ),
             ),
           ],
         ),
