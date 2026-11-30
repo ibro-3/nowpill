@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
+import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/router/app_router.dart';
+import '../../core/router/route_query.dart';
+import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/date_utils.dart';
@@ -27,23 +30,87 @@ DateTime shiftPlannerWeek(DateTime weekStart, int weeks) =>
 /// and Habits. Nothing is stored here: due dates, schedules and check-ins are
 /// derived reactively, so edits made anywhere else appear immediately.
 class PlannerScreen extends ConsumerStatefulWidget {
-  const PlannerScreen({super.key});
+  const PlannerScreen({this.initialWeek, super.key});
+
+  /// Week mirrored from `?week=yyyy-MM-dd` in the route query.
+  final DateTime? initialWeek;
 
   @override
   ConsumerState<PlannerScreen> createState() => _PlannerScreenState();
 }
 
 class _PlannerScreenState extends ConsumerState<PlannerScreen> {
-  DateTime _weekStart = startOfWeek(DateTime.now());
+  /// Weeks moved from the current one. Keeping an offset (rather than an
+  /// absolute date) means a locale or week-start change re-anchors the strip
+  /// without losing the user's navigation.
+  int _weekOffset = 0;
+  bool _weekApplied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The locale is only available here, after MaterialApp has installed its
+    // localizations. Apply a deep-linked week exactly once.
+    if (!_weekApplied) {
+      _weekApplied = true;
+      _applyWeek();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PlannerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialWeek != widget.initialWeek) _applyWeek();
+  }
+
+  void _applyWeek() {
+    final requested = widget.initialWeek;
+    if (requested == null) {
+      _weekOffset = 0;
+      return;
+    }
+    final anchor = startOfWeek(
+      DateTime.now(),
+      firstWeekday: firstWeekdayOf(
+        context,
+        weekStartsOnMonday: ref
+            .read(currentSettingsProvider)
+            .weekStartsOnMonday,
+      ),
+    );
+    _weekOffset = (daysBetween(anchor, requested) / 7).round();
+  }
+
+  /// Resolves the week start on every build so toggling the setting or the
+  /// system language takes effect immediately.
+  DateTime get _weekStart => shiftPlannerWeek(
+    startOfWeek(
+      DateTime.now(),
+      firstWeekday: firstWeekdayOf(
+        context,
+        weekStartsOnMonday: ref.watch(
+          currentSettingsProvider.select((s) => s.weekStartsOnMonday),
+        ),
+      ),
+    ),
+    _weekOffset,
+  );
 
   void _shiftWeek(int weeks) {
-    setState(() {
-      _weekStart = DateTime(
-        _weekStart.year,
-        _weekStart.month,
-        _weekStart.day + 7 * weeks,
-      );
-    });
+    setState(() => _weekOffset += weeks);
+    final anchor = startOfWeek(
+      DateTime.now(),
+      firstWeekday: firstWeekdayOf(
+        context,
+        weekStartsOnMonday: ref
+            .read(currentSettingsProvider)
+            .weekStartsOnMonday,
+      ),
+    );
+    RouteQuery.replace(
+      context,
+      updates: {'week': formatDate(shiftPlannerWeek(anchor, _weekOffset))},
+    );
   }
 
   Future<void> _addTask(DateTime day) async {
@@ -78,9 +145,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       for (final c in checkins) (c.habitId, c.date),
     };
 
-    final weekLabel = l10n.plannerWeek(
-      DateFormat('MMM d', locale).format(_weekStart),
-    );
+    final weekLabel = l10n.plannerWeek(AppFormat.monthDay(_weekStart, locale));
 
     Widget dayCard(DateTime day) {
       final key = formatDate(day);
@@ -107,7 +172,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      DateFormat('EEE d', locale).format(day),
+                      AppFormat.weekdayDay(day, locale),
                       style: theme.typography.emphasized.titleSmall,
                     ),
                   ),

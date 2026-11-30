@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
+import '../../core/layout/window_size_builder.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/link_launcher.dart';
 import '../../data/db/app_database.dart';
@@ -25,7 +26,10 @@ import 'widgets/note_card.dart';
 /// Notes are shown newest-first in one start-aligned column; M3 has no
 /// chat-bubble component, so bubble tails and alternating sides are out.
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({this.autoFocusCompose = false, super.key});
+
+  /// Focus the composer on first frame (used by the FAB menu's New note).
+  final bool autoFocusCompose;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -45,6 +49,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final hasText = _controller.text.trim().isNotEmpty;
       if (hasText != _hasText && mounted) setState(() => _hasText = hasText);
     });
+    if (widget.autoFocusCompose) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
   }
 
   @override
@@ -118,14 +127,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (group.dateKey == yesterday) return l10n.chatYesterday;
     final date = parseDate(group.dateKey);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    return DateFormat('EEEE, MMM d', locale).format(date);
+    return AppFormat.fullDate(date, locale);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(chatViewModelProvider);
-    final wide = MediaQuery.sizeOf(context).width >= 840;
 
     return Scaffold(
       // The shell paints the shared ambient backdrop behind the branch.
@@ -141,34 +149,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: vm.groups.isEmpty
                 ? ChatEmptyState(onWrite: _focus.requestFocus)
                 : Center(
-                    child: ConstrainedBox(
-                      // My design decision: no second pane for a single stream.
-                      // M3's messaging list-detail example is for many threads.
-                      constraints: BoxConstraints(
-                        maxWidth: wide ? 640 : double.infinity,
-                      ),
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                        children: [
-                          for (final group in vm.groups) ...[
-                            ChatDateHeading(label: _dayLabel(group, l10n)),
-                            for (final note in group.notes)
-                              SpringEntrance(
-                                key: ValueKey('chat-note-${note.id}'),
-                                // M3 publishes no stagger values: notes appear
-                                // together rather than in a choreographed cascade.
-                                staggerStep: Duration.zero,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: NoteCard(
-                                    note: note,
-                                    onDelete: () => _confirmDelete(note),
-                                    onOpenLink: _openLink,
+                    child: AppWindowBuilder(
+                      builder: (context, constraints, size) => ConstrainedBox(
+                        // My design decision: no second pane for a single
+                        // stream. M3's messaging list-detail example is for
+                        // many threads.
+                        constraints: BoxConstraints(
+                          maxWidth: size.isWide ? 640 : double.infinity,
+                        ),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                          children: [
+                            for (final group in vm.groups) ...[
+                              ChatDateHeading(label: _dayLabel(group, l10n)),
+                              for (final note in group.notes)
+                                SpringEntrance(
+                                  key: ValueKey('chat-note-${note.id}'),
+                                  // M3 publishes no stagger values: notes appear
+                                  // together rather than in a choreographed cascade.
+                                  staggerStep: Duration.zero,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: NoteCard(
+                                      note: note,
+                                      onDelete: () => _confirmDelete(note),
+                                      onOpenLink: _openLink,
+                                    ),
                                   ),
                                 ),
-                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),

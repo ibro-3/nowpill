@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- App lock: device credential / biometric prompt (v0.15). No runtime
+         permission is needed; the OS owns the unlock UI and credential check. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- GitHub release updater: API check + APK download via DownloadManager. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

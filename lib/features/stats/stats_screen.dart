@@ -6,6 +6,7 @@ import '../../core/layout/app_breakpoints.dart';
 import '../../core/layout/two_pane.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_switcher.dart';
+import '../../core/router/route_query.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../domain/insights_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -22,11 +23,59 @@ import 'widgets/weekly_review_card.dart';
 
 /// The Stats tab: 30-day trend, weekly summary, streak leaderboard, and tag
 /// donut — all derived reactively from the local database.
-class StatsScreen extends ConsumerWidget {
-  const StatsScreen({super.key});
+class StatsScreen extends ConsumerStatefulWidget {
+  const StatsScreen({this.initialRange, super.key});
+
+  /// Range mirrored from `?range=90` in the route query.
+  final InsightRange? initialRange;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatsScreen> createState() => _StatsScreenState();
+}
+
+class _StatsScreenState extends ConsumerState<StatsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _applyQuery(null);
+  }
+
+  @override
+  void didUpdateWidget(covariant StatsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _applyQuery(oldWidget);
+  }
+
+  /// Defer the provider write: Riverpod disallows writes during lifecycle
+  /// callbacks.
+  void _applyQuery(StatsScreen? old) {
+    final changed = old == null
+        ? widget.initialRange != null
+        : old.initialRange != widget.initialRange;
+    if (!changed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(statsRangeProvider.notifier)
+          .set(widget.initialRange ?? InsightRange.last30Days);
+    });
+  }
+
+  void _setRange(InsightRange range) {
+    ref.read(statsRangeProvider.notifier).set(range);
+    RouteQuery.replace(
+      context,
+      updates: {
+        'range': range == InsightRange.last30Days
+            ? null
+            : range.days.toString(),
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(statsViewModelProvider);
@@ -37,7 +86,7 @@ class StatsScreen extends ConsumerWidget {
         values: InsightRange.values,
         labels: [l10n.statsRange30, l10n.statsRange90],
         selected: vm.range,
-        onChanged: ref.read(statsRangeProvider.notifier).set,
+        onChanged: _setRange,
       ),
       const SizedBox(height: 16),
     ];
@@ -163,6 +212,8 @@ class StatsScreen extends ConsumerWidget {
             // M3 supporting-pane layout at expanded widths: chart-focused
             // primary pane plus a fixed rankings/review pane.
             return AppTwoPane(
+              resizable: true,
+              resizeLabel: l10n.a11yResizePanes,
               list: feed([...range, ...primary]),
               detail: feed(supporting),
             );
@@ -218,25 +269,33 @@ class _SummaryRow extends StatelessWidget {
         onColor: scheme.onSecondaryContainer,
       ),
     ];
-    // Three equal columns get cramped with large text: stack them instead.
-    final showAsColumn =
-        MediaQuery.textScalerOf(context).scale(1.0) > 1.3 ||
-        MediaQuery.sizeOf(context).width < 360;
-    if (showAsColumn) {
-      return Column(
-        children: [
-          for (final tile in tiles)
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: tile),
-        ],
-      );
-    }
-    return Row(
-      children: [
-        for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: tiles[i]),
-        ],
-      ],
+    // Three equal columns get cramped with large text or in a narrow pane;
+    // measure the pane, not the app window (Stats uses a supporting pane).
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showAsColumn =
+            MediaQuery.textScalerOf(context).scale(1.0) > 1.3 ||
+            constraints.maxWidth < 360;
+        if (showAsColumn) {
+          return Column(
+            children: [
+              for (final tile in tiles)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: tile,
+                ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: tiles[i]),
+            ],
+          ],
+        );
+      },
     );
   }
 }

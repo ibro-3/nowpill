@@ -297,4 +297,48 @@ void main() {
       expect(r.title, 'Buy milk');
     });
   });
+
+  group('Portuguese aliases', () {
+    QuickAddParse parsePt(String s) => parseQuickAdd(s, now: now, locale: 'pt');
+
+    test('relative days', () {
+      expect(parsePt('Estirar hoje').dueDay, DateTime(2026, 11, 23));
+      expect(parsePt('Ligar amanhã').dueDay, DateTime(2026, 11, 24));
+      expect(parsePt('Ligar amanhã').title, 'Ligar');
+    });
+
+    test('weekday and daily recurrence', () {
+      final weekday = parsePt('Regar plantas segunda-feira');
+      expect(weekday.dueDay, DateTime(2026, 11, 23));
+      expect(weekday.title, 'Regar plantas');
+
+      final daily = parsePt('Beber água todos os dias');
+      expect(daily.recurrence?.unit, RecurrenceUnit.day);
+      expect(daily.title, 'Beber água');
+    });
+
+    test('month date and priority', () {
+      final date = parsePt('Pagar conta 30 de novembro');
+      expect(date.dueDay, DateTime(2026, 11, 30));
+      expect(date.title, 'Pagar conta');
+
+      final priority = parsePt('Relatório !alta');
+      expect(priority.priority, TaskPriority.high);
+      expect(priority.title, 'Relatório');
+    });
+  });
+
+  group('Arabic aliases', () {
+    QuickAddParse parseAr(String s) => parseQuickAdd(s, now: now, locale: 'ar');
+
+    test('relative days and recurrence', () {
+      expect(parseAr('تمارين اليوم').dueDay, DateTime(2026, 11, 23));
+      expect(parseAr('اتصال غدا').dueDay, DateTime(2026, 11, 24));
+      expect(parseAr('اتصال غدا').title, 'اتصال');
+
+      final daily = parseAr('شرب ماء كل يوم');
+      expect(daily.recurrence?.unit, RecurrenceUnit.day);
+      expect(daily.title, 'شرب ماء');
+    });
+  });
 }

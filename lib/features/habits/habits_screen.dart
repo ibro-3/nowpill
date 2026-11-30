@@ -3,10 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout/two_pane.dart';
+import '../../core/layout/window_size_builder.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/app_router.dart';
+import '../../core/router/route_query.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/chip_hit_area.dart';
+import '../../core/widgets/focusable_card.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/undo_delete.dart';
@@ -17,6 +21,7 @@ import '../selection/selection_action_bar.dart';
 import '../shell/feature_placeholders.dart';
 import '../today/widgets/floating_pills.dart';
 import '../undo/undo_snackbar.dart';
+import 'habit_detail_screen.dart';
 import 'habit_editor_sheet.dart';
 import 'habit_providers.dart';
 import 'relapse_sheet.dart';
@@ -25,7 +30,13 @@ import 'widgets/habit_card.dart';
 /// The Habits tab: active habits with check-pills, streaks, and tokens, plus
 /// multi-select bulk check-in/delete.
 class HabitsScreen extends ConsumerStatefulWidget {
-  const HabitsScreen({super.key});
+  const HabitsScreen({this.initialRoutineId, this.initialDetailId, super.key});
+
+  /// Routine filter mirrored from `?routine=` in the route query.
+  final int? initialRoutineId;
+
+  /// Selected habit mirrored from `?habit=` for the wide-screen detail pane.
+  final int? initialDetailId;
 
   @override
   ConsumerState<HabitsScreen> createState() => _HabitsScreenState();
@@ -33,6 +44,57 @@ class HabitsScreen extends ConsumerStatefulWidget {
 
 class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   final Set<int> _selected = <int>{};
+
+  int? _selectedDetailId;
+
+  /// Set during build so card taps know whether a detail pane is visible.
+  bool _useTwoPane = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDetailId = widget.initialDetailId;
+    _applyQuery(null);
+  }
+
+  @override
+  void didUpdateWidget(covariant HabitsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialDetailId != widget.initialDetailId) {
+      _selectedDetailId = widget.initialDetailId;
+    }
+    _applyQuery(oldWidget);
+  }
+
+  /// Defer the provider write: Riverpod disallows writes during lifecycle
+  /// callbacks.
+  void _applyQuery(HabitsScreen? old) {
+    final changed = old == null
+        ? widget.initialRoutineId != null
+        : old.initialRoutineId != widget.initialRoutineId;
+    if (!changed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(routineFilterProvider.notifier).set(widget.initialRoutineId);
+    });
+  }
+
+  void _setRoutine(int? id) {
+    ref.read(routineFilterProvider.notifier).set(id);
+    RouteQuery.replace(context, updates: {'routine': id?.toString()});
+  }
+
+  void _openDetail(int id) {
+    if (_useTwoPane) {
+      setState(() => _selectedDetailId = id);
+      RouteQuery.replace(context, updates: {'habit': id.toString()});
+    } else {
+      context.pushNamed(
+        AppRouteNames.habitDetail,
+        pathParameters: {'id': '$id'},
+      );
+    }
+  }
 
   bool get _selecting => _selected.isNotEmpty;
 
@@ -75,7 +137,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final habits = ref.watch(activeHabitsProvider).value ?? const [];
     final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
     final filter = ref.watch(routineFilterProvider);
-    final wide = MediaQuery.sizeOf(context).width >= 840;
     final visible = habits.where((habit) {
       if (filter == null) return true;
       if (filter == -1) return habit.routineId == null;
@@ -114,131 +175,183 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ]
             : const [ArchivedHabitsAction(), SearchAction(), SettingsAction()],
       ),
-      floatingActionButton: _selecting
-          ? null
-          : wide
-          ? M3EExtendedFab(
-              label: l10n.newHabit,
-              icon: const Icon(M3EIcons.add),
-              size: M3EExtendedFabSize.medium,
-              onPressed: () => showHabitEditor(context),
-            )
-          : M3EFab(
-              icon: const Icon(M3EIcons.add),
-              tooltip: l10n.newHabit,
-              onPressed: () => showHabitEditor(context),
-            ),
-      body: habits.isEmpty
-          ? const _EmptyState()
-          : Column(
-              children: [
-                if (routines.isNotEmpty)
-                  SizedBox(
-                    // Chip labels grow with the system text scale.
-                    height: 56 * MediaQuery.textScalerOf(context).scale(1.0),
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        _chip(
-                          l10n.all,
-                          filter == null,
-                          () => ref
-                              .read(routineFilterProvider.notifier)
-                              .set(null),
+      floatingActionButton: AppWindowBuilder(
+        builder: (context, constraints, size) {
+          if (_selecting) return const SizedBox.shrink();
+          return size.isWide
+              ? M3EExtendedFab(
+                  label: l10n.newHabit,
+                  icon: const Icon(M3EIcons.add),
+                  size: M3EExtendedFabSize.medium,
+                  onPressed: () => showHabitEditor(context),
+                )
+              : M3EFab(
+                  icon: const Icon(M3EIcons.add),
+                  tooltip: l10n.newHabit,
+                  onPressed: () => showHabitEditor(context),
+                );
+        },
+      ),
+      body: AppWindowBuilder(
+        builder: (context, constraints, size) {
+          _useTwoPane = size.isWide;
+          final feed = habits.isEmpty
+              ? const _EmptyState()
+              : Column(
+                  children: [
+                    if (routines.isNotEmpty)
+                      SizedBox(
+                        // Chip labels grow with the system text scale.
+                        height:
+                            56 * MediaQuery.textScalerOf(context).scale(1.0),
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          children: [
+                            _chip(
+                              l10n.all,
+                              filter == null,
+                              () => _setRoutine(null),
+                            ),
+                            for (final routine in routines)
+                              _chip(
+                                routine.name,
+                                filter == routine.id,
+                                () => _setRoutine(
+                                  filter == routine.id ? null : routine.id,
+                                ),
+                              ),
+                            _chip(
+                              l10n.unrouted,
+                              filter == -1,
+                              () => _setRoutine(filter == -1 ? null : -1),
+                            ),
+                          ],
                         ),
-                        for (final routine in routines)
-                          _chip(
-                            routine.name,
-                            filter == routine.id,
-                            () => ref
-                                .read(routineFilterProvider.notifier)
-                                .set(filter == routine.id ? null : routine.id),
+                      ),
+                    Expanded(
+                      child: SpringSwitcher(
+                        switchKey: ValueKey('routine-$filter'),
+                        child: visible.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(32),
+                                  child: Text(
+                                    l10n.habitsEmptyActive,
+                                    style: theme.typography.baseline.bodyMedium,
+                                  ),
+                                ),
+                              )
+                            : ListView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  16,
+                                  96,
+                                ),
+                                children: [
+                                  if (routines.isEmpty)
+                                    ..._cards(context, ref, visible),
+                                  for (final routine in routines)
+                                    if (filter == null ||
+                                        filter == routine.id &&
+                                            visible.any(
+                                              (h) => h.routineId == routine.id,
+                                            ))
+                                      _RoutineSection(
+                                        key: ValueKey(
+                                          'routine-section-${routine.id}',
+                                        ),
+                                        name: routine.name,
+                                        color: Color(routine.color),
+                                        theme: theme,
+                                        children: _cards(
+                                          context,
+                                          ref,
+                                          visible
+                                              .where(
+                                                (h) =>
+                                                    h.routineId == routine.id,
+                                              )
+                                              .toList(),
+                                        ),
+                                      ),
+                                  if (routines.isNotEmpty &&
+                                      (filter == null || filter == -1))
+                                    if (visible.any((h) => h.routineId == null))
+                                      _RoutineSection(
+                                        key: const ValueKey(
+                                          'routine-section-unrouted',
+                                        ),
+                                        name: l10n.unrouted,
+                                        color: theme.colorScheme.outline,
+                                        theme: theme,
+                                        children: _cards(
+                                          context,
+                                          ref,
+                                          visible
+                                              .where((h) => h.routineId == null)
+                                              .toList(),
+                                        ),
+                                      ),
+                                ],
+                              ),
+                      ),
+                    ),
+                    if (_selecting)
+                      SelectionActionBar(
+                        count: _selected.length,
+                        primaryLabel: l10n.bulkCheckIn,
+                        icon: M3EIcons.check,
+                        onPrimary: _bulkCheckIn,
+                        onDelete: _bulkDelete,
+                        onClear: _clearSelection,
+                      ),
+                  ],
+                );
+          if (!size.isWide) return feed;
+
+          final selected = _selectedDetailId;
+          final hasSelected =
+              selected != null && habits.any((h) => h.id == selected);
+          return AppTwoPane(
+            resizable: true,
+            resizeLabel: l10n.a11yResizePanes,
+            list: feed,
+            detail: hasSelected
+                ? HabitDetailScreen(habitId: selected, embedded: true)
+                : Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            M3EIcons.repeat,
+                            size: 40,
+                            color: theme.colorScheme.primary,
                           ),
-                        _chip(
-                          l10n.unrouted,
-                          filter == -1,
-                          () => ref
-                              .read(routineFilterProvider.notifier)
-                              .set(filter == -1 ? null : -1),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          Text(
+                            l10n.detailEmptyTitle,
+                            style: theme.typography.emphasized.titleMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.detailEmptyBody,
+                            textAlign: TextAlign.center,
+                            style: theme.typography.baseline.bodyMedium
+                                .copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                Expanded(
-                  child: SpringSwitcher(
-                    switchKey: ValueKey('routine-$filter'),
-                    child: visible.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(32),
-                              child: Text(
-                                l10n.habitsEmptyActive,
-                                style: theme.typography.baseline.bodyMedium,
-                              ),
-                            ),
-                          )
-                        : ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                            children: [
-                              if (routines.isEmpty)
-                                ..._cards(context, ref, visible),
-                              for (final routine in routines)
-                                if (filter == null ||
-                                    filter == routine.id &&
-                                        visible.any(
-                                          (h) => h.routineId == routine.id,
-                                        ))
-                                  _RoutineSection(
-                                    key: ValueKey(
-                                      'routine-section-${routine.id}',
-                                    ),
-                                    name: routine.name,
-                                    color: Color(routine.color),
-                                    theme: theme,
-                                    children: _cards(
-                                      context,
-                                      ref,
-                                      visible
-                                          .where(
-                                            (h) => h.routineId == routine.id,
-                                          )
-                                          .toList(),
-                                    ),
-                                  ),
-                              if (routines.isNotEmpty &&
-                                  (filter == null || filter == -1))
-                                if (visible.any((h) => h.routineId == null))
-                                  _RoutineSection(
-                                    key: const ValueKey(
-                                      'routine-section-unrouted',
-                                    ),
-                                    name: l10n.unrouted,
-                                    color: theme.colorScheme.outline,
-                                    theme: theme,
-                                    children: _cards(
-                                      context,
-                                      ref,
-                                      visible
-                                          .where((h) => h.routineId == null)
-                                          .toList(),
-                                    ),
-                                  ),
-                            ],
-                          ),
-                  ),
-                ),
-                if (_selecting)
-                  SelectionActionBar(
-                    count: _selected.length,
-                    primaryLabel: l10n.bulkCheckIn,
-                    icon: M3EIcons.check,
-                    onPrimary: _bulkCheckIn,
-                    onDelete: _bulkDelete,
-                    onClear: _clearSelection,
-                  ),
-              ],
-            ),
+          );
+        },
+      ),
     );
   }
 
@@ -262,21 +375,23 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       for (final habit in habits)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: HabitCard(
-            key: ValueKey('habit-${habit.id}'),
-            habit: habit,
-            selected: _selected.contains(habit.id),
-            onLongPress: () => _toggleSelection(habit.id),
-            onTap: _selecting
+          child: AppFocusableCard(
+            onActivate: _selecting
                 ? () => _toggleSelection(habit.id)
-                : () => context.pushNamed(
-                    AppRouteNames.habitDetail,
-                    pathParameters: {'id': '${habit.id}'},
-                  ),
-            onCheckIn: _selecting
-                ? () => _toggleSelection(habit.id)
-                : () => _toggleToday(ref, habit.id),
-            onLogRelapse: () => _logRelapse(context, ref, habit.id),
+                : () => _openDetail(habit.id),
+            child: HabitCard(
+              key: ValueKey('habit-${habit.id}'),
+              habit: habit,
+              selected: _selected.contains(habit.id),
+              onLongPress: () => _toggleSelection(habit.id),
+              onTap: _selecting
+                  ? () => _toggleSelection(habit.id)
+                  : () => _openDetail(habit.id),
+              onCheckIn: _selecting
+                  ? () => _toggleSelection(habit.id)
+                  : () => _toggleToday(ref, habit.id),
+              onLogRelapse: () => _logRelapse(context, ref, habit.id),
+            ),
           ),
         ),
     ];

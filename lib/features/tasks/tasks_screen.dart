@@ -3,7 +3,10 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/responsive_list.dart';
+import '../../core/layout/window_size_builder.dart';
 import '../../core/motion/spring_switcher.dart';
+import '../../core/router/route_query.dart';
+import '../../core/widgets/focusable_card.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/undo_delete.dart';
@@ -20,7 +23,17 @@ import 'widgets/task_card.dart';
 /// The Tasks tab: filterable list of to-dos with a create FAB and multi-select
 /// actions for bulk complete/delete.
 class TasksScreen extends ConsumerStatefulWidget {
-  const TasksScreen({super.key});
+  const TasksScreen({
+    this.initialFilter,
+    this.initialTagId,
+    this.initialListId,
+    super.key,
+  });
+
+  /// Filters mirrored from the route query (`?view=&tag=&list=`).
+  final TaskFilter? initialFilter;
+  final int? initialTagId;
+  final int? initialListId;
 
   @override
   ConsumerState<TasksScreen> createState() => _TasksScreenState();
@@ -28,6 +41,91 @@ class TasksScreen extends ConsumerStatefulWidget {
 
 class _TasksScreenState extends ConsumerState<TasksScreen> {
   final Set<int> _selected = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // Cold deep links and reloads start from the URL; plain tab visits keep
+    // the last-used filters so switching tabs never resets the list.
+    _applyQuery(null);
+  }
+
+  @override
+  void didUpdateWidget(covariant TasksScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _applyQuery(oldWidget);
+  }
+
+  /// Riverpod forbids provider writes during build/lifecycle callbacks, so
+  /// route-driven filter changes are applied on the next frame.
+  void _applyQuery(TasksScreen? old) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final filterChanged = old == null
+          ? widget.initialFilter != null
+          : old.initialFilter != widget.initialFilter;
+      if (filterChanged) {
+        ref
+            .read(taskFilterProvider.notifier)
+            .set(widget.initialFilter ?? TaskFilter.today);
+      }
+      final tagChanged = old == null
+          ? widget.initialTagId != null
+          : old.initialTagId != widget.initialTagId;
+      if (tagChanged) {
+        ref.read(taskTagFilterProvider.notifier).set(widget.initialTagId);
+      }
+      final listChanged = old == null
+          ? widget.initialListId != null
+          : old.initialListId != widget.initialListId;
+      if (listChanged) {
+        ref.read(taskListFilterProvider.notifier).set(widget.initialListId);
+      }
+    });
+  }
+
+  /// Writes the current filters back to the URL without adding history.
+  void _syncUrl() {
+    final filter = ref.read(taskFilterProvider);
+    RouteQuery.replace(
+      context,
+      updates: {
+        'view': filter == TaskFilter.today ? null : filter.name,
+        'tag': ref.read(taskTagFilterProvider)?.toString(),
+        'list': ref.read(taskListFilterProvider)?.toString(),
+      },
+    );
+  }
+
+  Widget _taskItem(BuildContext context, int i) {
+    final task = ref.read(filteredTasksProvider)[i];
+    return AppFocusableCard(
+      onActivate: _selecting
+          ? () => _toggleSelection(task.id)
+          : () => showTaskEditor(context, task: task),
+      child: TaskCard(
+        task: task,
+        selected: _selected.contains(task.id),
+        onLongPress: () => _toggleSelection(task.id),
+        onTap: _selecting
+            ? () => _toggleSelection(task.id)
+            : () => showTaskEditor(context, task: task),
+        onToggleComplete: _selecting
+            ? () => _toggleSelection(task.id)
+            : () => _toggle(ref, task),
+      ),
+    );
+  }
+
+  /// `onReorderItem` supplies the final index (no down-move adjustment).
+  Future<void> _reorderTasks(int oldIndex, int newIndex) async {
+    final ids = ref.read(filteredTasksProvider).map((t) => t.id).toList();
+    if (oldIndex < 0 || oldIndex >= ids.length) return;
+    if (newIndex < 0 || newIndex >= ids.length) return;
+    final moved = ids.removeAt(oldIndex);
+    ids.insert(newIndex, moved);
+    await ref.read(taskRepositoryProvider).reorder(ids);
+  }
 
   bool get _selecting => _selected.isNotEmpty;
 
@@ -73,7 +171,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     // Filter chips grow with large system text; give their horizontal strips
     // room instead of clipping them to the default 44px.
     final chipRowHeight = 44 * MediaQuery.textScalerOf(context).scale(1.0);
-    final wide = MediaQuery.sizeOf(context).width >= 840;
 
     return Scaffold(
       // The shell paints the shared ambient backdrop behind the branch.
@@ -107,22 +204,23 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               ]
             : const [SearchAction(), SettingsAction()],
       ),
-      // M3: use an extended FAB when a label clarifies the primary action on
-      // larger windows, and a medium FAB on compact/medium ones.
-      floatingActionButton: _selecting
-          ? null
-          : wide
-          ? M3EExtendedFab(
-              label: l10n.newTask,
-              icon: const Icon(M3EIcons.add),
-              size: M3EExtendedFabSize.medium,
-              onPressed: () => showTaskEditor(context),
-            )
-          : M3EFab(
-              icon: const Icon(M3EIcons.add),
-              tooltip: l10n.newTask,
-              onPressed: () => showTaskEditor(context),
-            ),
+      floatingActionButton: AppWindowBuilder(
+        builder: (context, constraints, size) {
+          if (_selecting) return const SizedBox.shrink();
+          return size.isWide
+              ? M3EExtendedFab(
+                  label: l10n.newTask,
+                  icon: const Icon(M3EIcons.add),
+                  size: M3EExtendedFabSize.medium,
+                  onPressed: () => showTaskEditor(context),
+                )
+              : M3EFab(
+                  icon: const Icon(M3EIcons.add),
+                  tooltip: l10n.newTask,
+                  onPressed: () => showTaskEditor(context),
+                );
+        },
+      ),
       body: Column(
         children: [
           Padding(
@@ -136,6 +234,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     ref
                         .read(taskFilterProvider.notifier)
                         .set(TaskFilter.values[i]);
+                    _syncUrl();
                   }
                 },
                 style: M3EButtonStyle.tonal,
@@ -161,8 +260,10 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       label: l10n.taskLists,
                       type: M3EChipType.filter,
                       selected: listFilter == null,
-                      onPressed: () =>
-                          ref.read(taskListFilterProvider.notifier).set(null),
+                      onPressed: () {
+                        ref.read(taskListFilterProvider.notifier).set(null);
+                        _syncUrl();
+                      },
                     ),
                   ),
                 ),
@@ -174,9 +275,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                         label: list.name,
                         type: M3EChipType.filter,
                         selected: listFilter == list.id,
-                        onPressed: () => ref
-                            .read(taskListFilterProvider.notifier)
-                            .set(listFilter == list.id ? null : list.id),
+                        onPressed: () {
+                          ref
+                              .read(taskListFilterProvider.notifier)
+                              .set(listFilter == list.id ? null : list.id);
+                          _syncUrl();
+                        },
                       ),
                     ),
                   ),
@@ -223,9 +327,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           label: tag.name,
                           type: M3EChipType.filter,
                           selected: tagFilter == tag.id,
-                          onPressed: () => ref
-                              .read(taskTagFilterProvider.notifier)
-                              .set(tagFilter == tag.id ? null : tag.id),
+                          onPressed: () {
+                            ref
+                                .read(taskTagFilterProvider.notifier)
+                                .set(tagFilter == tag.id ? null : tag.id);
+                            _syncUrl();
+                          },
                         ),
                       ),
                     ),
@@ -237,22 +344,31 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               switchKey: ValueKey('$filter|$listFilter|$tagFilter'),
               child: tasks.isEmpty
                   ? _EmptyState(filter: filter)
-                  : AppResponsiveList(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                      itemCount: tasks.length,
-                      itemBuilder: (context, i) {
-                        final task = tasks[i];
-                        return TaskCard(
-                          key: ValueKey('task-${task.id}'),
-                          task: task,
-                          selected: _selected.contains(task.id),
-                          onLongPress: () => _toggleSelection(task.id),
-                          onTap: _selecting
-                              ? () => _toggleSelection(task.id)
-                              : () => showTaskEditor(context, task: task),
-                          onToggleComplete: _selecting
-                              ? () => _toggleSelection(task.id)
-                              : () => _toggle(ref, task),
+                  : AppWindowBuilder(
+                      builder: (context, constraints, size) {
+                        // Reordering is only offered on compact windows and
+                        // when the unfiltered feed contains every task; a
+                        // filtered subset has no stable global order.
+                        if (size.isWide ||
+                            filter != TaskFilter.all ||
+                            tagFilter != null ||
+                            listFilter != null ||
+                            _selecting) {
+                          return AppResponsiveList(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                            itemCount: tasks.length,
+                            itemBuilder: _taskItem,
+                          );
+                        }
+                        return ReorderableListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                          itemCount: tasks.length,
+                          onReorderItem: _reorderTasks,
+                          itemBuilder: (context, i) => Padding(
+                            key: ValueKey('task-${tasks[i].id}'),
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _taskItem(context, i),
+                          ),
                         );
                       },
                     ),
@@ -374,6 +490,8 @@ class _ListManagerSheet extends ConsumerWidget {
                   await ref.read(taskListRepositoryProvider).delete(list.id);
                   if (ref.read(taskListFilterProvider) == list.id) {
                     ref.read(taskListFilterProvider.notifier).set(null);
+                    if (!context.mounted) return;
+                    RouteQuery.replace(context, updates: {'list': null});
                   }
                 },
               ),

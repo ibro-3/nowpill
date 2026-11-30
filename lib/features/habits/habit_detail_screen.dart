@@ -28,9 +28,17 @@ enum _HeatmapRange { month, year }
 /// Habit detail: monthly heatmap with backfill, streak stats, token wallet,
 /// and archive / delete actions.
 class HabitDetailScreen extends ConsumerStatefulWidget {
-  const HabitDetailScreen({required this.habitId, super.key});
+  const HabitDetailScreen({
+    required this.habitId,
+    this.embedded = false,
+    super.key,
+  });
 
   final int habitId;
+
+  /// Embedded in a two-pane detail view: keep the app bar but drop the Back
+  /// button, since the list pane remains visible beside it.
+  final bool embedded;
 
   @override
   ConsumerState<HabitDetailScreen> createState() => _HabitDetailScreenState();
@@ -251,7 +259,9 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     final l10n = AppLocalizations.of(context);
     final habit = ref.watch(habitProvider(widget.habitId)).value;
     if (habit == null) {
-      return const Scaffold(body: Center(child: M3ELoadingIndicator()));
+      return widget.embedded
+          ? const Center(child: M3ELoadingIndicator())
+          : const Scaffold(body: Center(child: M3ELoadingIndicator()));
     }
 
     final streak = ref.watch(habitStreakProvider(widget.habitId));
@@ -276,12 +286,14 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     return Scaffold(
       appBar: M3EAppBar.top(
         titleText: habit.name,
-        leading: M3EIconButton(
-          variant: M3EIconButtonVariant.standard,
-          icon: const Icon(M3EIcons.arrow_back),
-          tooltip: l10n.back,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        leading: widget.embedded
+            ? null
+            : M3EIconButton(
+                variant: M3EIconButtonVariant.standard,
+                icon: const Icon(M3EIcons.arrow_back),
+                tooltip: l10n.back,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
         actions: [
           M3EIconButton(
             variant: M3EIconButtonVariant.standard,

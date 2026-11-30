@@ -1,12 +1,14 @@
 import 'date_utils.dart';
 import 'enums.dart';
+import 'quick_add_vocab.dart';
 import 'recurrence_rule.dart';
 
 /// The result of parsing a natural-language quick-add phrase. Everything the
 /// parser recognized is lifted out of [title]; unrecognized text stays.
 ///
-/// Pure and clock-injected like the streak/reminder engines — no Flutter, no
-/// locale lookups beyond the built-in EN/ES vocabularies.
+/// Pure and clock-injected like the streak/reminder engines — no Flutter.
+/// EN/ES tokens are built in; other locales are normalized first by
+/// [normalizeQuickAddText].
 class QuickAddParse {
   const QuickAddParse({
     required this.title,
@@ -164,9 +166,13 @@ const Map<String, TaskPriority> _priorities = {
 /// #tags, !priority) are removed from the title; everything else is kept
 /// verbatim (whitespace collapsed). Never throws; a phrase with no recognized
 /// tokens returns the trimmed input unchanged.
-QuickAddParse parseQuickAdd(String input, {required DateTime now}) {
+QuickAddParse parseQuickAdd(
+  String input, {
+  required DateTime now,
+  String locale = 'en',
+}) {
   final today = DateTime(now.year, now.month, now.day);
-  var text = input.trim();
+  var text = normalizeQuickAddText(input.trim(), locale);
   if (text.isEmpty) {
     return const QuickAddParse(title: '');
   }

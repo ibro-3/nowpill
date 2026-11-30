@@ -17,6 +17,7 @@ import 'core/widgets/app_shortcuts.dart';
 import 'core/widgets/splash_logo.dart';
 import 'data/sync/device_identity.dart';
 import 'data/widget/widget_action_handler.dart' as widget_action;
+import 'features/lock/lock_gate.dart';
 import 'l10n/generated/app_localizations.dart';
 
 void main() async {
@@ -149,7 +150,10 @@ class _NowPillAppState extends ConsumerState<NowPillApp> {
           dynamicColor: settings.dynamicColor,
           child: ServiceStringsHost(
             child: AppKeyboardShortcuts(
-              child: MotionScope(child: child ?? const SizedBox.shrink()),
+              router: _router,
+              child: MotionScope(
+                child: LockGate(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         );

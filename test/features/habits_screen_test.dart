@@ -295,4 +295,28 @@ void main() {
     expect(find.text('1 selected'), findsNothing);
     await cleanup(tester);
   });
+
+  testWidgets('wide windows show a habit detail pane beside the list', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    await repo.create(name: 'Meditate', color: 0xFF2DD4A8);
+
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(wrap(const HabitsScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Select a habit'), findsOneWidget);
+    await tester.tap(find.text('Meditate').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // The card stays in the list pane and the detail app bar shows the name.
+    expect(find.text('Meditate'), findsNWidgets(2));
+    expect(find.text('Select a habit'), findsNothing);
+    await cleanup(tester);
+  });
 }

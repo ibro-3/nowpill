@@ -10,14 +10,16 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 
-class MainActivity : FlutterActivity() {
+// local_auth requires a FragmentActivity so it can host the system biometric
+// prompt as a fragment (Android 8+ compatibility).
+class MainActivity : FlutterFragmentActivity() {
     private val syncChannelName = "app.nowpill/sync"
     private val openTreeRequestCode = 4711
     private var pendingPickResult: MethodChannel.Result? = null

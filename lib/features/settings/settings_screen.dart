@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
+import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/layout/two_pane.dart';
 import '../../core/router/app_router.dart';
@@ -29,6 +31,7 @@ import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../features/habits/habit_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'privacy_card.dart';
 import 'routines_card.dart';
 import 'update_card.dart';
 import 'vacation_editor_sheet.dart';
@@ -62,6 +65,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'routines',
     'vacation',
     'notifications',
+    'privacy',
     'data',
     'sync',
     'about',
@@ -107,6 +111,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'routines' => l10n.settingsRoutines,
     'vacation' => l10n.settingsVacation,
     'notifications' => l10n.settingsNotifications,
+    'privacy' => l10n.settingsPrivacy,
     'data' => l10n.settingsData,
     'sync' => l10n.settingsSync,
     'about' => l10n.settingsAbout,
@@ -439,11 +444,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     ConnectedChoiceGroup<String>(
-                      values: const ['system', 'en', 'es'],
+                      values: const ['system', 'en', 'es', 'pt', 'ar'],
                       labels: [
                         l10n.languageSystem,
                         l10n.languageEnglish,
                         l10n.languageSpanish,
+                        l10n.languagePortuguese,
+                        l10n.languageArabic,
                       ],
                       selected: settings.localeCode ?? 'system',
                       onChanged: (code) => notifier.setLocaleCode(
@@ -547,7 +554,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       theme: theme,
                       title: l10n.weekStartsMonday,
                       subtitle: l10n.weekStartDesc,
-                      value: settings.weekStartsOnMonday,
+                      value:
+                          firstWeekdayOf(
+                            context,
+                            weekStartsOnMonday: settings.weekStartsOnMonday,
+                          ) ==
+                          DateTime.monday,
                       onChanged: notifier.setWeekStartsOnMonday,
                     ),
                   ],
@@ -732,6 +744,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 24),
               _SectionHeader(
+                key: _sectionKeys['privacy'],
+                title: l10n.settingsPrivacy,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: PrivacyCard(theme: theme),
+              ),
+              const SizedBox(height: 24),
+              _SectionHeader(
                 key: _sectionKeys['data'],
                 title: l10n.settingsData,
                 theme: theme,
@@ -864,12 +887,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 return content;
               }
               return AppTwoPane(
-                // M3 allows two panes at medium for low-density settings.
-                // These categories are navigation, not content, so the pane
-                // is narrower than M3's 360/412dp content-pane defaults.
+                // M3 allows two panes at medium for low-density settings, but
+                // Medium panes are 50/50; only the expanded+ navigation pane
+                // is narrowed below M3's 360/412dp content defaults.
                 allowMedium: true,
-                mediumListExtent: 220,
                 wideListExtent: 260,
+                resizable: true,
+                resizeLabel: l10n.a11yResizePanes,
                 list: _SettingsCategoryList(
                   l10n: l10n,
                   activeSection: _activeSection,
@@ -884,11 +908,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  String _formatMinutes(int minutes) {
-    final h = (minutes ~/ 60).toString().padLeft(2, '0');
-    final m = (minutes % 60).toString().padLeft(2, '0');
-    return '$h:$m';
-  }
+  String _formatMinutes(int minutes) => AppFormat.timeOfDay(context, minutes);
 }
 
 /// Leading navigation pane for Settings on medium-and-wider windows.

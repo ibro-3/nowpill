@@ -73,6 +73,23 @@ void main() {
       expect(sunday.weekday, DateTime.sunday);
       expect(startOfWeek(sunday), DateTime(2026, 11, 16));
     });
+
+    test('honours a locale-resolved first weekday', () {
+      // 2026-11-22 is a Sunday: a Sunday-start week begins on that day.
+      expect(
+        startOfWeek(DateTime(2026, 11, 22), firstWeekday: DateTime.sunday),
+        DateTime(2026, 11, 22),
+      );
+      // A Saturday-start week reaches back six days.
+      expect(
+        startOfWeek(DateTime(2026, 11, 22), firstWeekday: DateTime.saturday),
+        DateTime(2026, 11, 21),
+      );
+      expect(
+        startOfWeek(DateTime(2026, 11, 23), firstWeekday: DateTime.sunday),
+        DateTime(2026, 11, 22),
+      );
+    });
   });
 
   group('daysInMonth', () {

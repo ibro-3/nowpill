@@ -63,4 +63,13 @@ abstract final class AppBreakpoints {
 }
 
 /// Material 3 window classes, named after their width breakpoints.
-enum AppWindowSize { compact, medium, expanded, large, extraLarge }
+enum AppWindowSize {
+  compact,
+  medium,
+  expanded,
+  large,
+  extraLarge;
+
+  /// Whether M3 recommends multi-column/two-pane content at this width.
+  bool get isWide => index >= AppWindowSize.expanded.index;
+}

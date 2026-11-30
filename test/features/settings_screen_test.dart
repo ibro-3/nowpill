@@ -125,7 +125,7 @@ void main() {
   }
 
   Future<void> pumpScreen(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(420, 2800);
+    tester.view.physicalSize = const Size(420, 3600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(wrap(const SettingsScreen()));
@@ -168,10 +168,11 @@ void main() {
   testWidgets('week-start switch persists the choice', (tester) async {
     await pumpScreen(tester);
     // The week-start switch is the second M3ESwitch (first is dynamic color).
+    // en_US defaults to a Sunday-start week, so tapping it selects Monday.
     await tester.tap(find.byType(M3ESwitch).at(1));
     await settle(tester);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('settings.weekStartsOnMonday'), isFalse);
+    expect(prefs.getBool('settings.weekStartsOnMonday'), isTrue);
     await cleanup(tester);
   });
 

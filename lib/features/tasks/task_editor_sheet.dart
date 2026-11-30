@@ -29,21 +29,21 @@ Future<void> showTaskEditor(
     initialValue: M3EBottomSheetValue.expanded,
     expandToFullScreen: true,
     builder: (context) =>
-        _TaskEditorForm(task: task, initialDueAt: initialDueAt),
+        TaskEditorForm(task: task, initialDueAt: initialDueAt),
   );
 }
 
-class _TaskEditorForm extends ConsumerStatefulWidget {
-  const _TaskEditorForm({this.task, this.initialDueAt});
+class TaskEditorForm extends ConsumerStatefulWidget {
+  const TaskEditorForm({this.task, this.initialDueAt, super.key});
 
   final Task? task;
   final DateTime? initialDueAt;
 
   @override
-  ConsumerState<_TaskEditorForm> createState() => _TaskEditorFormState();
+  ConsumerState<TaskEditorForm> createState() => TaskEditorFormState();
 }
 
-class _TaskEditorFormState extends ConsumerState<_TaskEditorForm> {
+class TaskEditorFormState extends ConsumerState<TaskEditorForm> {
   late final TextEditingController _title;
   late final TextEditingController _notes;
   DateTime? _dueAt;

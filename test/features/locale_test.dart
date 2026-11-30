@@ -10,8 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/test_database.dart';
 
 /// i18n (Phase 14): the UI language follows the persisted locale override and
-/// switching it rebuilds labels live. English is the default; Spanish is the
-/// first additional locale.
+/// switching it rebuilds labels live. English is the default; Spanish,
+/// Portuguese and Arabic are also selectable.
 void main() {
   late AppDatabase db;
 
@@ -62,6 +62,38 @@ void main() {
     expect(find.text('Hoy'), findsWidgets);
     expect(find.text('Hábitos'), findsWidgets);
     expect(find.text('Today'), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('persisted Portuguese locale renders Portuguese labels', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'settings.onboardingComplete': true,
+      'settings.localeCode': 'pt',
+    });
+    await boot(tester);
+    expect(find.text('Hoje'), findsWidgets);
+    expect(find.text('Hábitos'), findsWidgets);
+    expect(find.text('Today'), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('Arabic locale renders Arabic labels in an RTL direction', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'settings.onboardingComplete': true,
+      'settings.localeCode': 'ar',
+    });
+    await boot(tester);
+    expect(find.text('اليوم'), findsWidgets);
+    expect(find.text('العادات'), findsWidgets);
+    expect(tester.element(find.text('اليوم').first), isNotNull);
+    // MaterialApp resolves direction from the locale; assert the nearest
+    // Directionality is RTL rather than only checking translated text.
+    final context = tester.element(find.text('اليوم').first);
+    expect(Directionality.of(context), TextDirection.rtl);
     await cleanup(tester);
   });
 

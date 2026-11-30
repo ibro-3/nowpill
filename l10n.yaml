@@ -7,3 +7,6 @@ output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 output-dir: lib/l10n/generated
 nullable-getter: false
+# Fail CI on missing translations once another locale is added; today EN/ES
+# are at full parity and this file stays empty.
+untranslated-messages-file: lib/l10n/untranslated.json

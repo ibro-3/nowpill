@@ -199,7 +199,11 @@ class _AppShellState extends ConsumerState<AppShell>
         final useRail =
             width >= AppBreakpoints.compactMax &&
             constraints.maxHeight >= _kShortHeight;
-        final expanded = width >= AppBreakpoints.mediumMax;
+        // M3 says an expanded rail is best suited to large/extra-large
+        // windows. Keep secondary destinations reachable at 840–1199dp even
+        // though the rail itself is collapsed there.
+        final expanded = width >= AppBreakpoints.largeMin;
+        final showSecondary = width >= AppBreakpoints.mediumMax;
         final index = widget.navigationShell.currentIndex;
         final l10n = AppLocalizations.of(context);
         final railTheme = M3ETheme.of(context);
@@ -243,7 +247,7 @@ class _AppShellState extends ConsumerState<AppShell>
                       : M3ENavigationRailType.collapsed,
                   selectedIndex: index,
                   onDestinationSelected: (i) =>
-                      _onDestinationSelected(i, expanded: expanded),
+                      _onDestinationSelected(i, expanded: showSecondary),
                   leading: const _RailBrand(),
                   expandTooltip: l10n.railExpand,
                   collapseTooltip: l10n.railCollapse,
@@ -273,7 +277,7 @@ class _AppShellState extends ConsumerState<AppShell>
                           ),
                       ],
                     ),
-                    if (expanded)
+                    if (showSecondary)
                       M3ENavigationRailSection(
                         header: Padding(
                           padding: const EdgeInsets.symmetric(

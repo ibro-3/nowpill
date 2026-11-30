@@ -62,7 +62,7 @@ void main() {
     WidgetTester tester, {
     SyncCoordinator? coordinator,
   }) async {
-    tester.view.physicalSize = const Size(420, 2600);
+    tester.view.physicalSize = const Size(420, 3600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(wrap(coordinator: coordinator));
@@ -140,7 +140,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    tester.view.physicalSize = const Size(420, 2600);
+    tester.view.physicalSize = const Size(420, 3600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

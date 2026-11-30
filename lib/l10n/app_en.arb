@@ -70,6 +70,20 @@
   },
   "todayEmpty": "Nothing due today. Add a task below, or enjoy the calm!",
   "allDoneBanner": "All done for today!",
+  "milestoneTitle": "{days}-day streak!",
+  "@milestoneTitle": {
+    "description": "Celebration banner when a habit reaches a streak milestone",
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "milestoneBody": "{habitName} reached a milestone — keep it going.",
+  "@milestoneBody": {
+    "description": "Supporting line for the streak milestone banner",
+    "placeholders": {
+      "habitName": {"type": "String"}
+    }
+  },
   "sectionOverdue": "Overdue",
   "sectionHabits": "Habits",
   "sectionDueToday": "Due today",
@@ -310,7 +324,7 @@
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
-  "weekStartDesc": "Streaks and stats always use Monday-start weeks; this sets the calendar display.",
+  "weekStartDesc": "Streaks and stats always use Monday-start weeks; this sets the calendar week start. By default it follows your device language.",
   "settingsNotifications": "Notifications",
   "notifEnabled": "Notifications are enabled.",
   "notifDisabled": "Notifications are disabled. Reminders will not appear.",
@@ -373,6 +387,14 @@
   "languageSystem": "System",
   "languageEnglish": "English",
   "languageSpanish": "Español",
+  "languagePortuguese": "Português",
+  "@languagePortuguese": {
+    "description": "Endonym for Portuguese in the language picker"
+  },
+  "languageArabic": "العربية",
+  "@languageArabic": {
+    "description": "Endonym for Arabic in the language picker"
+  },
   "weekdayMonday": "Monday",
   "weekdayTuesday": "Tuesday",
   "weekdayWednesday": "Wednesday",
@@ -787,6 +809,19 @@
     }
   },
   "a11yExpandPaused": "Show habits paused for vacation",
+  "a11yResizePanes": "Resize panes",
+  "detailEmptyTitle": "Select a habit",
+  "detailEmptyBody": "Choose a habit to see its streak, heatmap and insights.",
+  "shortcutsTitle": "Keyboard shortcuts",
+  "shortcutsIntro": "Use the keyboard to move around NowPill.",
+  "shortcutsTabs": "Ctrl/⌘ + 1–5 — switch tab",
+  "shortcutsSearch": "Ctrl/⌘ + K — search",
+  "shortcutsGo": "g, then d/t/h/s/c — Today / Tasks / Habits / Stats / Notes",
+  "shortcutsToday": "Alt + Home — Today",
+  "shortcutsHelp": "Ctrl/⌘ + / — show this list",
+  "shortcutsClose": "Close",
+  "vacationDates": "Vacation dates",
+  "newNote": "New note",
   "statsLastNDays": "{days, plural, =1{Last 1 day} other{Last {days} days}}",
   "@statsLastNDays": {
     "placeholders": {
@@ -954,5 +989,22 @@
   "updateUnknownSources": "Allow installing apps to update NowPill",
   "updateOpenSettings": "Open settings",
   "updateNoAsset": "No download is available for this device",
-  "updateNotes": "Release notes"
+  "updateNotes": "Release notes",
+  "settingsPrivacy": "Privacy",
+  "privacyLock": "App lock",
+  "privacyLockDesc": "Require your device lock (biometrics, PIN or pattern) when NowPill opens or returns from the background.",
+  "privacyLockUnavailable": "No device lock is set up. Add a PIN or pattern in system settings first.",
+  "privacyLockUnsupported": "Device lock is not available on this platform.",
+  "privacyScreenshots": "Block screenshots",
+  "privacyScreenshotsDesc": "Stop screen capture and recording. On iOS, content is blurred during capture instead.",
+  "privacyScreenshotsUnsupported": "On this platform, content is hidden while the app is in the background instead.",
+  "privacyLockNow": "Lock now",
+  "lockTitle": "Unlock NowPill",
+  "lockReason": "Use your device lock to continue",
+  "lockUnlock": "Unlock",
+  "lockRetry": "Try again",
+  "lockFailed": "Couldn't unlock. Try again.",
+  "lockCancelled": "Unlock was cancelled.",
+  "lockLockedOut": "Too many attempts. Try again later.",
+  "lockUnavailable": "Device lock isn't available. Check your device settings."
 }

@@ -12,6 +12,7 @@ import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/features/today/widgets/confetti_overlay.dart';
 import 'package:nowpill/features/today/widgets/floating_pills.dart';
 import 'package:nowpill/features/today/widgets/today_progress_ring.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -215,15 +216,53 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('FAB creates a task prefilled with today', (tester) async {
+  testWidgets('a seventh check-in celebrates a streak milestone', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final habits = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final habitId = await habits.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      createdAt: today.subtract(const Duration(days: 6)),
+    );
+    for (var i = 1; i <= 6; i++) {
+      await habits.checkIn(
+        habitId,
+        formatDate(today.subtract(Duration(days: i))),
+      );
+    }
+
+    await pumpScreen(tester);
+    expect(find.text('7-day streak!'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('7-day streak!'), findsOneWidget);
+
+    // The milestone is one-shot: a later check-in does not repeat the banner.
+    await tester.tap(find.bySemanticsLabel('Undo check-in for Meditate'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+    await settle(tester);
+    expect(find.text('7-day streak!'), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('FAB menu creates a task prefilled with today', (tester) async {
     await pumpScreen(tester);
     expect(find.byType(FloatingPills), findsOneWidget);
-    // One create affordance only: no FAB menu, bottom field or duplicate label.
-    expect(find.byType(M3EFabMenu), findsNothing);
     expect(find.byType(M3ETextField), findsNothing);
-    expect(find.text('New habit'), findsNothing);
 
-    await tester.tap(find.bySemanticsLabel('New task'));
+    await tester.tap(find.byType(M3EFabMenu));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('New habit'), findsOneWidget);
+    expect(find.text('New note'), findsOneWidget);
+
+    await tester.tap(find.text('New task'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Add task'), findsOneWidget);
@@ -232,9 +271,20 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('rail-width dashboard uses one FAB, not a FAB menu', (
-    tester,
-  ) async {
+  testWidgets('FAB menu New note opens the composer', (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.byType(M3EFabMenu));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('New note'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Write a note…'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('rail-width dashboard uses the same FAB menu', (tester) async {
     tester.view.physicalSize = const Size(900, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -242,9 +292,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // One plain FAB at every width; "New habit" lives on the Habits screen.
-    expect(find.byType(M3EFabMenu), findsNothing);
-    expect(find.byType(M3EFab), findsOneWidget);
+    expect(find.byType(M3EFabMenu), findsOneWidget);
 
     await cleanup(tester);
   });

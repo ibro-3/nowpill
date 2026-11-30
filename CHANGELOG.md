@@ -1,5 +1,117 @@
 # Changelog
 
+## Unreleased — adaptive, M3 Expressive and i18n pass
+
+No data, schema, or export changes — format stays v8.
+
+### Features
+- **Streak milestones** — crossing 7, 30 or 100 days now fires a one-shot
+  banner with confetti and a medium haptic. The milestone is remembered per
+  habit, so it never repeats; undoing the check-in clears the banner.
+
+### Changed
+- **Quick add** — the natural-language parser now normalizes Portuguese and
+  Arabic aliases into its built-in EN/ES tokens, so "amanhã", "segunda-feira"
+  and "غدا" parse into the same due dates, recurrence and priorities. Titles
+  keep the user's original words.
+- **Locales** — Portuguese and Arabic are selectable alongside English and
+  Spanish. Both ship as scaffolds with a translated core set of navigation and
+  action labels; the remaining English fallbacks are tracked in
+  `test/fixtures/pending_translations.json` and may only shrink. The core
+  navigation, Today, Tasks, Habits and Stats labels are translated (145 keys
+  each); the remaining backlog is in `doc/translations/pending.csv`. Arabic
+  also exercises the RTL layout of the navigation shell and two-pane views.
+- **Task ordering** — the unfiltered Tasks feed on compact windows can be
+  dragged into a new order; `sortOrder` is persisted and synced like any other
+  task field. Filtered and wide-window feeds stay read-only for ordering.
+- **Create menu** — Today now uses one `M3EFabMenu` for New task, New habit and
+  New note. New note opens the chat composer with an M3 container transform
+  from the FAB; task and habit keep their sheet flows. `/chat?compose=1` opens
+  the same composer directly for deep links.
+- **Vacation dates** — the editor uses M3's date-range picker for start and
+  end together instead of two separate pickers.
+- **Navigation rail** — an expanded rail is used from the large breakpoint
+  (1200dp) up; 840–1199dp keep a collapsed rail but retain the secondary
+  destinations, matching M3's guidance.
+- **Habit master–detail** — on expanded and wider windows the Habits tab shows
+  the list beside a detail pane with the heatmap and insights; selection is
+  mirrored to `?habit=<id>`, so a deep link can open it directly. Compact
+  windows keep the full-screen detail route.
+- **Resizable panes** — the two-pane Settings, Stats and Habits layouts carry
+  a draggable divider in M3's 24dp pane spacer. The width is session-only and
+  clamped to a readable minimum.
+- **Keyboard** — `Ctrl/Cmd+1…5` switch between the five primary tabs, `g`
+  followed by `d/t/h/s/c` jumps to a tab, and `Ctrl/Cmd+/` opens a localized
+  shortcuts help dialog. Task and habit cards now show an M3 focus ring and
+  respond to Enter/Space. The shortcut host holds the router explicitly (it
+  sits above the router's context scope), which also fixes the existing
+  search/Today shortcuts.
+- **Shareable filters** — task view/list/tag, habit routine, Stats range and
+  planner week now live in the URL query string. Reloads, Back/Forward and
+  deep links restore the same view; changing a filter uses `replace` so it
+  does not add a history entry.
+- **Navigation** — habit and task detail pages are now children of their tab
+  branch, so opening one keeps the navigation shell on wide windows and Back
+  returns to the list. `/habits/archived` remains a separate top-level route.
+- **Settings two-pane** — medium windows now use M3's 50/50 panes instead of a
+  custom 220dp category pane; the narrower pane is kept at expanded widths.
+- **Week start** — the existing preference now drives the week planner. It is
+  tri-state: Monday (ISO), Sunday, or follow the active locale by default.
+  Streaks and stats keep their documented ISO weeks; only calendar views move.
+- **Dates and times** — the Today subtitle, chat day headings and planner dates
+  now use intl locale skeletons instead of hardcoded patterns. The default
+  reminder time follows the locale's 12/24-hour convention.
+- **Adaptive screens** — Tasks, Habits, Chat, Stats and Today derive their
+  breakpoint from the parent's constraints (via the new `AppWindowBuilder`)
+  rather than the app window, so they stay correct inside a pane.
+
+### Fixed
+- **Contrast** — the light theme's `onSecondary` and `onTertiary` roles were
+  white on the bright coral/amber fills (2.8:1 and 1.8:1). They are now dark
+  tints, keeping the brand fills while meeting M3's 3:1 role-pair minimum.
+  A regression test checks every core role pair in both light and dark.
+- The web PWA no longer locks portrait orientation, which broke tablet and
+  resizable-window layouts.
+- Task cards in the multi-column feed grow their grid cells with system text,
+  avoiding clipped titles at 2× scale.
+
+### Under the hood
+- New `core/l10n/locale_week_start.dart` and `core/layout/window_size_builder.dart`
+  helpers; regression tests for locale formatting, week resolution, adaptive
+  constraints and the web manifest.
+- `l10n.yaml` now writes an untranslated-messages file; CI fails when a shipped
+  locale misses a key or a new ARB message lacks a translator description. An
+  RTL two-pane layout test guards the mirrored navigation shell.
+- `tool/translation_report.py` generates `doc/translations/pending.csv` — a
+  translator-ready backlog with source text, context and placeholders.
+
+## v0.15.0 — 2026-11-29
+
+App lock and screenshot privacy. No data, schema, or export changes — format
+stays v8.
+
+### Features
+- **App lock** — Settings → Privacy adds an opt-in lock that uses the device's
+  own unlock method (biometrics, PIN, pattern or passcode — never an in-app
+  secret). It engages on launch and whenever the app returns from the
+  background; "Lock now" locks it on demand. A failed or cancelled attempt
+  keeps the app locked with a retry action. Devices without a configured lock
+  cannot enable it, and a preference restored from a device that had one is
+  cleared on launch rather than stranding the user.
+- **Screenshot privacy** — a separate opt-in switch blocks screen capture and
+  recording: Android via `FLAG_SECURE`, iOS via a secure-layer blur during
+  capture. Desktop and web get a Flutter-side cover for app switcher previews.
+  Both switches are independent and off by default.
+
+### Changed
+- Settings gains a Privacy section with a `/settings/privacy` deep link.
+
+### Under the hood
+- New `core/platform` device-lock and screen-privacy abstractions (injectable
+  for tests) and a root `LockGate` that replaces the routed app while locked.
+- Android now uses `FlutterFragmentActivity` with an AppCompat launch theme for
+  the system credential prompt; iOS declares `NSFaceIDUsageDescription`.
+
 ## v0.14.1 — 2026-11-29
 
 Adaptive layouts, deep links and localisation completeness. No data, schema, or

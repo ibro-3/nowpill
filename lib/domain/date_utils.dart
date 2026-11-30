@@ -49,10 +49,14 @@ int daysBetween(DateTime a, DateTime b) {
   return db.difference(da).inDays;
 }
 
-/// The Monday of the week containing [day] (ISO weeks start Monday).
-DateTime startOfWeek(DateTime day) {
+/// The first day of the week containing [day].
+///
+/// Defaults to Monday (ISO) so domain engines keep their stable week
+/// boundaries. Calendar views pass their locale-resolved [firstWeekday].
+DateTime startOfWeek(DateTime day, {int firstWeekday = DateTime.monday}) {
   final d = DateTime(day.year, day.month, day.day);
-  return d.subtract(Duration(days: d.weekday - DateTime.monday));
+  final offset = (d.weekday - firstWeekday + 7) % 7;
+  return d.subtract(Duration(days: offset));
 }
 
 /// Number of days in the given [year]/[month].

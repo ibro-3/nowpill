@@ -37,12 +37,17 @@ class AppResponsiveList extends StatelessWidget {
             itemBuilder: itemBuilder,
           );
         }
+        // M3 publishes no card-grid extent. Keep the design-decision default
+        // but grow it with system text so wrapped titles never clip at 2×.
+        final scale = MediaQuery.textScalerOf(context)
+            .scale(1.0)
+            .clamp(1.0, 2.0);
         return GridView.builder(
           padding: padding,
           itemCount: itemCount,
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: maxCrossAxisExtent,
-            mainAxisExtent: mainAxisExtent,
+            mainAxisExtent: mainAxisExtent * scale,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
           ),

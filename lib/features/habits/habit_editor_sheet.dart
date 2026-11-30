@@ -24,20 +24,20 @@ Future<void> showHabitEditor(BuildContext context, {Habit? habit}) {
     title: habit == null ? l10n.newHabit : l10n.editHabit,
     initialValue: M3EBottomSheetValue.expanded,
     expandToFullScreen: true,
-    builder: (context) => _HabitEditorForm(habit: habit),
+    builder: (context) => HabitEditorForm(habit: habit),
   );
 }
 
-class _HabitEditorForm extends ConsumerStatefulWidget {
-  const _HabitEditorForm({this.habit});
+class HabitEditorForm extends ConsumerStatefulWidget {
+  const HabitEditorForm({this.habit, super.key});
 
   final Habit? habit;
 
   @override
-  ConsumerState<_HabitEditorForm> createState() => _HabitEditorFormState();
+  ConsumerState<HabitEditorForm> createState() => HabitEditorFormState();
 }
 
-class _HabitEditorFormState extends ConsumerState<_HabitEditorForm> {
+class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late final TextEditingController _name;
   late final TextEditingController _notes;
   late final TextEditingController _targetAmount;

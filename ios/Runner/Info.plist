@@ -42,6 +42,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- App lock: Face ID is one of the device unlock methods local_auth may
+	     use (with passcode fallback). -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to unlock your NowPill data.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

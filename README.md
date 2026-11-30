@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker & to-do list. Local-first and
 offline, with strict streaks, freeze tokens, recurring tasks, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.14.1** (see `CHANGELOG.md`).
+Current release: **v0.15.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -22,8 +22,11 @@ Current release: **v0.14.1** (see `CHANGELOG.md`).
 ## Features
 
 - **Today dashboard** — greeting + spring progress ring in a card; overdue →
-  habits due → tasks due → done-today; one FAB creates a task due today; an
-  all-done celebration (ring overshoot, confetti).
+  habits due → tasks due → done-today; one FAB menu creates a task, habit or
+  note (the note opens with an M3 container transform); a natural-language
+  quick-add bar (dates, times, recurrence, tags, priorities in EN/ES/PT/AR);
+  an all-done celebration (ring overshoot, confetti) and one-shot streak
+  milestones at 7/30/100 days.
 - **To me** — a private, offline thought stream: send short notes to yourself,
   browse them grouped by day, and tap `http`/`https` links to open them in your
   browser. Local-first, included in backups and optional folder sync; no AI or
@@ -32,7 +35,8 @@ Current release: **v0.14.1** (see `CHANGELOG.md`).
   tags, and personal chat notes; case- and accent-insensitive, tap-through to
   results.
 - **Tasks** — subtasks, tags, priorities, due dates, recurring tasks
-  (complete → spawn next occurrence), swipe-to-complete, filterable list.
+  (complete → spawn next occurrence), swipe-to-complete, filterable list, and
+  drag-to-reorder on compact windows.
 - **Habits** — daily / weekdays / weekly-target schedules, curated icons & brand
   colors, **monthly and yearly heatmaps** (53×7 year grid alongside the month
   grid) with tap-backfill (≤30 days), streak odometer, freeze
@@ -71,8 +75,9 @@ Current release: **v0.14.1** (see `CHANGELOG.md`).
   comparison to the week before, best streak, habits at risk, and tasks due in
   the week ahead.
 - **Accessibility** — screen-reader labels on heatmap days, progress ring,
-  streak/token widgets, and charts; tap-target and 2× text-scale regression
-  tests for the primary tabs.
+  streak/token widgets, and charts; M3 focus rings and keyboard activation on
+  task/habit cards; tap-target and 2× text-scale regression tests for the
+  primary tabs.
 - **Backup & sync** — versioned JSON export/import (schema v8, imports v1–v8)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
   explicit restore); **optional folder sync** through a user-chosen folder
@@ -92,13 +97,22 @@ Current release: **v0.14.1** (see `CHANGELOG.md`).
 - **Adaptive layout** — M3 window-class breakpoints drive the navigation
   shell, centred width-capped content, a Settings two-pane layout, a
   multi-column task feed on medium+ windows, charts that keep their aspect
-  ratio, and a compact-bar fallback in short landscape windows. Stats uses a
-  supporting pane for rankings on wide screens.
+  ratio, and a compact-bar fallback in short landscape windows. Screens read
+  the parent's constraints, so they stay correct inside a pane; Stats uses a
+  supporting pane for rankings on wide screens, a habit list–detail pane,
+  and draggable pane dividers.
 - **Deep links** — named routes for habits, tasks, settings sections and
   search queries; `nowpill://` links on Android and iOS; reminder and widget
   taps open the entity they refer to; clean path URLs on the web.
-- **Languages** — English and Spanish with ICU plural forms, locale-aware
-  formatting and RTL-safe layout; switchable live in Settings.
+- **Privacy** — optional app lock using the device's own unlock method
+  (biometrics/PIN/pattern) on launch and resume, plus an independent screenshot
+  blocker (Android `FLAG_SECURE`, iOS capture blur, desktop/web app-switcher
+  cover). Both live in Settings → Privacy and are off by default.
+- **Languages** — English, Spanish, Portuguese and Arabic with ICU plural
+  forms, locale-aware dates/times and week start, and RTL-safe layout;
+  switchable live in Settings. Portuguese and Arabic ship as translation
+  scaffolds (core UI translated, remainder falls back to English and is
+  tracked for translators). Completeness and descriptions are CI-gated.
 - **Design** — Material 3 Expressive (`material_3_expressive` + `motor` +
   `material_new_shapes`), Nunito emphasized type scale, Material You dynamic
   color, spring-driven shape morphs on completion/selection, a slowly drifting
@@ -229,6 +243,8 @@ past day automatically refunds any freeze it would have consumed.
   sync service is not offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
   Play data-safety answers, phone screenshots).
+- The translator backlog is in `doc/translations/`; regenerate it with
+  `python3 tool/translation_report.py` after editing an ARB.
 - The iOS home-screen widget ships as WidgetKit sources + integration steps in
   `ios/NowPillWidget/` — adding the extension target requires Xcode on macOS.
 - See `doc/m3e_spike_decision.md` (design-system adoption), `doc/motion_audit.md`

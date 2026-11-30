@@ -2,7 +2,8 @@ import 'dart:ui' show FontVariation;
 
 import 'package:flutter/widgets.dart' show FontWeight, TextStyle;
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart' show Brightness, ColorScheme;
+import 'package:material_ui/material_ui.dart'
+    show Brightness, Color, ColorScheme;
 
 import 'app_colors.dart';
 
@@ -52,7 +53,16 @@ abstract final class AppTheme {
       tertiary: AppColors.amber,
       brightness: brightness,
     );
-    return M3EColorScheme.fromColorScheme(base);
+    // Seed-derived `on` roles are white on the light coral/amber accents,
+    // which falls below M3's 3:1 role-pair minimum. Keep the brand fills and
+    // darken only their foreground roles in light mode (M3 contrast guideline).
+    final scheme = brightness == Brightness.light
+        ? base.copyWith(
+            onSecondary: const Color(0xFF3A0E09),
+            onTertiary: const Color(0xFF3D2600),
+          )
+        : base;
+    return M3EColorScheme.fromColorScheme(scheme);
   }
 
   /// Full M3E type scale (baseline + emphasized) in Nunito.

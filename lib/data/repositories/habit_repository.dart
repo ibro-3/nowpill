@@ -76,6 +76,15 @@ class HabitRepository {
 
   Future<bool> update(Habit habit) => _habits.updateHabit(habit);
 
+  /// Persists a new manual ordering (updatedAt is bumped by the DAO).
+  Future<void> reorder(List<int> ids) async {
+    for (var i = 0; i < ids.length; i++) {
+      final habit = await getById(ids[i]);
+      if (habit == null || habit.sortOrder == i) continue;
+      await update(habit.copyWith(sortOrder: i));
+    }
+  }
+
   Future<Habit?> getById(int id) => _habits.getHabit(id);
 
   /// All habits including archived, one-shot.

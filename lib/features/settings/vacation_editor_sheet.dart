@@ -62,20 +62,21 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
     };
   }
 
-  Future<void> _pickDate({required bool start}) async {
-    final picked = await M3EDatePicker.show(
-      context,
-      initialDate: start ? _start : _end,
-      firstDate: DateTime(DateTime.now().year - 1),
-      lastDate: DateTime(DateTime.now().year + 2),
+  Future<void> _pickRange() async {
+    final now = DateTime.now();
+    final picked = await showDialog<M3EDateRange>(
+      context: context,
+      builder: (context) => M3EDateRangePickerDialog(
+        firstDate: DateTime(now.year - 1),
+        lastDate: DateTime(now.year + 2),
+        initialStartDate: _start,
+        initialEndDate: _end,
+      ),
     );
-    if (picked == null) return;
+    if (picked == null || !picked.isComplete) return;
     setState(() {
-      if (start) {
-        _start = picked;
-      } else {
-        _end = picked;
-      }
+      _start = picked.start;
+      _end = picked.end!;
     });
   }
 
@@ -135,22 +136,13 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _SectionLabel(l10n.vacationStart, theme),
+        _SectionLabel(l10n.vacationDates, theme),
         const SizedBox(height: 8),
         M3EButton.icon(
           style: M3EButtonStyle.tonal,
           icon: const Icon(M3EIcons.calendar_today),
-          label: Text(formatDate(_start)),
-          onPressed: () => _pickDate(start: true),
-        ),
-        const SizedBox(height: 16),
-        _SectionLabel(l10n.vacationEnd, theme),
-        const SizedBox(height: 8),
-        M3EButton.icon(
-          style: M3EButtonStyle.tonal,
-          icon: const Icon(M3EIcons.calendar_today),
-          label: Text(formatDate(_end)),
-          onPressed: () => _pickDate(start: false),
+          label: Text('${formatDate(_start)} – ${formatDate(_end)}'),
+          onPressed: _pickRange,
         ),
         const SizedBox(height: 20),
         Row(

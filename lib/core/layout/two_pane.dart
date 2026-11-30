@@ -10,13 +10,19 @@ import 'app_breakpoints.dart';
 /// pane, large and extra-large use 412dp, and a 24dp spacer separates the
 /// panes. Each pane scrolls independently; caller-provided keys keep state
 /// when the window crosses a breakpoint.
-class AppTwoPane extends StatelessWidget {
+///
+/// M3 allows a drag handle inside the spacer. Set [resizable] to opt in; the
+/// handle is pointer- and keyboard-adjustable and clamps to a readable width.
+class AppTwoPane extends StatefulWidget {
   const AppTwoPane({
     required this.list,
     required this.detail,
     this.allowMedium = false,
     this.mediumListExtent,
     this.wideListExtent,
+    this.resizable = false,
+    this.resizeLabel,
+    this.onListWidthChanged,
     super.key,
   });
 
@@ -38,32 +44,94 @@ class AppTwoPane extends StatelessWidget {
   /// than content. Both extents are local design decisions, not M3 values.
   final double? wideListExtent;
 
+  /// Whether the spacer carries a drag handle. Local design decision: M3
+  /// documents the handle but no persisted width token.
+  final bool resizable;
+
+  /// Screen-reader label for the drag handle.
+  final String? resizeLabel;
+
+  /// Notified when the user resizes the leading pane.
+  final ValueChanged<double>? onListWidthChanged;
+
+  @override
+  State<AppTwoPane> createState() => _AppTwoPaneState();
+}
+
+class _AppTwoPaneState extends State<AppTwoPane> {
+  /// User-adjusted leading pane width; null follows the breakpoint default.
+  double? _dragExtent;
+
+  static const _minPaneWidth = 240.0;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = AppBreakpoints.ofWidth(constraints.maxWidth);
         if (size == AppWindowSize.compact ||
-            (size == AppWindowSize.medium && !allowMedium)) {
-          return list;
+            (size == AppWindowSize.medium && !widget.allowMedium)) {
+          return widget.list;
         }
         final fixed = AppBreakpoints.fixedPaneWidth(size);
-        final extent = switch (size) {
-          AppWindowSize.medium => mediumListExtent ?? fixed,
+        final defaultExtent = switch (size) {
+          AppWindowSize.medium =>
+            widget.mediumListExtent ??
+                fixed ??
+                (constraints.maxWidth - AppBreakpoints.paneSpacer) / 2,
           AppWindowSize.expanded ||
           AppWindowSize.large ||
-          AppWindowSize.extraLarge => wideListExtent ?? fixed,
+          AppWindowSize.extraLarge =>
+            widget.wideListExtent ?? fixed ?? constraints.maxWidth / 2,
           AppWindowSize.compact => null,
         };
+        final baseExtent =
+            defaultExtent ??
+            (constraints.maxWidth - AppBreakpoints.paneSpacer) / 2;
+        // An explicitly requested narrow pane (e.g. 220dp) is honoured; the
+        // 240dp floor only applies to the default and to dragged widths.
+        final lower = baseExtent < _minPaneWidth ? baseExtent : _minPaneWidth;
+        final upper = (constraints.maxWidth - lower - AppBreakpoints.paneSpacer)
+            .clamp(lower, double.infinity);
+        final extent = (_dragExtent ?? baseExtent)
+            .clamp(lower, upper)
+            .toDouble();
+
+        void applyDelta(double dx) {
+          // RTL panes grow towards the leading edge, so invert the gesture.
+          final signed = Directionality.of(context) == TextDirection.rtl
+              ? -dx
+              : dx;
+          setState(() {
+            _dragExtent = (_dragExtent ?? extent) + signed;
+          });
+          widget.onListWidthChanged?.call(_dragExtent!);
+        }
+
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (extent == null)
-              Expanded(child: list)
+            SizedBox(width: extent, child: widget.list),
+            if (widget.resizable)
+              Semantics(
+                button: true,
+                label: widget.resizeLabel,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.resizeColumn,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragUpdate: (details) =>
+                        applyDelta(details.delta.dx),
+                    child: const SizedBox(
+                      width: AppBreakpoints.paneSpacer,
+                      key: Key('pane-resize-handle'),
+                    ),
+                  ),
+                ),
+              )
             else
-              SizedBox(width: extent, child: list),
-            const SizedBox(width: AppBreakpoints.paneSpacer),
-            Expanded(child: detail),
+              const SizedBox(width: AppBreakpoints.paneSpacer),
+            Expanded(child: widget.detail),
           ],
         );
       },

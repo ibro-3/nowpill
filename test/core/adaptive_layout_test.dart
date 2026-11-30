@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/core/layout/app_breakpoints.dart';
 import 'package:nowpill/core/layout/content_pane.dart';
+import 'package:nowpill/core/layout/responsive_list.dart';
 import 'package:nowpill/core/layout/two_pane.dart';
+import 'package:nowpill/core/layout/window_size_builder.dart';
 
 void main() {
   testWidgets('AppContentPane caps and centres wide content', (tester) async {
@@ -103,6 +105,30 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('detail'))).width, 338);
   });
 
+  testWidgets(
+    'AppTwoPane places the list pane on the trailing (right) edge in RTL',
+    (tester) async {
+      tester.view.physicalSize = const Size(1100, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.rtl,
+          child: AppTwoPane(
+            list: Placeholder(key: Key('list')),
+            detail: Placeholder(key: Key('detail')),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getRect(find.byKey(const Key('list'))).left,
+        greaterThan(tester.getRect(find.byKey(const Key('detail'))).left),
+      );
+    },
+  );
+
   testWidgets('AppPaneMargin mirrors in RTL', (tester) async {
     tester.view.physicalSize = const Size(700, 900);
     tester.view.devicePixelRatio = 1;
@@ -162,5 +188,85 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.getSize(find.byKey(const Key('list'))).width, 260);
+  });
+
+  testWidgets('AppWindowBuilder uses parent width, not the window width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    AppWindowSize? seen;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: AppWindowBuilder(
+              builder: (context, constraints, size) {
+                seen = size;
+                return const Placeholder();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // The window is 1400dp wide, but the screen only gets 500dp.
+    expect(seen, AppWindowSize.compact);
+  });
+
+  testWidgets('AppTwoPane drag handle resizes the list pane', (tester) async {
+    tester.view.physicalSize = const Size(1100, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: AppTwoPane(
+          resizable: true,
+          resizeLabel: 'Resize panes',
+          list: Placeholder(key: Key('list')),
+          detail: Placeholder(key: Key('detail')),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byKey(const Key('list'))).width, 360);
+
+    await tester.drag(
+      find.byKey(const Key('pane-resize-handle')),
+      const Offset(80, 0),
+      warnIfMissed: false,
+    );
+    await tester.pump();
+    expect(tester.getSize(find.byKey(const Key('list'))).width, 440);
+  });
+
+  testWidgets('AppResponsiveList grows grid cells at 2x text', (tester) async {
+    tester.view.physicalSize = const Size(1100, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: AppResponsiveList(
+            itemCount: 1,
+            itemBuilder: (_, _) => const SizedBox(),
+          ),
+        ),
+      ),
+    );
+
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    final delegate =
+        grid.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent;
+    expect(delegate.mainAxisExtent, 240);
   });
 }

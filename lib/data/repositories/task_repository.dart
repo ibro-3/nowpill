@@ -68,6 +68,16 @@ class TaskRepository {
 
   Future<bool> update(Task task) => _tasks.updateTask(task);
 
+  /// Persists a new manual ordering. Each row keeps its identity/uuid so sync
+  /// merges it as an ordinary LWW update (updatedAt is bumped by the DAO).
+  Future<void> reorder(List<int> ids) async {
+    for (var i = 0; i < ids.length; i++) {
+      final task = await getById(ids[i]);
+      if (task == null || task.sortOrder == i) continue;
+      await update(task.copyWith(sortOrder: i));
+    }
+  }
+
   Future<int> delete(int id) => _tasks.deleteTask(id);
 
   /// Deletes a task and returns a full snapshot for an Undo snackbar, or null

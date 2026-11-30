@@ -41,8 +41,9 @@ void main() {
 
     GoRoute named(String name) => routes.firstWhere((r) => r.name == name);
 
-    expect(named(AppRouteNames.habitDetail).path, '/habits/:id');
-    expect(named(AppRouteNames.taskDetail).path, '/tasks/:id');
+    // Detail routes are children of their tab branch so the shell persists.
+    expect(named(AppRouteNames.habitDetail).path, ':id');
+    expect(named(AppRouteNames.taskDetail).path, ':id');
     expect(named(AppRouteNames.settingsSection).path, ':section');
     expect(
       router.namedLocation(

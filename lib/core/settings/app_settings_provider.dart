@@ -17,6 +17,8 @@ const _kSyncFolderHandle = 'settings.syncFolderHandle';
 const _kOnboardingComplete = 'settings.onboardingComplete';
 const _kUpdateCheckMode = 'settings.updateCheckMode';
 const _kLastUpdateCheckAt = 'settings.lastUpdateCheckAt';
+const _kAppLockEnabled = 'settings.appLockEnabled';
+const _kScreenshotPrivacy = 'settings.screenshotPrivacy';
 
 /// Loads and persists [AppSettings].
 ///
@@ -36,12 +38,16 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
       motionMode: _decodeMotion(prefs.getString(_kMotionMode)),
       dynamicColor: prefs.getBool(_kDynamicColor) ?? true,
       defaultReminderMinutes: prefs.getInt(_kDefaultReminderMinutes),
-      weekStartsOnMonday: prefs.getBool(_kWeekStartsOnMonday) ?? true,
+      // Null means "follow the active locale"; only an explicit user choice
+      // is stored, so existing installs keep their saved value.
+      weekStartsOnMonday: prefs.getBool(_kWeekStartsOnMonday),
       localeCode: prefs.getString(_kLocaleCode),
       syncEnabled: prefs.getBool(_kSyncEnabled) ?? false,
       syncFolderHandle: prefs.getString(_kSyncFolderHandle),
       onboardingComplete: prefs.getBool(_kOnboardingComplete) ?? false,
       updateCheckMode: _decodeUpdateMode(prefs.getString(_kUpdateCheckMode)),
+      appLockEnabled: prefs.getBool(_kAppLockEnabled) ?? false,
+      screenshotPrivacy: prefs.getBool(_kScreenshotPrivacy) ?? false,
       lastUpdateCheckAt: prefs.getInt(_kLastUpdateCheckAt) == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(
@@ -75,9 +81,11 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
         : p.setInt(_kDefaultReminderMinutes, s.defaultReminderMinutes!),
   );
 
+  /// Explicitly sets the calendar week start. Passing [monday] false means
+  /// Sunday; an unset preference follows the active locale.
   void setWeekStartsOnMonday(bool monday) => _update(
     (s) => s.copyWith(weekStartsOnMonday: monday),
-    (p, s) => p.setBool(_kWeekStartsOnMonday, s.weekStartsOnMonday),
+    (p, s) => p.setBool(_kWeekStartsOnMonday, s.weekStartsOnMonday!),
   );
 
   /// Sets the UI language override; null clears it (follow system).
@@ -112,6 +120,16 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
   void setUpdateCheckMode(UpdateCheckMode mode) => _update(
     (s) => s.copyWith(updateCheckMode: mode),
     (p, s) => p.setString(_kUpdateCheckMode, s.updateCheckMode.name),
+  );
+
+  void setAppLockEnabled(bool enabled) => _update(
+    (s) => s.copyWith(appLockEnabled: enabled),
+    (p, s) => p.setBool(_kAppLockEnabled, s.appLockEnabled),
+  );
+
+  void setScreenshotPrivacy(bool enabled) => _update(
+    (s) => s.copyWith(screenshotPrivacy: enabled),
+    (p, s) => p.setBool(_kScreenshotPrivacy, s.screenshotPrivacy),
   );
 
   void recordUpdateCheck(DateTime at) => _update(

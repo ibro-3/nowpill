@@ -1,5 +1,7 @@
+import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:go_router/go_router.dart';
 
+import '../../domain/insights_engine.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/habits/archived_habits_screen.dart';
 import '../../features/habits/habit_detail_screen.dart';
@@ -11,9 +13,11 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/shell/not_found_screen.dart';
 import '../../features/stats/stats_screen.dart';
+import '../../features/tasks/task_filter.dart';
 import '../../features/tasks/task_route_host.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/today/today_screen.dart';
+import 'route_query.dart';
 
 /// Route paths and names for the primary destinations and deep links.
 abstract final class AppRoutes {
@@ -54,12 +58,18 @@ abstract final class AppRouteNames {
   static const String settingsSection = 'settingsSection';
 }
 
+/// Root navigator key. The keyboard-shortcut host sits in `MaterialApp.builder`
+/// (above the router scope), so dialogs use this key to find a context inside
+/// the navigator.
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
 /// Builds the app router: a [StatefulShellRoute] with one branch per tab
 /// (state preserved across tab switches), named deep links to individual
 /// entities, and a branded error page for unknown paths.
 GoRouter buildRouter({GoRouterRedirect? redirect}) {
   return GoRouter(
     initialLocation: AppRoutes.today,
+    navigatorKey: appNavigatorKey,
     redirect: redirect,
     errorBuilder: (context, state) => const NotFoundScreen(),
     routes: [
@@ -83,8 +93,35 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
               GoRoute(
                 path: AppRoutes.tasks,
                 name: AppRouteNames.tasks,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: TasksScreen()),
+                pageBuilder: (context, state) {
+                  final query = state.uri.queryParameters;
+                  final filter = switch (query['view']) {
+                    'upcoming' => TaskFilter.upcoming,
+                    'all' => TaskFilter.all,
+                    'done' => TaskFilter.done,
+                    _ => TaskFilter.today,
+                  };
+                  return NoTransitionPage(
+                    child: TasksScreen(
+                      initialFilter: filter,
+                      initialTagId: RouteQuery.intValue(query, 'tag'),
+                      initialListId: RouteQuery.intValue(query, 'list'),
+                    ),
+                  );
+                },
+                routes: [
+                  // Detail pages belong to their tab's branch so the nav
+                  // shell survives a deep link and Back returns to the list.
+                  GoRoute(
+                    path: ':id',
+                    name: AppRouteNames.taskDetail,
+                    builder: (context, state) {
+                      final id = int.tryParse(state.pathParameters['id'] ?? '');
+                      if (id == null) return const NotFoundScreen();
+                      return TaskEditorRouteHost(taskId: id);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -93,8 +130,29 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
               GoRoute(
                 path: AppRoutes.habits,
                 name: AppRouteNames.habits,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: HabitsScreen()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  child: HabitsScreen(
+                    initialRoutineId: RouteQuery.intValue(
+                      state.uri.queryParameters,
+                      'routine',
+                    ),
+                    initialDetailId: RouteQuery.intValue(
+                      state.uri.queryParameters,
+                      'habit',
+                    ),
+                  ),
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    name: AppRouteNames.habitDetail,
+                    builder: (context, state) {
+                      final id = int.tryParse(state.pathParameters['id'] ?? '');
+                      if (id == null) return const NotFoundScreen();
+                      return HabitDetailScreen(habitId: id);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -103,8 +161,13 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
               GoRoute(
                 path: AppRoutes.stats,
                 name: AppRouteNames.stats,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: StatsScreen()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  child: StatsScreen(
+                    initialRange: state.uri.queryParameters['range'] == '90'
+                        ? InsightRange.last90Days
+                        : InsightRange.last30Days,
+                  ),
+                ),
               ),
             ],
           ),
@@ -113,8 +176,12 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
               GoRoute(
                 path: AppRoutes.chat,
                 name: AppRouteNames.chat,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: ChatScreen()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  child: ChatScreen(
+                    autoFocusCompose:
+                        state.uri.queryParameters['compose'] == '1',
+                  ),
+                ),
               ),
             ],
           ),
@@ -147,25 +214,11 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
       GoRoute(
         path: AppRoutes.planner,
         name: AppRouteNames.planner,
-        builder: (context, state) => const PlannerScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.habitDetail,
-        name: AppRouteNames.habitDetail,
-        builder: (context, state) {
-          final id = int.tryParse(state.pathParameters['id'] ?? '');
-          if (id == null) return const NotFoundScreen();
-          return HabitDetailScreen(habitId: id);
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.taskDetail,
-        name: AppRouteNames.taskDetail,
-        builder: (context, state) {
-          final id = int.tryParse(state.pathParameters['id'] ?? '');
-          if (id == null) return const NotFoundScreen();
-          return TaskEditorRouteHost(taskId: id);
-        },
+        builder: (context, state) => PlannerScreen(
+          initialWeek: DateTime.tryParse(
+            state.uri.queryParameters['week'] ?? '',
+          ),
+        ),
       ),
       // Top-level: the first-run flow must not be trapped inside a shell tab.
       GoRoute(

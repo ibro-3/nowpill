@@ -54,6 +54,14 @@ void main() {
       expect(habit!.targetPerWeek, 3);
     });
 
+    test('reorder persists sortOrder', () async {
+      final a = await repo.create(name: 'A', color: 0xFF2DD4A8, sortOrder: 0);
+      final b = await repo.create(name: 'B', color: 0xFFFF6B5E, sortOrder: 1);
+      await repo.reorder([b, a]);
+      expect((await repo.getById(b))!.sortOrder, 0);
+      expect((await repo.getById(a))!.sortOrder, 1);
+    });
+
     test('archive hides from active but keeps history', () async {
       final id = await repo.create(name: 'Archive me', color: 0xFF000000);
       await repo.checkIn(id, '2026-11-22');

@@ -18,11 +18,11 @@ void main() {
     return container;
   }
 
-  test('defaults: no reminder, Monday week start', () async {
+  test('defaults: no reminder, week start follows locale', () async {
     final container = await loadContainer();
     final settings = container.read(currentSettingsProvider);
     expect(settings.defaultReminderMinutes, isNull);
-    expect(settings.weekStartsOnMonday, isTrue);
+    expect(settings.weekStartsOnMonday, isNull);
     expect(settings.motionMode, AppMotionMode.expressive);
   });
 
@@ -94,16 +94,44 @@ void main() {
     expect(reloaded.read(currentSettingsProvider).weekStartsOnMonday, isFalse);
   });
 
+  test('app lock and screenshot privacy persist independently', () async {
+    final container = await loadContainer();
+    final notifier = container.read(appSettingsProvider.notifier);
+    expect(container.read(currentSettingsProvider).appLockEnabled, isFalse);
+    expect(container.read(currentSettingsProvider).screenshotPrivacy, isFalse);
+
+    notifier.setAppLockEnabled(true);
+    expect(container.read(currentSettingsProvider).appLockEnabled, isTrue);
+    expect(container.read(currentSettingsProvider).screenshotPrivacy, isFalse);
+
+    notifier.setScreenshotPrivacy(true);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('settings.appLockEnabled'), isTrue);
+    expect(prefs.getBool('settings.screenshotPrivacy'), isTrue);
+
+    final reloaded = ProviderContainer();
+    addTearDown(reloaded.dispose);
+    await reloaded.read(appSettingsProvider.future);
+    expect(reloaded.read(currentSettingsProvider).appLockEnabled, isTrue);
+    expect(reloaded.read(currentSettingsProvider).screenshotPrivacy, isTrue);
+  });
+
   test(
     'copyWith preserves nullable reminder; clearDefaultReminder nulls it',
     () {
-      const s = AppSettings(defaultReminderMinutes: 480);
+      const s = AppSettings(
+        defaultReminderMinutes: 480,
+        appLockEnabled: true,
+        screenshotPrivacy: true,
+      );
       expect(
         s.copyWith(themeMode: AppThemeMode.dark).defaultReminderMinutes,
         480,
       );
       expect(s.clearDefaultReminder().defaultReminderMinutes, isNull);
       expect(s.clearDefaultReminder().themeMode, AppThemeMode.system);
+      expect(s.clearLocale().appLockEnabled, isTrue);
+      expect(s.clearSyncFolder().screenshotPrivacy, isTrue);
     },
   );
   test('legacy update modes migrate to the on-launch/off pair', () async {

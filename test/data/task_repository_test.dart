@@ -49,6 +49,18 @@ void main() {
       expect(await repo.getById(id), isNull);
     });
 
+    test('reorder persists sortOrder and bumps updatedAt', () async {
+      final a = await repo.create(title: 'A', sortOrder: 0);
+      final b = await repo.create(title: 'B', sortOrder: 1);
+      final before = (await repo.getById(b))!.updatedAt;
+
+      await repo.reorder([b, a]);
+
+      expect((await repo.getById(b))!.sortOrder, 0);
+      expect((await repo.getById(a))!.sortOrder, 1);
+      expect((await repo.getById(b))!.updatedAt.isAfter(before), isTrue);
+    });
+
     test('dueAt round-trips as UTC millis', () async {
       final due = DateTime.utc(2026, 11, 22, 9, 30, 15, 500);
       final id = await repo.create(title: 'Due', dueAt: due);

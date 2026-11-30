@@ -60,7 +60,11 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar>
     final text = _controller.text;
     final next = text.trim().isEmpty
         ? null
-        : parseQuickAdd(text, now: DateTime.now());
+        : parseQuickAdd(
+            text,
+            now: DateTime.now(),
+            locale: Localizations.localeOf(context).languageCode,
+          );
     final hasMetadata = next?.hasMetadata ?? false;
     if (next != null) _lastPreview = next;
     // Retarget in flight — fast typing never stacks size animations. Under
@@ -76,7 +80,11 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar>
   }
 
   Future<void> _submit() async {
-    final parsed = parseQuickAdd(_controller.text, now: DateTime.now());
+    final parsed = parseQuickAdd(
+      _controller.text,
+      now: DateTime.now(),
+      locale: Localizations.localeOf(context).languageCode,
+    );
     if (parsed.title.isEmpty || _busy) return;
     setState(() => _busy = true);
     final now = DateTime.now();

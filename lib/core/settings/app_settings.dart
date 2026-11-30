@@ -34,13 +34,15 @@ class AppSettings {
     this.motionMode = AppMotionMode.expressive,
     this.dynamicColor = true,
     this.defaultReminderMinutes,
-    this.weekStartsOnMonday = true,
+    this.weekStartsOnMonday,
     this.localeCode,
     this.syncEnabled = false,
     this.syncFolderHandle,
     this.onboardingComplete = false,
     this.updateCheckMode = UpdateCheckMode.startup,
     this.lastUpdateCheckAt,
+    this.appLockEnabled = false,
+    this.screenshotPrivacy = false,
   });
 
   final AppThemeMode themeMode;
@@ -53,10 +55,10 @@ class AppSettings {
   /// midnight (e.g. 540 = 09:00). Null = no default reminder.
   final int? defaultReminderMinutes;
 
-  /// Whether weeks start on Monday (ISO). The streak engine and stats always
-  /// use Monday-start weeks; this preference is surfaced for the user and
-  /// will drive calendar-style views.
-  final bool weekStartsOnMonday;
+  /// First weekday for calendar views. `true` = Monday (ISO), `false` =
+  /// Sunday, `null` = follow the active locale (v0.16). Streaks and stats
+  /// always use ISO weeks regardless of this preference.
+  final bool? weekStartsOnMonday;
 
   /// Explicit UI language override (e.g. 'en', 'es'). Null = follow system.
   final String? localeCode;
@@ -79,6 +81,15 @@ class AppSettings {
   /// Last successful/attempted update check (UTC).
   final DateTime? lastUpdateCheckAt;
 
+  /// Require the device's own unlock method (biometrics or PIN/pattern) on
+  /// launch and whenever the app returns from the background (v0.15).
+  final bool appLockEnabled;
+
+  /// Block screen capture (Android FLAG_SECURE / iOS secure layer), with a
+  /// Flutter-side privacy shield on platforms that cannot do it natively.
+  /// Independent of [appLockEnabled].
+  final bool screenshotPrivacy;
+
   AppSettings copyWith({
     AppThemeMode? themeMode,
     AppMotionMode? motionMode,
@@ -91,6 +102,8 @@ class AppSettings {
     bool? onboardingComplete,
     UpdateCheckMode? updateCheckMode,
     DateTime? lastUpdateCheckAt,
+    bool? appLockEnabled,
+    bool? screenshotPrivacy,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -105,6 +118,8 @@ class AppSettings {
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       updateCheckMode: updateCheckMode ?? this.updateCheckMode,
       lastUpdateCheckAt: lastUpdateCheckAt ?? this.lastUpdateCheckAt,
+      appLockEnabled: appLockEnabled ?? this.appLockEnabled,
+      screenshotPrivacy: screenshotPrivacy ?? this.screenshotPrivacy,
     );
   }
 
@@ -123,6 +138,8 @@ class AppSettings {
       onboardingComplete: onboardingComplete,
       updateCheckMode: updateCheckMode,
       lastUpdateCheckAt: lastUpdateCheckAt,
+      appLockEnabled: appLockEnabled,
+      screenshotPrivacy: screenshotPrivacy,
     );
   }
 
@@ -140,6 +157,8 @@ class AppSettings {
       onboardingComplete: onboardingComplete,
       updateCheckMode: updateCheckMode,
       lastUpdateCheckAt: lastUpdateCheckAt,
+      appLockEnabled: appLockEnabled,
+      screenshotPrivacy: screenshotPrivacy,
     );
   }
 
@@ -157,6 +176,8 @@ class AppSettings {
       onboardingComplete: onboardingComplete,
       updateCheckMode: updateCheckMode,
       lastUpdateCheckAt: lastUpdateCheckAt,
+      appLockEnabled: appLockEnabled,
+      screenshotPrivacy: screenshotPrivacy,
     );
   }
 
@@ -173,7 +194,9 @@ class AppSettings {
         other.syncFolderHandle == syncFolderHandle &&
         other.onboardingComplete == onboardingComplete &&
         other.updateCheckMode == updateCheckMode &&
-        other.lastUpdateCheckAt == lastUpdateCheckAt;
+        other.lastUpdateCheckAt == lastUpdateCheckAt &&
+        other.appLockEnabled == appLockEnabled &&
+        other.screenshotPrivacy == screenshotPrivacy;
   }
 
   @override
@@ -189,5 +212,7 @@ class AppSettings {
     onboardingComplete,
     updateCheckMode,
     lastUpdateCheckAt,
+    appLockEnabled,
+    screenshotPrivacy,
   );
 }
