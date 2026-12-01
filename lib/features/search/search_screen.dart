@@ -321,7 +321,9 @@ class _NoteResult extends StatelessWidget {
             Expanded(
               child: Text(
                 note.body,
-                maxLines: 1,
+                // Two-line preview reduces "open Chat to read" detours; still
+                // ellipsizes beyond that. No per-note deep link in v1.
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.typography.baseline.bodyLarge,
               ),
@@ -346,6 +348,7 @@ class _TagResult extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: M3ECard(
         variant: M3ECardVariant.filled,
+        onPressed: () => context.go('${AppRoutes.tasks}?tag=${tag.id}'),
         // 12dp vertical padding + 24dp text line = a 48dp card target.
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(

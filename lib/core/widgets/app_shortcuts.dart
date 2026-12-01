@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -104,33 +105,34 @@ class _AppKeyboardShortcutsState extends State<AppKeyboardShortcuts> {
     final context = appNavigatorKey.currentContext;
     if (context == null) return;
     final l10n = AppLocalizations.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.shortcutsTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.shortcutsIntro),
-              const SizedBox(height: 16),
-              Text(l10n.shortcutsTabs),
-              const SizedBox(height: 8),
-              Text(l10n.shortcutsSearch),
-              const SizedBox(height: 8),
-              Text(l10n.shortcutsGo),
-              const SizedBox(height: 8),
-              Text(l10n.shortcutsToday),
-              const SizedBox(height: 8),
-              Text(l10n.shortcutsHelp),
-            ],
-          ),
+    M3EDialog.show<void>(
+      context,
+      dialog: M3EDialog(
+        title: l10n.shortcutsTitle,
+        // The dialog scrolls its content, so the shortcut list can grow
+        // without clipping at large text sizes.
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.shortcutsIntro),
+            const SizedBox(height: 16),
+            Text(l10n.shortcutsTabs),
+            const SizedBox(height: 8),
+            Text(l10n.shortcutsSearch),
+            const SizedBox(height: 8),
+            Text(l10n.shortcutsGo),
+            const SizedBox(height: 8),
+            Text(l10n.shortcutsToday),
+            const SizedBox(height: 8),
+            Text(l10n.shortcutsHelp),
+          ],
         ),
         actions: [
-          TextButton(
+          M3EButton(
+            style: M3EButtonStyle.text,
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.shortcutsClose),
+            label: Text(l10n.shortcutsClose),
           ),
         ],
       ),
