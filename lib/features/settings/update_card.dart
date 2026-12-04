@@ -37,7 +37,9 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
   }
 
   Future<void> _refreshPermission() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    if (kPlayBuild ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
     try {
@@ -70,6 +72,8 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
 
   @override
   Widget build(BuildContext context) {
+    // Google Play builds don't self-update; hide the GitHub updater entirely.
+    if (kPlayBuild) return const SizedBox.shrink();
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(updateStateProvider);

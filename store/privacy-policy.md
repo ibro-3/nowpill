@@ -32,7 +32,8 @@ using one of the features below.
   iCloud Drive, a shared drive, …) moves them between your devices. NowPill has
   no server, no account system, and no knowledge of where the folder is hosted.
   The files contain only your habit/task/note data and a random per-device id.
-- **Update checks (configurable, default on launch)** — NowPill can contact
+- **Update checks (GitHub / standalone builds only; configurable, default on
+  launch)** — NowPill can contact
   GitHub's public API (`api.github.com`) to check for a newer release and, if
   you tap Download, fetch the release asset from GitHub. No personal data is
   uploaded; GitHub necessarily sees your device's IP address. You can turn
@@ -105,6 +106,11 @@ Data types (all answered **Not collected** / **Not shared**):
 - App info and performance (crash logs, diagnostics, other app performance
   data): not collected
 - Device or other ids: not collected
+
+**Google Play builds:** the `play` flavor distributed on Google Play does
+**not** include the GitHub self-updater; it makes no update-check or download
+requests, and `REQUEST_INSTALL_PACKAGES` is not requested. The update-checks
+paragraph above applies to the GitHub / standalone `github` builds only.
 
 **Note on the random device id used by folder sync:** it is generated locally,
 stored locally, and written only into the sync files inside the user's own

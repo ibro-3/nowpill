@@ -48,8 +48,12 @@ class _PrivacyShieldState extends State<PrivacyShield>
         if (_covered)
           Positioned.fill(
             child: AbsorbPointer(
+              // Opaque dark cover for app switchers / task changer; nothing
+              // behind it shows while backgrounded. M3 scrim role, no invented
+              // color.
               child: ColoredBox(
-                color: M3ETheme.of(context).colorScheme.surface,
+                color: M3ETheme.of(context).colorScheme.scrim
+                    .withValues(alpha: 1.0),
               ),
             ),
           ),

@@ -7,7 +7,6 @@ import '../../features/habits/archived_habits_screen.dart';
 import '../../features/habits/habit_detail_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
-import '../../features/planner/planner_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shell/app_shell.dart';
@@ -32,7 +31,6 @@ abstract final class AppRoutes {
   static const String search = '/search';
   static const String onboarding = '/onboarding';
   static const String archivedHabits = '/habits/archived';
-  static const String planner = '/planner';
 
   static const String habitDetail = '$habits/:id';
   static const String taskDetail = '$tasks/:id';
@@ -52,7 +50,6 @@ abstract final class AppRouteNames {
   static const String search = 'search';
   static const String onboarding = 'onboarding';
   static const String archivedHabits = 'archivedHabits';
-  static const String planner = 'planner';
   static const String habitDetail = 'habitDetail';
   static const String taskDetail = 'taskDetail';
   static const String settingsSection = 'settingsSection';
@@ -210,15 +207,6 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
         path: AppRoutes.archivedHabits,
         name: AppRouteNames.archivedHabits,
         builder: (context, state) => const ArchivedHabitsScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.planner,
-        name: AppRouteNames.planner,
-        builder: (context, state) => PlannerScreen(
-          initialWeek: DateTime.tryParse(
-            state.uri.queryParameters['week'] ?? '',
-          ),
-        ),
       ),
       // Top-level: the first-run flow must not be trapped inside a shell tab.
       GoRoute(

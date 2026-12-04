@@ -158,6 +158,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
 
         // GitHub release updater: system DownloadManager + verified install.
+        // Only wired on the `github` distribution flavor. The `play` flavor
+        // exposes no update channel and never self-updates outside Google
+        // Play; REQUEST_INSTALL_PACKAGES is absent on `play`.
+        if (BuildConfig.FLAVOR != "play") {
         val updateChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "app.nowpill/update"
@@ -285,6 +289,7 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
         }
     }
 

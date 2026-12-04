@@ -5,6 +5,9 @@
 /// No Flutter imports — this is testable Dart.
 library;
 
+/// Strips the time components, returning local midnight for [day].
+DateTime dateOnly(DateTime day) => DateTime(day.year, day.month, day.day);
+
 /// Formats a [DateTime] as a local calendar day `yyyy-MM-dd`.
 String formatDate(DateTime day) {
   final y = day.year.toString().padLeft(4, '0');

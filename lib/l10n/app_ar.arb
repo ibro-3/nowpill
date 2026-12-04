@@ -897,19 +897,6 @@
   },
   "navChat": "إليّ",
   "navPlanner": "المخطط",
-  "plannerWeek": "Week of {date}",
-  "@plannerWeek": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "plannerPreviousWeek": "Previous week",
-  "plannerNextWeek": "Next week",
-  "plannerThisWeek": "This week",
-  "plannerEmptyDay": "Nothing planned",
-  "plannerAddTask": "Add a task for this day",
   "plannerToday": "Today",
   "railExpand": "Expand navigation",
   "railCollapse": "Collapse navigation",

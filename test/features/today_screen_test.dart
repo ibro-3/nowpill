@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/format/app_format.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/features/today/selected_day.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/features/today/widgets/confetti_overlay.dart';
 import 'package:nowpill/features/today/widgets/floating_pills.dart';
@@ -24,9 +27,9 @@ void main() {
     db = createTestDatabase();
   });
 
-  Widget wrap(Widget child) {
+  Widget wrap(Widget child, {List<Override> overrides = const []}) {
     return ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
       child: MaterialApp(
         theme: ThemeData(useMaterial3: true),
         localizationsDelegates: testLocalizationsDelegates,
@@ -260,7 +263,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('New habit'), findsOneWidget);
-    expect(find.text('New note'), findsOneWidget);
+    // New note is no longer a Today FAB action (notes live on the Chat tab).
+    expect(find.text('New note'), findsNothing);
 
     await tester.tap(find.text('New task'));
     await tester.pump();
@@ -271,16 +275,14 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('FAB menu New note opens the composer', (tester) async {
+  testWidgets('FAB menu has no New note action', (tester) async {
     await pumpScreen(tester);
     await tester.tap(find.byType(M3EFabMenu));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('New note'));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-    expect(find.text('Write a note…'), findsOneWidget);
+    expect(find.text('New note'), findsNothing);
+    // Notes are created from the Chat tab / /chat?compose=1, not this FAB.
+    expect(find.text('Write a note…'), findsNothing);
     await cleanup(tester);
   });
 
@@ -296,4 +298,69 @@ void main() {
 
     await cleanup(tester);
   });
+
+  testWidgets('app bar date follows the selected day', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const TodayScreen(),
+        overrides: [
+          selectedDayProvider.overrideWith(
+            () => _PinnedSelectedDay(DateTime(2026, 11, 29)),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final context = tester.element(find.byType(TodayScreen));
+    final label = AppFormat.weekdayDay(
+      DateTime(2026, 11, 29),
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    expect(find.text(label), findsWidgets);
+    await cleanup(tester);
+  });
+
+  testWidgets('habit check-in records against the selected day', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    final habitId = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    final past = DateTime(2026, 11, 29);
+    tester.view.physicalSize = const Size(420, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      wrap(
+        const TodayScreen(),
+        overrides: [
+          selectedDayProvider.overrideWith(() => _PinnedSelectedDay(past)),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.ensureVisible(find.bySemanticsLabel('Check in Meditate'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+    await settle(tester);
+
+    final checkins = await habits.getCheckins(habitId);
+    expect(checkins.map((c) => c.date), contains(formatDate(past)));
+    expect(
+      checkins.map((c) => c.date),
+      isNot(contains(formatDate(DateTime.now()))),
+    );
+    await cleanup(tester);
+  });
+}
+
+class _PinnedSelectedDay extends SelectedDayNotifier {
+  _PinnedSelectedDay(this.day);
+
+  final DateTime day;
+
+  @override
+  DateTime? build() => dateOnly(day);
 }

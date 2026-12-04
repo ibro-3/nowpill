@@ -203,8 +203,9 @@ regenerate with `dart run build_runner build`.
 ## Build
 
 ```bash
-flutter build apk --release
-flutter build appbundle --release   # Play Store upload (signed AAB)
+# `play` (Google Play) vs `github` (GitHub releases + self-updater) flavors:
+flutter build apk --release --flavor github
+flutter build appbundle --release --flavor play   # Play Store upload (signed AAB)
 flutter build web --release
 flutter build linux --release
 # iOS: flutter build ipa  (requires macOS + signing)

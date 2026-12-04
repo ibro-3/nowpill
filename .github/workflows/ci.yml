@@ -124,13 +124,13 @@ jobs:
 
       - run: flutter pub get
       - run: dart run build_runner build
-      - name: Build APK (release, debug-signed)
-        run: flutter build apk --release
+      - name: Build APK (release, debug-signed, github flavor)
+        run: flutter build apk --release --flavor github
 
       - uses: actions/upload-artifact@v7
         with:
           name: nowpill-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-github-release.apk
           if-no-files-found: error
 
   e2e-linux:

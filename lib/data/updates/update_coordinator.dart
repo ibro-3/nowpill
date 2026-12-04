@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kDebugMode;
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -42,6 +43,10 @@ class UpdateStateNotifier extends _$UpdateStateNotifier {
   void set(UpdateState state) => this.state = state;
 }
 
+/// True on Google Play builds (`--flavor play`). The updater is disabled and
+/// the app never self-updates outside Google Play.
+const bool kPlayBuild = appFlavor == 'play';
+
 /// Owns the update check timer and the download/install flow.
 class UpdateCoordinator {
   UpdateCoordinator({
@@ -83,7 +88,8 @@ class UpdateCoordinator {
   void setMode(UpdateCheckMode mode) => _mode = mode;
 
   Future<void> checkNow() async {
-    if (_disposed) return;
+    // Google Play builds never check GitHub or self-update.
+    if (kPlayBuild || _disposed) return;
     onState(const UpdateState(status: UpdateStatus.checking));
     try {
       final result = await service.fetchLatest(etag: _etag);
@@ -183,9 +189,13 @@ class UpdateCoordinator {
     }
   }
 
-  Future<bool> canInstall() => installer.canInstall();
+  Future<bool> canInstall() async =>
+      kPlayBuild ? false : await installer.canInstall();
 
-  Future<void> openInstallSettings() => installer.openInstallSettings();
+  Future<void> openInstallSettings() async {
+    if (kPlayBuild) return;
+    await installer.openInstallSettings();
+  }
 
   Future<String?> _expectedChecksum(
     ReleaseInfo release,
@@ -230,8 +240,9 @@ UpdateCoordinator updateCoordinator(Ref ref) {
     coordinator.dispose();
     service.close();
   });
-  // No unsolicited network checks in debug/test builds; manual checks still work.
-  if (!kDebugMode) {
+  // No unsolicited network checks in debug/test builds; manual checks
+  // still work. Google Play (`kPlayBuild`) never checks or self-updates.
+  if (!kDebugMode && !kPlayBuild) {
     coordinator.start();
   }
   return coordinator;

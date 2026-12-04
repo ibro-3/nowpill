@@ -74,14 +74,18 @@
   "@milestoneTitle": {
     "description": "Celebration banner when a habit reaches a streak milestone",
     "placeholders": {
-      "days": {"type": "int"}
+      "days": {
+        "type": "int"
+      }
     }
   },
   "milestoneBody": "{habitName} reached a milestone — keep it going.",
   "@milestoneBody": {
     "description": "Supporting line for the streak milestone banner",
     "placeholders": {
-      "habitName": {"type": "String"}
+      "habitName": {
+        "type": "String"
+      }
     }
   },
   "sectionOverdue": "Overdue",
@@ -917,19 +921,6 @@
   },
   "navChat": "To me",
   "navPlanner": "Planner",
-  "plannerWeek": "Week of {date}",
-  "@plannerWeek": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "plannerPreviousWeek": "Previous week",
-  "plannerNextWeek": "Next week",
-  "plannerThisWeek": "This week",
-  "plannerEmptyDay": "Nothing planned",
-  "plannerAddTask": "Add a task for this day",
   "plannerToday": "Today",
   "railExpand": "Expand navigation",
   "railCollapse": "Collapse navigation",

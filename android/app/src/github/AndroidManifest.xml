@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- `github` distribution flavor only: GitHub release updater downloads
+         APKs from GitHub releases and hands them to the system installer.
+         This permission is intentionally absent from the `play` flavor,
+         which must not self-update outside Google Play. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+</manifest>

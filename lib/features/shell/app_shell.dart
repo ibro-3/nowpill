@@ -17,6 +17,7 @@ import '../../data/notifications/reminder_coordinator.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/sync/sync_providers.dart';
 import '../../data/updates/update_coordinator.dart';
+import '../../features/today/selected_day.dart';
 import '../../features/today/today_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -71,12 +72,6 @@ List<_SecondaryDestination> _secondaryDestinations(AppLocalizations l10n) => [
     icon: M3EIcons.archive,
     selectedIcon: M3EIcons.archive,
     route: AppRoutes.archivedHabits,
-  ),
-  _SecondaryDestination(
-    label: l10n.settings,
-    icon: M3EIcons.settings_outlined,
-    selectedIcon: M3EIcons.settings,
-    route: AppRoutes.settings,
   ),
 ];
 
@@ -165,6 +160,10 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _onDestinationSelected(int index, {required bool expanded}) {
     if (index < 5) {
+      // Tapping Today always returns the dashboard to the real today.
+      if (index == 0) {
+        ref.read(selectedDayProvider.notifier).resetToToday();
+      }
       widget.navigationShell.goBranch(
         index,
         // Tapping the active tab again pops to its root.
@@ -313,9 +312,6 @@ class _AppShellState extends ConsumerState<AppShell>
                         ],
                       ),
                   ],
-                  // Settings is a secondary destination on expanded rails;
-                  // collapsed rails keep the trailing shortcut.
-                  trailing: expanded ? null : const _SettingsButton(),
                 ),
                 Expanded(child: withBackdrop(branch)),
               ],
@@ -439,21 +435,6 @@ class _NavIconWiggleState extends State<_NavIconWiggle>
         angle: _tilt.value * 0.14,
         child: Icon(widget.selected ? widget.selectedIcon : widget.icon),
       ),
-    );
-  }
-}
-
-/// Opens the settings route. Rendered as a rail trailing item on wide layouts.
-class _SettingsButton extends StatelessWidget {
-  const _SettingsButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return M3EIconButton(
-      variant: M3EIconButtonVariant.standard,
-      icon: const Icon(M3EIcons.settings_outlined),
-      tooltip: AppLocalizations.of(context).settings,
-      onPressed: () => context.push(AppRoutes.settings),
     );
   }
 }

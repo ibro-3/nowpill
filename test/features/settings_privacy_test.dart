@@ -84,6 +84,17 @@ void main() {
     expect(prefs.getBool('settings.appLockEnabled'), isNull);
   });
 
+  testWidgets('no duplicate app-lock or block-screenshots entries', (
+    tester,
+  ) async {
+    await pumpCard(tester, availability: DeviceLockAvailability.available);
+
+    expect(find.text('App lock'), findsOneWidget);
+    expect(find.text('Block screenshots'), findsOneWidget);
+    // two independent switches only — no duplicate rows
+    expect(find.byType(M3ESwitch), findsNWidgets(2));
+  });
+
   testWidgets('no device lock disables the app-lock switch with a reason', (
     tester,
   ) async {

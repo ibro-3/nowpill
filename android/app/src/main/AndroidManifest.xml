@@ -9,13 +9,16 @@
     <!-- App lock: device credential / biometric prompt (v0.15). No runtime
          permission is needed; the OS owns the unlock UI and credential check. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
-    <!-- GitHub release updater: API check + APK download via DownloadManager. -->
+    <!-- Network. (Only the `github` flavor uses it for the release updater;
+         harmless on Play builds, which make no outbound app requests.) -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- REQUEST_INSTALL_PACKAGES is added only by the `github` flavor source
+         set (android/app/src/github), never on Google Play builds. -->
     <application
         android:label="NowPill"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

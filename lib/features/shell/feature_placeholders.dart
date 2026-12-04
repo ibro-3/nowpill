@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../planner/planner_sheet.dart';
 
-/// App-bar action that opens the settings route. Used on compact layouts where
-/// there is no navigation rail trailing slot.
+/// App-bar action that opens the settings route. The single settings entry
+/// point on every layout (top-right); shell-level rail settings are removed.
 class SettingsAction extends StatelessWidget {
   const SettingsAction({super.key});
 
@@ -37,8 +38,7 @@ class ArchivedHabitsAction extends StatelessWidget {
   }
 }
 
-/// Opens the week planner from a compact app bar. Expanded rails have a
-/// dedicated secondary destination instead.
+/// Opens the month planner as a bottom sheet over the current tab.
 class PlannerAction extends StatelessWidget {
   const PlannerAction({super.key});
 
@@ -48,7 +48,7 @@ class PlannerAction extends StatelessWidget {
       variant: M3EIconButtonVariant.standard,
       icon: const Icon(M3EIcons.calendar_month_outlined),
       tooltip: AppLocalizations.of(context).navPlanner,
-      onPressed: () => context.push(AppRoutes.planner),
+      onPressed: () => showPlannerSheet(context),
     );
   }
 }

@@ -164,4 +164,28 @@ void main() {
     expect(privacy.calls, contains(true));
     expect(privacy.isBlocking, isTrue);
   });
+
+  testWidgets(
+    're-locking on resume with no device lock releases the user, not stuck',
+    (tester) async {
+      // Cold start succeeds with a device lock...
+      lock.availabilityResult = DeviceLockAvailability.available;
+      lock.nextResult = DeviceLockResult.success;
+      await pumpGate(tester, child: const Text('app-content'));
+      expect(find.text('app-content'), findsOneWidget);
+
+      // ...then the user removes their device unlock method and returns.
+      lock.availabilityResult = DeviceLockAvailability.noDeviceLock;
+      lock.nextResult = DeviceLockResult.unavailable;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // App lock is disabled and content is revealed — not stuck on the lock.
+      expect(find.text('app-content'), findsOneWidget);
+      expect(find.text('Unlock NowPill'), findsNothing);
+    },
+  );
 }

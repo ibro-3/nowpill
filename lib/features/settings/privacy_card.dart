@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,15 +32,7 @@ class PrivacyCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.privacyLock, style: theme.typography.baseline.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          lockSubtitle,
-          style: theme.typography.baseline.bodySmall.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
+        // Single app-lock row (no duplicate header/subtitle).
         _PrivacySwitchRow(
           theme: theme,
           title: l10n.privacyLock,
@@ -63,20 +54,8 @@ class PrivacyCard extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 20),
-        Text(
-          l10n.privacyScreenshots,
-          style: theme.typography.baseline.titleMedium,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          nativeBlocking
-              ? l10n.privacyScreenshotsDesc
-              : l10n.privacyScreenshotsUnsupported,
-          style: theme.typography.baseline.bodySmall.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
+        // Single block-screenshots row (blocks capture + darkens task
+        // changer); no duplicate header/subtitle.
         _PrivacySwitchRow(
           theme: theme,
           title: l10n.privacyScreenshots,
@@ -86,15 +65,6 @@ class PrivacyCard extends ConsumerWidget {
           value: settings.screenshotPrivacy,
           onChanged: notifier.setScreenshotPrivacy,
         ),
-        if (kIsWeb || defaultTargetPlatform == TargetPlatform.linux) ...[
-          const SizedBox(height: 8),
-          Text(
-            l10n.privacyScreenshotsUnsupported,
-            style: theme.typography.baseline.bodySmall.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
       ],
     );
   }

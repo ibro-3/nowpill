@@ -256,16 +256,33 @@ void main() {
     });
 
     // Every visible unchecked day of the frozen week renders ❄, plus the 3
-    // wallet slots.
+    // wallet slots. The heatmap opens on the current month; when the frozen
+    // week sits entirely in the previous month, page back one month first.
     final frozenWeekMonday = thisMonday.subtract(const Duration(days: 7));
+    bool frozenWeekRendered() {
+      for (var i = 0; i < 7; i++) {
+        final day = frozenWeekMonday.add(Duration(days: i));
+        if (find
+            .byKey(ValueKey('heatmap-${formatDate(day)}'))
+            .evaluate()
+            .isNotEmpty) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    if (!frozenWeekRendered()) {
+      await tester.tap(find.byIcon(M3EIcons.chevron_left));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
     var visibleFrozenDays = 0;
     for (var i = 0; i < 7; i++) {
       final day = frozenWeekMonday.add(Duration(days: i));
-      if (day.month == today.month &&
-          find
-              .byKey(ValueKey('heatmap-${formatDate(day)}'))
-              .evaluate()
-              .isNotEmpty) {
+      if (find
+          .byKey(ValueKey('heatmap-${formatDate(day)}'))
+          .evaluate()
+          .isNotEmpty) {
         visibleFrozenDays++;
       }
     }

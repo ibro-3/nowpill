@@ -44,8 +44,9 @@ SEE YOUR PROGRESS
 • Archived habits stay browsable — restore them or delete them for good.
 
 PRIVATE BY DESIGN
-• Everything stays on your device. No account, no cloud, no tracking. Optional
-  update checks contact GitHub; you can turn them off in Settings.
+• Everything stays on your device. No account, no cloud, no tracking. The
+  Google Play version makes no outbound app requests; (GitHub-only builds can
+  optionally check GitHub for updates; you can turn that off in Settings.)
 • "To me": a private thought stream of short notes to yourself. Links you type
   become tappable, and everything is included in the same backups and optional
   folder sync as the rest of your data.
@@ -62,7 +63,7 @@ MAKE IT YOURS
 • Quit habits: count days clean from your quit date, log relapses when they happen.
 • Routines: group habits and pause only the routines you choose.
 • Planned vacations: date ranges that pause habits without breaking your streak.
-• English and Spanish.
+• English, Spanish, Portuguese and Arabic.
 
 ## Category
 Productivity
@@ -76,12 +77,21 @@ Everyone
 ## Privacy
 No data collected. All data stored locally on-device. Optional folder sync
 reads/writes only the user-chosen folder; the app itself transmits nothing.
+The Google Play (`play`) build has no GitHub self-updater; update checks are a
+GitHub-build-only feature.
 Full policy + Play data-safety answers: `store/privacy-policy.md`.
 
 ## Screenshots
-Phone captures (1080×2400) from the Android emulator live in `store/screenshots/`
-for the Play listing: the core screens plus v0.7 feature highlights (routines,
-scoped vacation, quit habits, task lists, and the launcher widgets). Desktop captures from
-the Phase 17 visual pass live in `doc/screenshots/` (today-light, today-dark,
-stats-dark, habits-dark, settings-dark) and serve as feature-graphic source
-material.
+Raw phone captures (1080×2400) from the Android emulator live in
+`store/screenshots/`. **Play-ready variants** (24-bit PNG, no alpha, 2:1 max aspect, padded to
+1080×2160, originals untouched) live in `store/screenshots-play/`: the core
+screens plus feature highlights (routines, scoped vacation, quit habits, task
+lists, and the launcher widgets). Re-verify in Play Console; Play recommends
+1080×1920. Desktop captures from the
+Phase 17 visual pass live in `doc/screenshots/` (today-light, today-dark,
+stats-dark, habits-dark, settings-dark).
+
+## Play assets
+- **App icon 512×512 (32-bit PNG with alpha, ≤1 MB):** `store/play-icon-512.png`.
+- **Feature graphic 1024×500 (no alpha):** `store/feature-graphic-1024x500.png`
+  (generated starting point; refine artwork before upload).

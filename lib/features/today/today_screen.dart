@@ -8,10 +8,12 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/app_format.dart';
+import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/router/app_router.dart';
+import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/achievements/milestone_service.dart';
@@ -22,22 +24,25 @@ import '../../domain/enums.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../chat/chat_screen.dart';
 import '../habits/habit_editor_sheet.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/streak_odometer.dart';
+import '../planner/planner_activity.dart';
 import '../shell/feature_placeholders.dart';
 import '../tasks/task_editor_sheet.dart';
+import '../tasks/task_providers.dart';
 import '../tasks/widgets/check_pill.dart';
 import '../tasks/widgets/task_card.dart';
+import 'selected_day.dart';
 import 'today_providers.dart';
 import 'today_view_model.dart';
 import 'widgets/confetti_overlay.dart';
 import 'widgets/floating_pills.dart';
 import 'widgets/today_progress_ring.dart';
+import 'widgets/week_day_carousel.dart';
 
 /// The Today dashboard: greeting + progress ring, then overdue → habits due →
 /// tasks due → done-today, with a FAB menu for creation and an all-done
@@ -57,6 +62,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Streak milestone last celebrated in this tab session (0 = none).
   int _milestone = 0;
   String? _milestoneHabitName;
+
+  /// The day the dashboard is showing (real today unless the user picked one).
+  DateTime get _selectedDay => ref.read(selectedDayValueProvider);
 
   /// Banner copy reflects the period's scope (v0.7).
   String _vacationBannerMessage(
@@ -96,7 +104,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         .read(habitRepositoryProvider)
         .logRelapse(
           habitId,
-          formatDate(DateTime.now()),
+          formatDate(_selectedDay),
           note: note.isEmpty ? null : note,
         );
     if (!mounted) return;
@@ -111,14 +119,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     if (task.completedAt != null) {
       await repo.reopen(task.id);
     } else {
-      await repo.complete(task.id);
+      final day = _selectedDay;
+      // Noon-local keeps the completion on the picked day after the repo
+      // converts it to UTC.
+      await repo.complete(
+        task.id,
+        at: DateTime(day.year, day.month, day.day, 12),
+      );
       unawaited(HapticFeedback.lightImpact());
     }
   }
 
   Future<void> _toggleHabit(TodayHabit item) async {
     final repo = ref.read(habitRepositoryProvider);
-    final today = formatDate(DateTime.now());
+    final today = formatDate(_selectedDay);
     if (item.checkedToday) {
       await repo.removeCheckIn(item.habit.id, today);
       // Undoing the check-in clears the banner; the milestone itself stays
@@ -155,7 +169,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         targetPerWeek: habit.targetPerWeek,
       ),
       checkins: checkins.map((c) => c.date).toSet(),
-      today: DateTime.now(),
+      today: _selectedDay,
       startDate: habit.createdAt.toLocal(),
       freezeMode: habit.freezeMode,
       manualFreezes: freezes.map((f) => f.date).toSet(),
@@ -182,7 +196,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// goal counts as the day's check-in (streak); partial progress is UI-only.
   Future<void> _addAmount(TodayHabit item) async {
     final repo = ref.read(habitRepositoryProvider);
-    final today = formatDate(DateTime.now());
+    final today = formatDate(_selectedDay);
     final target = item.targetAmount ?? 1;
     final next = (item.amountToday ?? 0) + 1;
     await repo.checkIn(item.habit.id, today, amount: next);
@@ -193,7 +207,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Removes one logged unit; dropping to zero clears the day's check-in.
   Future<void> _removeAmount(TodayHabit item) async {
     final repo = ref.read(habitRepositoryProvider);
-    final today = formatDate(DateTime.now());
+    final today = formatDate(_selectedDay);
     final next = (item.amountToday ?? 0) - 1;
     if (next <= 0) {
       await repo.removeCheckIn(item.habit.id, today);
@@ -205,7 +219,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Marks a measurable habit's goal fully met (or clears it when done).
   Future<void> _completeGoal(TodayHabit item) async {
     final repo = ref.read(habitRepositoryProvider);
-    final today = formatDate(DateTime.now());
+    final today = formatDate(_selectedDay);
     if (item.checkedToday) {
       await repo.removeCheckIn(item.habit.id, today);
     } else {
@@ -218,12 +232,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
+    final selectedDay = ref.watch(selectedDayValueProvider);
     final vm = ref.watch(todayViewModelProvider);
     final periods =
         ref.watch(vacationPeriodsProvider).value ?? const <VacationPeriod>[];
     final scopes =
         ref.watch(vacationScopesProvider).value ?? const <VacationScope>[];
-    final todayKey = formatDate(DateTime.now());
+    final todayKey = formatDate(selectedDay);
     final activePeriod = periods.cast<VacationPeriod?>().firstWhere(
       (p) =>
           p != null &&
@@ -250,6 +265,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
     final now = DateTime.now();
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final isToday = ref.watch(isViewingTodayProvider);
+    final firstWeekday = firstWeekdayOf(
+      context,
+      weekStartsOnMonday: ref.watch(
+        currentSettingsProvider.select((s) => s.weekStartsOnMonday),
+      ),
+    );
+    final allTasks = ref.watch(allTasksProvider).value ?? const <Task>[];
+    final activityTaskDays = taskDueDays(allTasks);
+    bool hasActivity(DateTime day) =>
+        activityTaskDays.contains(formatDate(day)) ||
+        allHabits.any((habit) => habitIsDueOn(habit, day));
     // The flexible app bar's collapsed title block has a fixed height; at
     // large system text the subtitle would overflow it. Keep the date on the
     // dashboard instead when scaling is high.
@@ -275,7 +302,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         // A compact skeleton keeps the collapsed app bar block
                         // stable in locales whose full date is much longer.
                         subtitleText: showBarSubtitle
-                            ? AppFormat.weekdayDay(now, locale)
+                            ? AppFormat.weekdayDay(selectedDay, locale)
                             : null,
                         variant: showBarSubtitle
                             ? M3EAppBarVariant.largeFlexible
@@ -285,6 +312,42 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                           SearchAction(),
                           SettingsAction(),
                         ],
+                      ),
+                      // Week-day strip: swipe a week, tap a day. The Today
+                      // pill only appears once the dashboard is off-today.
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppBreakpoints.margin(
+                              constraints.maxWidth,
+                            ),
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: WeekDayCarousel(
+                                  selectedDay: selectedDay,
+                                  firstWeekday: firstWeekday,
+                                  onSelect: (day) => ref
+                                      .read(selectedDayProvider.notifier)
+                                      .select(day),
+                                  hasActivity: hasActivity,
+                                ),
+                              ),
+                              if (!isToday)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: M3EButton.tonal(
+                                    onPressed: () => ref
+                                        .read(selectedDayProvider.notifier)
+                                        .resetToToday(),
+                                    child: Text(l10n.plannerToday),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                       // M3 layout-grid margins: 16dp compact, 24dp from the
                       // medium breakpoint the shell uses for its nav rail.
@@ -300,6 +363,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                               vm: vm,
                               theme: theme,
                               now: now,
+                              date: selectedDay,
                               showDate: !showBarSubtitle,
                             ),
                             const SizedBox(height: 20),
@@ -542,10 +606,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           ],
         ),
       ),
-      // All three creation actions belong to one primary button. M3 uses a
-      // FAB menu when several actions belong together. Task and habit keep
-      // their existing sheet flows; New note opens a container transform
-      // into the chat composer (and stays deep-linkable via /chat?compose=1).
+      // Two creation actions share one primary button. M3 uses a FAB menu
+      // when several actions belong together; task and habit keep their
+      // existing sheet flows. (Notes are created from the Chat tab /
+      // /chat?compose=1, not from this FAB.)
       floatingActionButton: M3EFabMenu(
         items: [
           M3EFabMenuItem(
@@ -561,11 +625,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             icon: const Icon(M3EIcons.repeat),
             label: l10n.newHabit,
             onPressed: () => showHabitEditor(context),
-          ),
-          M3EFabMenuItem(
-            icon: const Icon(M3EIcons.chat_bubble_outline),
-            label: l10n.newNote,
-            openBuilder: (context) => const ChatScreen(autoFocusCompose: true),
           ),
         ],
       ),
@@ -600,12 +659,18 @@ class _Header extends StatelessWidget {
     required this.vm,
     required this.theme,
     required this.now,
+    required this.date,
     this.showDate = false,
   });
 
   final TodayViewModel vm;
   final M3EThemeData theme;
+
+  /// Real clock, used for the time-of-day greeting.
   final DateTime now;
+
+  /// The selected day, used for the date label.
+  final DateTime date;
   final bool showDate;
 
   @override
@@ -653,7 +718,7 @@ class _Header extends StatelessWidget {
               if (showDate) ...[
                 const SizedBox(height: 4),
                 Text(
-                  _dateLabel(now, locale),
+                  _dateLabel(date, locale),
                   style: theme.typography.emphasized.titleMedium,
                 ),
               ],

@@ -13,8 +13,9 @@ void main() {
     });
 
     test('opens the planner', () {
-      expect(AppDeepLinks.toRoute('nowpill://open/planner'), '/planner');
-      expect(AppDeepLinks.toRoute('/planner'), '/planner');
+      // The planner is a sheet on Today now; the deep link lands on Today.
+      expect(AppDeepLinks.toRoute('nowpill://open/planner'), '/today');
+      expect(AppDeepLinks.toRoute('/planner'), '/today');
     });
 
     test('supports the legacy iOS widget link', () {

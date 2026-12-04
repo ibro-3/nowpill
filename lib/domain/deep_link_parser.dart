@@ -69,7 +69,8 @@ abstract final class AppDeepLinks {
           route = parts.length > 1 ? '/habits/${parts[1]}' : '/habits';
         }
       case 'planner':
-        route = '/planner';
+        // The planner is now a modal sheet on Today; deep links land there.
+        route = '/today';
       case 'stats':
         route = '/stats';
       case 'chat':

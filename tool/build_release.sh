@@ -66,9 +66,18 @@ for block in re.findall(r"<intent>.*?</intent>", manifest, re.S):
         sys.exit(f"Manifest intent declares more than one data scheme: {schemes}")
 PY
 
-echo "==> Building signed APKs"
-flutter build apk --release
-flutter build apk --release --split-per-abi
+# Release signing must come from android/key.properties (gitignored). Refuse
+# to silently emit debug-signed artifacts: Play rejects those and the
+# in-app updater verifies the NowPill upload key.
+if [[ ! -f "$ROOT/android/key.properties" ]]; then
+  echo "android/key.properties not found; refusing to build unsigned-for-release artifacts." >&2
+  echo "Copy android/key.properties.example to android/key.properties and set your upload-keystore credentials." >&2
+  exit 1
+fi
+
+echo "==> Building signed APKs (github flavor)"
+flutter build apk --release --flavor github
+flutter build apk --release --split-per-abi --flavor github
 
 apk_dir="$ROOT/build/app/outputs/flutter-apk"
 assets=(
@@ -76,9 +85,9 @@ assets=(
   "nowpill-$version-arm64-v8a.apk"
   "nowpill-$version-armeabi-v7a.apk"
 )
-cp "$apk_dir/app-release.apk" "$dist/${assets[0]}"
-cp "$apk_dir/app-arm64-v8a-release.apk" "$dist/${assets[1]}"
-cp "$apk_dir/app-armeabi-v7a-release.apk" "$dist/${assets[2]}"
+cp "$apk_dir/app-github-release.apk" "$dist/${assets[0]}"
+cp "$apk_dir/app-github-arm64-v8a-release.apk" "$dist/${assets[1]}"
+cp "$apk_dir/app-github-armeabi-v7a-release.apk" "$dist/${assets[2]}"
 
 echo "==> Verifying signatures and versions"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
@@ -113,6 +122,27 @@ for asset in "${assets[@]}"; do
   grep -q "versionName='$version'" <<<"$badging"
   "$apksigner" verify "$apk" >/dev/null 2>&1
 done
+
+# Google Play requires an Android App Bundle (.aab) for new apps/updates.
+# `play` flavor: no GitHub self-updater, no REQUEST_INSTALL_PACKAGES.
+echo "==> Building signed Android App Bundle (Google Play, play flavor)"
+flutter build appbundle --release --flavor play
+aab="$ROOT/build/app/outputs/bundle/playRelease/app-play-release.aab"
+aab_asset="nowpill-$version.aab"
+cp "$aab" "$dist/$aab_asset"
+aab_certs="$(keytool -printcert -jarfile "$aab" 2>/dev/null)"
+if ! grep -q 'CN=NowPill' <<<"$aab_certs"; then
+  echo "$aab_asset is not signed with the NowPill upload key:" >&2
+  echo "$aab_certs" >&2
+  exit 1
+fi
+# 16 KB memory-page readiness (Android 15+ / Play, enforced 2027-02-01).
+zipalign="$build_tools/zipalign"
+if [[ -x "$zipalign" ]]; then
+  "$zipalign" -c -P 16 -v 4 "$aab" >/dev/null
+  echo "  16 KB zip alignment verified"
+fi
+assets+=("$aab_asset")
 
 if [[ $with_linux -eq 1 ]]; then
   echo "==> Building Linux bundle"

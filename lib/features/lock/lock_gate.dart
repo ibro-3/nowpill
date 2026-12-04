@@ -67,17 +67,35 @@ class _LockGateState extends ConsumerState<LockGate>
   /// this device has no lock configured. Turn it off rather than stranding the
   /// user behind a prompt that can never succeed.
   Future<void> _verifyAndUnlock() async {
-    final availability = await ref.read(deviceLockProvider).availability();
+    final availability = await _safeAvailability();
     if (!mounted) return;
     if (availability != DeviceLockAvailability.available) {
-      ref.read(appSettingsProvider.notifier).setAppLockEnabled(false);
-      setState(() {
-        _locked = false;
-        _lastResult = null;
-      });
+      _releaseFromLock();
       return;
     }
     await _unlock();
+  }
+
+  /// Reads device-lock availability, treating any platform error as "no usable
+  /// unlock method" rather than letting it propagate and strand the user.
+  Future<DeviceLockAvailability> _safeAvailability() async {
+    try {
+      return await ref.read(deviceLockProvider).availability();
+    } catch (_) {
+      return DeviceLockAvailability.unsupported;
+    }
+  }
+
+  /// Turns app lock off and reveals the app. Used when this device has no
+  /// usable unlock method, so the user can never be stranded on the lock
+  /// screen (and cannot reach Settings to turn it off manually).
+  void _releaseFromLock() {
+    if (!mounted) return;
+    ref.read(appSettingsProvider.notifier).setAppLockEnabled(false);
+    setState(() {
+      _locked = false;
+      _lastResult = null;
+    });
   }
 
   @override
@@ -95,7 +113,7 @@ class _LockGateState extends ConsumerState<LockGate>
         if (_locked &&
             !_authenticating &&
             ref.read(currentSettingsProvider).appLockEnabled) {
-          unawaited(_unlock());
+          unawaited(_verifyAndUnlock());
         }
       case AppLifecycleState.inactive:
       // The system auth dialog puts the app in this state; do nothing so the
@@ -116,9 +134,25 @@ class _LockGateState extends ConsumerState<LockGate>
       return;
     }
     final l10n = AppLocalizations.of(context);
-    final result = await ref
-        .read(deviceLockProvider)
-        .authenticate(reason: l10n.lockReason);
+    final DeviceLockResult result;
+    try {
+      result = await ref
+          .read(deviceLockProvider)
+          .authenticate(reason: l10n.lockReason);
+    } catch (_) {
+      // A platform error must not leave `_authenticating` stuck or the user
+      // locked out; fall back to releasing the lock if no unlock method exists.
+      _authenticating = false;
+      if (!mounted) return;
+      final availability = await _safeAvailability();
+      if (!mounted) return;
+      if (availability != DeviceLockAvailability.available) {
+        _releaseFromLock();
+      } else {
+        setState(() => _lastResult = DeviceLockResult.unavailable);
+      }
+      return;
+    }
     if (!mounted) {
       _authenticating = false;
       return;
@@ -129,6 +163,13 @@ class _LockGateState extends ConsumerState<LockGate>
         _locked = false;
         _lastResult = null;
       });
+    } else if (result == DeviceLockResult.unavailable) {
+      // `unavailable` means there is no usable unlock method on this device
+      // (no credentials / no biometric / system dialog can't run). Do NOT rely
+      // on `availability()` re-confirming — it can over-report `available`
+      // (e.g. Android `isDeviceSupported` true while no PIN/biometric is set).
+      // Release app lock rather than stranding the user on the lock screen.
+      _releaseFromLock();
     } else {
       setState(() => _lastResult = result);
     }
@@ -174,12 +215,12 @@ class _LockGateState extends ConsumerState<LockGate>
       return LockScreen(
         result: _lastResult,
         busy: _authenticating,
-        onUnlock: _unlock,
+        onUnlock: _verifyAndUnlock,
       );
     }
-    // Native blocking already covers mobile; desktop/web get a Flutter-side
-    // cover for app-switcher previews.
-    if (privacyEnabled && !isScreenCaptureBlockingSupported) {
+    // Native blocking blocks screenshots on mobile; PrivacyShield adds an
+    // opaque dark cover in the app switcher / task changer on every platform.
+    if (privacyEnabled) {
       return PrivacyShield(child: widget.child);
     }
     return widget.child;

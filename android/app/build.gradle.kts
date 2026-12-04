@@ -45,6 +45,26 @@ android {
         multiDexEnabled = true
     }
 
+    // Two distributions, same applicationId/versioning.
+    //   play   -> Google Play. No self-updater; REQUEST_INSTALL_PACKAGES is
+    //             removed (never added); build with `--flavor play`.
+    //   github -> GitHub releases. GitHub APK self-updater available; the
+    //             `github` source set adds REQUEST_INSTALL_PACKAGES.
+    // AGP 8+ defaults BuildConfig off; needed for BuildConfig.FLAVOR.
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("github") {
+            dimension = "distribution"
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
