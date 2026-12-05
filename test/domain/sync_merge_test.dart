@@ -292,6 +292,73 @@ void main() {
     });
   });
 
+  test('pre-v9 envelope: task tables excluded, habits survive, task '
+      'tombstones pruned', () {
+    final old = env(
+      'old',
+      data: {
+        'habits': [habit('h1', 100)],
+        'tasks': [
+          {'id': 1, 'uuid': 't1', 'updatedAt': 100, 'title': 'Legacy'},
+        ],
+        'taskLists': [
+          {'id': 1, 'uuid': 'l1', 'updatedAt': 100, 'name': 'Home'},
+        ],
+        'tags': [
+          {'id': 1, 'uuid': 'tag1', 'updatedAt': 100, 'name': 'home'},
+        ],
+        'subtasks': [
+          {'id': 1, 'uuid': 's1', 'updatedAt': 100, 'taskUuid': 't1'},
+        ],
+        'taskTags': [
+          {
+            'uuid': 'link1',
+            'updatedAt': 100,
+            'taskUuid': 't1',
+            'tagUuid': 'tag1',
+          },
+        ],
+        'tombstones': [
+          {
+            'uuid': 'dead-task',
+            'sourceTable': 'tasks',
+            'deletedAt': 100,
+            'deviceId': 'old',
+          },
+          {
+            'uuid': 'dead-link',
+            'sourceTable': 'task_tags',
+            'deletedAt': 100,
+            'deviceId': 'old',
+          },
+          tomb('dead-checkin', 100, 'old'),
+        ],
+      },
+    );
+    final newer = env(
+      'new',
+      data: {
+        'habits': [habit('h1', 200, name: 'Newer')],
+      },
+    );
+
+    final r = mergeEnvelopes(
+      envelopes: [old, newer],
+      deviceId: 'new',
+      now: now,
+    );
+    final data = r.envelope['data'] as Map<String, Object?>;
+    expect(rowsOf(r, 'habits').single['name'], 'Newer');
+    for (final gone in ['tasks', 'taskLists', 'tags', 'subtasks', 'taskTags']) {
+      expect(data.containsKey(gone), isFalse, reason: '$gone must not merge');
+    }
+    final tombUuids = (data['tombstones'] as List)
+        .cast<Map<String, Object?>>()
+        .map((t) => t['uuid'])
+        .toList();
+    expect(tombUuids, ['dead-checkin']);
+  });
+
   group('convergence', () {
     test('three devices converge regardless of merge order', () {
       final a = env(

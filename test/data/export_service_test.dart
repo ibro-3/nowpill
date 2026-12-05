@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
+import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/enums.dart';
 
@@ -91,27 +92,37 @@ void main() {
       expect(checkins.every((c) => c.habitId == habit.id), isTrue);
     });
 
-    test('v8 payloads import with task lists ignored', () async {
-      final payload = jsonEncode({
-        'schemaVersion': 8,
-        'exportedAt': 0,
-        'deviceId': 'old',
-        'data': {
-          'tasks': [
-            {'id': 1, 'title': 'Legacy task'},
-          ],
-          'subtasks': <Object?>[],
-          'taskLists': <Object?>[],
-          'tags': <Object?>[],
-          'taskTags': <Object?>[],
-          'habits': <Object?>[],
-          'checkins': <Object?>[],
-        },
-      });
-      final envelope = await service.importFromString(payload);
-      expect(envelope.schemaVersion, kExportSchemaVersion);
-      expect(await db.select(db.habits).get(), isEmpty);
-    });
+    test(
+      'v8 payload with real rows imports habits/chat, ignores tasks',
+      () async {
+        // Start from a genuine current export (habits, check-ins, a chat note),
+        // downgrade it to a v8 envelope, and inject legacy task data.
+        await seed();
+        await ChatRepository(db).create('a thought worth keeping');
+        final decoded =
+            jsonDecode(await service.exportToString()) as Map<String, Object?>;
+        decoded['schemaVersion'] = 8;
+        final data = decoded['data'] as Map<String, Object?>;
+        data['tasks'] = [
+          {'id': 1, 'title': 'Legacy task'},
+        ];
+        data['subtasks'] = <Object?>[];
+        data['taskLists'] = <Object?>[];
+        data['tags'] = <Object?>[];
+        data['taskTags'] = <Object?>[];
+
+        final fresh = createTestDatabase();
+        addTearDown(fresh.close);
+        final envelope = await ExportService(fresh)
+            .importFromString(jsonEncode(decoded));
+
+        expect(envelope.schemaVersion, kExportSchemaVersion);
+        expect(await fresh.select(fresh.habits).get(), hasLength(1));
+        expect(await fresh.select(fresh.habitCheckins).get(), hasLength(2));
+        final notes = await fresh.select(fresh.chatNotes).get();
+        expect(notes.single.body, 'a thought worth keeping');
+      },
+    );
   });
 
   group('parseEnvelope (validate without writing)', () {

@@ -67,7 +67,7 @@
       }
     }
   },
-  "todayEmpty": "Nothing due today. Add a task below, or enjoy the calm!",
+  "todayEmpty": "Nothing due today. Add a habit on the Habits tab, or enjoy the calm!",
   "allDoneBanner": "All done for today!",
   "milestoneTitle": "{days}-day streak!",
   "@milestoneTitle": {
@@ -109,12 +109,8 @@
   "completedLabel": "Completed",
   "notes": "Notes",
   "time": "Time",
-  "subtasks": "Subtasks",
   "setReminder": "Set reminder",
   "clearReminder": "Clear reminder",
-  "priority": "Priority",
-  "repeat": "Repeat",
-  "tags": "Tags",
   "newHabit": "New habit",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -230,7 +226,7 @@
   "dayMissedNoToken": "Backfill a check-in. No freeze tokens available to spend.",
   "freeze": "Freeze",
   "backfill": "Backfill",
-  "statsEmpty": "No activity yet. Check off a habit or task and your stats will grow here.",
+  "statsEmpty": "No activity yet. Check off a habit and your stats will grow here.",
   "statsLast30Days": "Last 30 days",
   "statsWeeklySummary": "Weekly summary",
   "statsStreakLeaderboard": "Streak leaderboard",
@@ -281,7 +277,7 @@
   "motionStandard": "Standard",
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
-  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit or task.",
+  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
@@ -296,7 +292,7 @@
   "sendTestNotification": "Send test notification",
   "webReminderNote": "Browser reminders fire while NowPill is open in a tab. For reminders when the app is closed, use the mobile or desktop app.",
   "iosPrimingTitle": "Stay on track",
-  "iosPrimingBody": "NowPill can remind you about habits and tasks at the times you choose. Tap Continue to allow notifications — you can change this anytime in the system Settings.",
+  "iosPrimingBody": "NowPill can remind you about habits at the times you choose. Tap Continue to allow notifications — you can change this anytime in the system Settings.",
   "testNotificationSent": "Test notification sent.",
   "testNotificationFailed": "Could not send a test notification.",
   "browserUnsupported": "This browser does not support notifications. Try Chrome, Edge, or Firefox outside private mode.",
@@ -333,7 +329,7 @@
     }
   },
   "settingsAbout": "About",
-  "aboutVersion": "Version {version} · Local-first habits & to-dos",
+  "aboutVersion": "Version {version} · Local-first habit tracking",
   "@aboutVersion": {
     "placeholders": {
       "version": {
@@ -494,8 +490,8 @@
     }
   },
   "search": "Search",
-  "searchHint": "Search tasks, habits, tags, notes…",
-  "searchEmptyHint": "Find anything: task titles and notes, subtasks, habit names, tags, and your personal notes. Accents don't matter.",
+  "searchHint": "Search habits, notes…",
+  "searchEmptyHint": "Find anything: habit names and notes, and your personal notes. Accents don't matter.",
   "searchNoResults": "Nothing found for “{query}”.",
   "@searchNoResults": {
     "placeholders": {
@@ -508,14 +504,12 @@
   "heatmapMonth": "Month",
   "heatmapYear": "Year",
   "yearHeatmapTitle": "Last 12 months",
-  "taskLists": "Lists",
-  "inbox": "Inbox",
   "onboardingWelcomeTitle": "Make today count",
-  "onboardingWelcomeBody": "NowPill is a local-first habit tracker and to-do list. No account, no cloud, no tracking — your data stays on your device.",
+  "onboardingWelcomeBody": "NowPill is a local-first habit tracker. No account, no cloud, no tracking — your data stays on your device.",
   "onboardingHabitsTitle": "Start with a few habits",
   "onboardingHabitsBody": "Pick any that fit. You can change or remove them later.",
   "onboardingReadyTitle": "You're ready",
-  "onboardingReadyBody": "Check off a habit, add a task, or just explore. Streaks, freezes, and stats build up as you go.",
+  "onboardingReadyBody": "Check off a habit or just explore. Streaks, freezes, and stats build up as you go.",
   "onboardingNext": "Next",
   "onboardingBack": "Back",
   "onboardingStart": "Start tracking",
@@ -570,7 +564,7 @@
       }
     }
   },
-  "a11yWeeklyBars": "Weekly check-ins and tasks done",
+  "a11yWeeklyBars": "Weekly check-ins",
   "a11yTrend": "Daily activity over the last 30 days",
   "habitKind": "Habit type",
   "kindBuild": "Build a habit",
@@ -706,9 +700,9 @@
   "detailEmptyBody": "Choose a habit to see its streak, heatmap and insights.",
   "shortcutsTitle": "Keyboard shortcuts",
   "shortcutsIntro": "Use the keyboard to move around NowPill.",
-  "shortcutsTabs": "Ctrl/⌘ + 1–5 — switch tab",
+  "shortcutsTabs": "Ctrl/⌘ + 1–4 — switch tab",
   "shortcutsSearch": "Ctrl/⌘ + K — search",
-  "shortcutsGo": "g, then d/t/h/s/c — Today / Tasks / Habits / Stats / Notes",
+  "shortcutsGo": "g, then d/h/s/c — Today / Habits / Stats / Notes",
   "shortcutsToday": "Alt + Home — Today",
   "shortcutsHelp": "Ctrl/⌘ + / — show this list",
   "shortcutsClose": "Close",

@@ -47,7 +47,10 @@ class _SpringPressState extends State<SpringPress>
   }
 
   void _release(_) {
-    if (_press.value != 0) _press.animateTo(0);
+    // A sub-frame tap (up before the first tick) still has value 0 while the
+    // press spring is animating toward 1 — releasing must retarget it or the
+    // control stays squished until the next tap.
+    if (_press.isAnimating || _press.value != 0) _press.animateTo(0);
   }
 
   @override

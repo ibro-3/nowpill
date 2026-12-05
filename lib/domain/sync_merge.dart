@@ -121,6 +121,15 @@ const Map<String, List<String>> kSyncRowKeys = {
   'tombstones': ['uuid', 'sourceTable', 'deletedAt', 'deviceId'],
 };
 
+/// Tombstone `sourceTable` values for tables removed in v9.
+const Set<String> _removedSourceTables = {
+  'tasks',
+  'subtasks',
+  'task_lists',
+  'tags',
+  'task_tags',
+};
+
 /// Returns [row] with every current-schema key present (missing → null).
 /// Unknown keys are preserved. Pure; never mutates the input.
 Map<String, Object?> normalizeSyncRow(String table, Map<String, Object?> row) {
@@ -196,9 +205,13 @@ SyncMergeResult mergeEnvelopes({
   var duplicatesMerged = 0;
 
   // --- 1. Union tombstones: greatest deletedAt wins (tie: deviceId). ---
+  // Tombstones for tables removed in v9 (tasks and satellites) are pruned:
+  // nothing can resurrect those rows, and converged files should not carry
+  // their uuids forever.
   final tombstones = <String, Map<String, Object?>>{};
   for (final env in envelopes) {
     for (final t in _rows(env, 'tombstones')) {
+      if (_removedSourceTables.contains(t['sourceTable'])) continue;
       final uuid = t['uuid'] as String?;
       if (uuid == null || uuid.isEmpty) continue;
       final current = tombstones[uuid];

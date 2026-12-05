@@ -145,6 +145,13 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('DROP TABLE "$name"');
       }
     }
+    // Their tombstones are dead weight now: nothing can resurrect a task row,
+    // and v9 backups/sync files should not carry the uuids forever.
+    if (await _tableExists('tombstones')) {
+      await customStatement(
+        "DELETE FROM tombstones WHERE source_table IN ('tasks', 'subtasks', 'task_lists', 'tags', 'task_tags')",
+      );
+    }
   }
 
   Future<bool> _tableExists(String name) async {

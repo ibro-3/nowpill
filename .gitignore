@@ -79,3 +79,5 @@ devtools_options.yaml
 
 # Local release artifacts (built by tool/build_release.sh)
 /dist/
+
+.superpowers/

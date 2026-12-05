@@ -158,7 +158,20 @@ class ExportEnvelope {
       var checkinRows = rows('checkins');
       var freezeRowsTyped = freezeRows;
       final tombstoneRows = version >= 3 && data['tombstones'] is List
-          ? (data['tombstones'] as List).cast<Map<String, dynamic>>()
+          ? (data['tombstones'] as List)
+                .cast<Map<String, dynamic>>()
+                // Task tombstones from pre-v9 payloads are dead weight: the
+                // tables (and any row they could kill) no longer exist.
+                .where(
+                  (t) => !const {
+                    'tasks',
+                    'subtasks',
+                    'task_lists',
+                    'tags',
+                    'task_tags',
+                  }.contains(t['sourceTable']),
+                )
+                .toList()
           : <Map<String, dynamic>>[];
 
       if (version < 3) {

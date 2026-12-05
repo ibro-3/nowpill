@@ -9,8 +9,10 @@ import 'motion_scheme_provider.dart';
 /// A short bubble pop for micro-celebrations (a habit/task check-off):
 /// a handful of circles burst outward from the center and fade.
 ///
-/// Travel is geometry, so it rides a spatial spring (with its overshoot);
-/// opacity rides a separate effects spring, per M3's spring-role rules.
+/// Travel is geometry, so it rides a spatial spring (bounded overshoot:
+/// bubbles fly slightly past their rest distance and settle back); opacity
+/// rides the effects spring in and the clamped pop out, per M3's spring
+/// roles (color/opacity never overshoot).
 /// Plays once per [playToken] change and is absent under reduced motion,
 /// so callers can leave it mounted unconditionally in a stack.
 class BubbleBurst extends StatefulWidget {
@@ -111,16 +113,19 @@ class _BubbleBurstState extends State<BubbleBurst>
             if (!_pop.isAnimating && !_fade.isAnimating) {
               return const SizedBox.shrink();
             }
-            final pop = _pop.value.clamp(0.0, 1.0);
+            final popTravel = _pop.value.clamp(0.0, 1.3);
+            final popClamped = _pop.value.clamp(0.0, 1.0);
             // Opacity rides the effects spring in and the clamped pop out:
             // bubbles fade in fast, then dissipate as they finish travelling.
-            final fade = _fade.value.clamp(0.0, 1.0) * (1 - pop);
+            // Radius (in the painter) depends on pop alone — multiplying it
+            // by this combined fade would shrink bubbles to nothing early.
+            final fade = _fade.value.clamp(0.0, 1.0) * (1 - popClamped);
             return CustomPaint(
               key: const ValueKey('bubble-burst-paint'),
               painter: _BubblePainter(
                 bubbles: _bubbles,
                 colors: widget.colors,
-                pop: pop,
+                pop: popTravel,
                 fade: fade,
               ),
               size: Size.infinite,
@@ -163,10 +168,12 @@ class _BubblePainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     for (var i = 0; i < bubbles.length; i++) {
       final bubble = bubbles[i];
-      // Decelerating travel: most of the distance is covered early, then the
-      // bubbles hang and shrink away as the fade spring finishes.
+      // Decelerating travel: most of the distance is covered early (the
+      // bounded spatial overshoot carries bubbles slightly past, then back).
+      // Radius shrinks with clamped pop only; alpha is the caller's fade.
+      final clamped = pop.clamp(0.0, 1.0);
       final travel = bubble.distance * pop;
-      final radius = bubble.radius * (1 - 0.55 * pop) * fade.clamp(0.0, 1.0);
+      final radius = bubble.radius * (1 - 0.55 * clamped);
       if (radius <= 0) continue;
       final paint = Paint()
         ..color = colors[i % colors.length].withValues(alpha: fade);

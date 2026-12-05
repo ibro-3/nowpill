@@ -120,11 +120,6 @@ class WeeklyBars extends StatelessWidget {
                                   weeks[i].habitCheckins.toDouble(),
                                   scheme.primary,
                                 ),
-                                BarChartRodStackItem(
-                                  weeks[i].habitCheckins.toDouble(),
-                                  weeks[i].total.toDouble(),
-                                  scheme.tertiary,
-                                ),
                               ],
                               color: scheme.primary,
                             ),
