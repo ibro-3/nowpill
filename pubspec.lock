@@ -927,10 +927,9 @@ packages:
   screen_guard:
     dependency: "direct main"
     description:
-      name: screen_guard
-      sha256: f9ec6b27472993072b05c869812eec23288337672e0c2d201d122be8327a0e96
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/screen_guard"
+      relative: true
+    source: path
     version: "0.0.5"
   share_plus:
     dependency: "direct main"

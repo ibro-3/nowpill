@@ -72,7 +72,11 @@ dependencies:
 
   # Device lock & screenshot privacy
   local_auth: ^3.0.2
-  screen_guard: ^0.0.5
+  # Vendored: upstream 0.0.5 applies KGP itself (Flutter built-in-Kotlin
+  # warning, future Flutter build failure) and has no fixed release yet.
+  # See third_party/screen_guard/README.md.
+  screen_guard:
+    path: third_party/screen_guard
 
   # Export / import
   file_picker: ^13.4.1
