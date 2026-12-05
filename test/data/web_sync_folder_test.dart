@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/data/sync/sync_coordinator.dart';
 import 'package:nowpill/data/sync/sync_folder.dart';
 import 'package:nowpill/data/sync/web_sync_folder.dart';
@@ -146,13 +145,15 @@ void main() {
       expect(a.sync.state.status, SyncStatus.ok);
       expect(shared.containsKey(syncFileNameFor('devA')), isTrue);
 
-      await TaskRepository(b.db).create(title: 'B task');
+      await HabitRepository(b.db).create(name: 'B habit', color: 2);
       await b.sync.syncNow();
-      expect((await HabitRepository(b.db).getAll()).single.name, 'Meditate');
-      expect(await TaskRepository(b.db).getAll(), hasLength(1));
+      expect(await HabitRepository(b.db).getAll(), hasLength(2));
 
       await a.sync.syncNow();
-      expect((await TaskRepository(a.db).getAll()).single.title, 'B task');
+      expect(
+        (await HabitRepository(a.db).getAll()).map((h) => h.name),
+        containsAll(['Meditate', 'B habit']),
+      );
     });
   });
 }

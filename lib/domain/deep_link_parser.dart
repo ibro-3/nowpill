@@ -15,8 +15,6 @@ abstract final class AppDeepLinks {
 
   static String habit(int id) => '$scheme://$host/habits/$id';
 
-  static String task(int id) => '$scheme://$host/tasks/$id';
-
   static String settings([String? section]) => section == null
       ? '$scheme://$host/settings'
       : '$scheme://$host/settings/$section';
@@ -60,8 +58,6 @@ abstract final class AppDeepLinks {
     switch (parts.first) {
       case 'today':
         route = '/today';
-      case 'tasks':
-        route = parts.length > 1 ? '/tasks/${parts[1]}' : '/tasks';
       case 'habits':
         if (parts.length > 2 && parts[1] == 'archived') {
           route = '/habits/archived';
@@ -88,7 +84,7 @@ abstract final class AppDeepLinks {
     return route;
   }
 
-  /// Maps a reminder payload (`habit:<id>:…` / `task:<id>:…`) to the entity's
+  /// Maps a reminder payload (`habit:<id>:…`) to the entity's
   /// detail route. Done/Snooze actions are data-only and never call this.
   static String? routeForReminderPayload(String? payload) {
     if (payload == null || payload.isEmpty) return null;
@@ -98,7 +94,6 @@ abstract final class AppDeepLinks {
     if (id == null) return null;
     return switch (parts[0]) {
       'habit' => '/habits/$id',
-      'task' => '/tasks/$id',
       _ => null,
     };
   }

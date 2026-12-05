@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/theme/app_surfaces.dart';
+import '../../../core/widgets/check_pill.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/enums.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../tasks/widgets/check_pill.dart';
 import '../habit_icons.dart';
 import '../habit_providers.dart';
 import 'streak_odometer.dart';

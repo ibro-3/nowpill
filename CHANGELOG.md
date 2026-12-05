@@ -1,8 +1,24 @@
 # Changelog
 
+## Unreleased — habit-only
+
+NowPill is now a habit tracker only: the Tasks feature is removed end to end
+(UI, navigation, reminders, stats, search, sync, and storage).
+
+### Changed
+- **Database schema v9** — the task tables (`tasks`, `subtasks`, `task_lists`,
+  `tags`, `task_tags`) are dropped by migration; habit data is untouched.
+- **Backup schema v9** — exports no longer contain task lists. Older backups
+  (v1–v8) still import; their task entries are ignored.
+- **Today** is habits-only (due habits, quit habits, done-today) and no longer
+  carries a create-task FAB; creation lives on the Habits tab.
+- **Stats/Search/Planner** drop their task series, tag donut, and task
+  results; the navigation bar and rail now have four destinations.
+
+
 ## Unreleased — adaptive, M3 Expressive and i18n pass
 
-No data, schema, or export changes — format stays v8.
+(Superseded by the habit-only schema v9 above.)
 
 ### Features
 - **Streak milestones** — crossing 7, 30 or 100 days now fires a one-shot
@@ -171,7 +187,7 @@ export changes — format stays v8.
 
 ## v0.13.0 — 2026-11-27
 
-Riverpod codegen revisit. No data, schema, or export changes — format stays v8.
+Riverpod codegen revisit. (Superseded by the habit-only schema v9 above.)
 
 ### Fixed
 - Measurable check-ins now advance `updatedAt` even when two amounts are logged
@@ -188,7 +204,7 @@ Riverpod codegen revisit. No data, schema, or export changes — format stays v8
 ## v0.12.0 — 2026-11-27
 
 Visual fixes for the brand palette and Settings legibility, plus documentation
-corrections. No data, schema, or export changes — format stays v8.
+corrections. (Superseded by the habit-only schema v9 above.)
 
 ### Fixed
 - **Dark mode brand colors** — without dynamic color, dark now keeps the mint
@@ -212,7 +228,7 @@ corrections. No data, schema, or export changes — format stays v8.
 
 ## v0.10.1 — 2026-11-26
 
-GitHub release updater. No data, schema, or export changes — format stays v8.
+GitHub release updater. (Superseded by the habit-only schema v9 above.)
 
 ### Features
 - **GitHub release updater** — Settings → Updates offers checks on launch,

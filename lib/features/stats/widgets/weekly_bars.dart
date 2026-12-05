@@ -6,7 +6,7 @@ import '../../../core/theme/app_surfaces.dart';
 import '../../../domain/stats_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
-/// Weekly completion summary: stacked bars (habits + tasks) for the last 8
+/// Weekly completion summary: bars of habit check-ins for the last 8
 /// ISO weeks, with a this-week vs last-week delta hint above.
 class WeeklyBars extends StatelessWidget {
   const WeeklyBars({

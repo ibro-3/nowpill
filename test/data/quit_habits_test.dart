@@ -61,7 +61,7 @@ void main() {
             .customSelect('PRAGMA user_version')
             .map((r) => r.data.values.first as int)
             .getSingle();
-        expect(version, 8);
+        expect(version, 9);
         await db.close();
       },
     );

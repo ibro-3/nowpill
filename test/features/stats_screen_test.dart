@@ -5,13 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/tag_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/features/stats/stats_screen.dart';
 import 'package:nowpill/features/stats/widgets/streak_leaderboard.dart';
-import 'package:nowpill/features/stats/widgets/tag_donut.dart';
 import 'package:nowpill/features/stats/widgets/trend_chart.dart';
 import 'package:nowpill/features/stats/widgets/weekly_bars.dart';
 import 'package:nowpill/features/stats/widgets/weekly_review_card.dart';
@@ -72,10 +69,8 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('seeded data renders all four sections', (tester) async {
-    final tasks = TaskRepository(db);
+  testWidgets('seeded data renders all sections', (tester) async {
     final habits = HabitRepository(db);
-    final tags = TagRepository(db);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
@@ -90,43 +85,31 @@ void main() {
     }
     await habits.create(name: 'Read', color: 0xFF5B8DEF);
 
-    // A completed task tagged "work".
-    final tagId = await tags.create(name: 'work', color: 0xFFFFB454);
-    final taskId = await tasks.create(title: 'Ship report', dueAt: today);
-    await tasks.setTags(taskId, [tagId]);
-    await tasks.complete(taskId);
-
     await pumpScreen(tester);
 
     expect(find.text('Last 30 days'), findsOneWidget);
     expect(find.text('Weekly summary'), findsOneWidget);
     expect(find.text('Streak leaderboard'), findsOneWidget);
-    expect(find.text('Tasks by tag'), findsOneWidget);
     expect(find.text('Weekly review'), findsOneWidget);
     expect(find.byType(TrendChart), findsOneWidget);
     expect(find.byType(WeeklyBars), findsOneWidget);
     expect(find.byType(StreakLeaderboard), findsOneWidget);
-    expect(find.byType(TagDonut), findsOneWidget);
     expect(find.byType(WeeklyReviewCard), findsOneWidget);
     expect(find.byType(FloatingPills), findsNothing);
 
-    // Leaderboard: Meditate (streak 3) ranks above Read (streak 0).
-    expect(find.text('Meditate'), findsOneWidget);
-    expect(find.text('Read'), findsOneWidget);
+    // Leaderboard + habit-completion list both name each habit.
+    expect(find.text('Meditate'), findsWidgets);
+    expect(find.text('Read'), findsWidgets);
     expect(find.text('best 3d'), findsOneWidget);
 
-    // Tag donut legend shows the tag and its count.
-    expect(find.text('work'), findsOneWidget);
-
-    // Summary tiles: 3 check-ins, 1 task done, best streak 3.
+    // Summary tiles: 3 check-ins, best streak 3.
     expect(find.text('check-ins'), findsOneWidget);
-    expect(find.text('tasks done'), findsOneWidget);
     expect(find.text('best streak'), findsOneWidget);
 
     // Regression: every entrance card must actually become visible (the
     // stagger once left the last card stuck at opacity 0). Check the Opacity
     // inside each keyed entrance, not M3E-internal ones.
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 4; i++) {
       final opacity = tester.widget<Opacity>(
         find
             .descendant(

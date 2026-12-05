@@ -68,7 +68,7 @@ class WidgetSnapshot {
     this.habits = const [],
   });
 
-  /// Items already done today (checked habits + tasks completed today).
+  /// Items already done today (checked habits).
   final int done;
 
   /// Total items scheduled for today.

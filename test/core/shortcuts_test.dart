@@ -14,7 +14,6 @@ void main() {
       routes: [
         for (final path in [
           AppRoutes.today,
-          AppRoutes.tasks,
           AppRoutes.habits,
           AppRoutes.stats,
           AppRoutes.chat,
@@ -42,7 +41,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('Ctrl+2 selects the Tasks tab', (tester) async {
+  testWidgets('Ctrl+2 selects the Habits tab', (tester) async {
     await boot(tester);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
@@ -51,8 +50,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(router.routeInformationProvider.value.uri.path, AppRoutes.tasks);
-    expect(find.text(AppRoutes.tasks), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.habits);
+    expect(find.text(AppRoutes.habits), findsOneWidget);
   });
 
   testWidgets('g then h jumps to the Habits tab', (tester) async {

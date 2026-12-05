@@ -1,5 +1,4 @@
 import '../../data/db/app_database.dart';
-import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/schedule.dart';
 
@@ -15,9 +14,3 @@ bool habitIsDueOn(Habit habit, DateTime day) {
     targetPerWeek: habit.targetPerWeek,
   ).isDueOn(day);
 }
-
-/// Calendar-day keys (`yyyy-MM-dd`) that have at least one task due.
-Set<String> taskDueDays(List<Task> tasks) => {
-  for (final task in tasks)
-    if (task.dueAt != null) formatDate(task.dueAt!.toLocal()),
-};

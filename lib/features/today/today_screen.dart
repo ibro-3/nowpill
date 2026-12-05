@@ -15,6 +15,7 @@ import '../../core/motion/spring_entrance.dart';
 import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/check_pill.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/achievements/milestone_service.dart';
 import '../../data/db/app_database.dart';
@@ -24,7 +25,6 @@ import '../../domain/enums.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../habits/habit_editor_sheet.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
 import '../habits/relapse_sheet.dart';
@@ -32,10 +32,6 @@ import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/streak_odometer.dart';
 import '../planner/planner_activity.dart';
 import '../shell/feature_placeholders.dart';
-import '../tasks/task_editor_sheet.dart';
-import '../tasks/task_providers.dart';
-import '../tasks/widgets/check_pill.dart';
-import '../tasks/widgets/task_card.dart';
 import 'selected_day.dart';
 import 'today_providers.dart';
 import 'today_view_model.dart';
@@ -44,9 +40,9 @@ import 'widgets/floating_pills.dart';
 import 'widgets/today_progress_ring.dart';
 import 'widgets/week_day_carousel.dart';
 
-/// The Today dashboard: greeting + progress ring, then overdue → habits due →
-/// tasks due → done-today, with a FAB menu for creation and an all-done
-/// celebration.
+/// The Today dashboard: greeting + progress ring, then habits due → quit
+/// habits → done-today, with an all-done celebration. Creation lives on the
+/// Habits tab's FAB.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
@@ -112,22 +108,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       context,
       message: AppLocalizations.of(context).relapseLogged,
     );
-  }
-
-  Future<void> _toggleTask(Task task) async {
-    final repo = ref.read(taskRepositoryProvider);
-    if (task.completedAt != null) {
-      await repo.reopen(task.id);
-    } else {
-      final day = _selectedDay;
-      // Noon-local keeps the completion on the picked day after the repo
-      // converts it to UTC.
-      await repo.complete(
-        task.id,
-        at: DateTime(day.year, day.month, day.day, 12),
-      );
-      unawaited(HapticFeedback.lightImpact());
-    }
   }
 
   Future<void> _toggleHabit(TodayHabit item) async {
@@ -272,10 +252,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         currentSettingsProvider.select((s) => s.weekStartsOnMonday),
       ),
     );
-    final allTasks = ref.watch(allTasksProvider).value ?? const <Task>[];
-    final activityTaskDays = taskDueDays(allTasks);
     bool hasActivity(DateTime day) =>
-        activityTaskDays.contains(formatDate(day)) ||
         allHabits.any((habit) => habitIsDueOn(habit, day));
     // The flexible app bar's collapsed title block has a fixed height; at
     // large system text the subtitle would overflow it. Keep the date on the
@@ -380,8 +357,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                             if (vm.total == 0 && quitHabits.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 32),
-                                // Creation lives in the persistent FAB menu; a
-                                // second "new task" target here would duplicate
+                                // Creation lives on the Habits tab's FAB; a
+                                // second create target here would duplicate
                                 // the same primary action for assistive tech.
                                 child: FloatingPills(
                                   icon: M3EIcons.wb_twilight,
@@ -412,31 +389,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 ),
                                 const SizedBox(height: 16),
                               ],
-                              if (vm.overdueTasks.isNotEmpty) ...[
-                                _entrancedSection(0, 'overdue', [
-                                  _SectionHeader(
-                                    title: l10n.sectionOverdue,
-                                    count: vm.overdueTasks.length,
-                                    color: theme.colorScheme.error,
-                                    theme: theme,
-                                  ),
-                                  for (final task in vm.overdueTasks)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: TaskCard(
-                                        key: ValueKey('today-task-${task.id}'),
-                                        task: task,
-                                        onTap: () =>
-                                            showTaskEditor(context, task: task),
-                                        onToggleComplete: () =>
-                                            _toggleTask(task),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 12),
-                                ]),
-                              ],
                               if (vm.habits.isNotEmpty) ...[
-                                _entrancedSection(1, 'habits', [
+                                _entrancedSection(0, 'habits', [
                                   _SectionHeader(
                                     title: l10n.sectionHabits,
                                     count: vm.habits.length,
@@ -463,7 +417,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 ]),
                               ],
                               if (quitHabits.isNotEmpty) ...[
-                                _entrancedSection(2, 'quit', [
+                                _entrancedSection(1, 'quit', [
                                   _SectionHeader(
                                     title: l10n.kindQuit,
                                     count: quitHabits.length,
@@ -537,51 +491,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                       ),
                                     ),
                               ],
-                              if (vm.dueTodayTasks.isNotEmpty) ...[
-                                _entrancedSection(3, 'due', [
-                                  _SectionHeader(
-                                    title: l10n.sectionDueToday,
-                                    count: vm.dueTodayTasks.length,
-                                    color: theme.colorScheme.primary,
-                                    theme: theme,
-                                  ),
-                                  for (final task in vm.dueTodayTasks)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: TaskCard(
-                                        key: ValueKey('today-task-${task.id}'),
-                                        task: task,
-                                        onTap: () =>
-                                            showTaskEditor(context, task: task),
-                                        onToggleComplete: () =>
-                                            _toggleTask(task),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 12),
-                                ]),
-                              ],
-                              if (vm.completedTodayTasks.isNotEmpty) ...[
-                                _entrancedSection(4, 'done', [
-                                  _SectionHeader(
-                                    title: l10n.sectionDoneToday,
-                                    count: vm.completedTodayTasks.length,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    theme: theme,
-                                  ),
-                                  for (final task in vm.completedTodayTasks)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: TaskCard(
-                                        key: ValueKey('today-task-${task.id}'),
-                                        task: task,
-                                        onTap: () =>
-                                            showTaskEditor(context, task: task),
-                                        onToggleComplete: () =>
-                                            _toggleTask(task),
-                                      ),
-                                    ),
-                                ]),
-                              ],
                             ],
                           ]),
                         ),
@@ -605,28 +514,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             ),
           ],
         ),
-      ),
-      // Two creation actions share one primary button. M3 uses a FAB menu
-      // when several actions belong together; task and habit keep their
-      // existing sheet flows. (Notes are created from the Chat tab /
-      // /chat?compose=1, not from this FAB.)
-      floatingActionButton: M3EFabMenu(
-        items: [
-          M3EFabMenuItem(
-            icon: const Icon(M3EIcons.task_alt),
-            label: l10n.newTask,
-            onPressed: () => showTaskEditor(
-              context,
-              // Prefill the date only; 09:00 is the editor's own default.
-              initialDueAt: DateTime(now.year, now.month, now.day, 9),
-            ),
-          ),
-          M3EFabMenuItem(
-            icon: const Icon(M3EIcons.repeat),
-            label: l10n.newHabit,
-            onPressed: () => showHabitEditor(context),
-          ),
-        ],
       ),
     );
   }

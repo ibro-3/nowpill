@@ -24,11 +24,10 @@ class _ShowHelpIntent extends Intent {
   const _ShowHelpIntent();
 }
 
-/// Ctrl/Cmd+1…5 select the five primary destinations without leaving the
+/// Ctrl/Cmd+1…4 select the four primary destinations without leaving the
 /// shell. Modified digits cannot collide with text entry.
 const _tabRoutes = <String>[
   AppRoutes.today,
-  AppRoutes.tasks,
   AppRoutes.habits,
   AppRoutes.stats,
   AppRoutes.chat,
@@ -39,7 +38,6 @@ const _digitKeys = <LogicalKeyboardKey>[
   LogicalKeyboardKey.digit2,
   LogicalKeyboardKey.digit3,
   LogicalKeyboardKey.digit4,
-  LogicalKeyboardKey.digit5,
 ];
 
 /// Desktop-style shortcuts layered around the app.
@@ -69,7 +67,6 @@ class _AppKeyboardShortcutsState extends State<AppKeyboardShortcuts> {
 
   static String? _goRoute(LogicalKeyboardKey key) => switch (key) {
     LogicalKeyboardKey.keyD => AppRoutes.today,
-    LogicalKeyboardKey.keyT => AppRoutes.tasks,
     LogicalKeyboardKey.keyH => AppRoutes.habits,
     LogicalKeyboardKey.keyS => AppRoutes.stats,
     LogicalKeyboardKey.keyC => AppRoutes.chat,

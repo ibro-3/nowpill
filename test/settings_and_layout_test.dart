@@ -45,7 +45,6 @@ void main() {
 
     // All four destinations are present in the bottom bar.
     expect(find.text('Today'), findsWidgets);
-    expect(find.text('Tasks'), findsWidgets);
     expect(find.text('Habits'), findsWidgets);
     expect(find.text('Stats'), findsWidgets);
   });

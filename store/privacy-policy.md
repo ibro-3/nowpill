@@ -11,7 +11,6 @@ your devices. We do not collect, transmit, or sell anything.**
 Everything you create in the app is stored locally on your device:
 
 - Habits, check-ins, streak history, and freeze tokens
-- Tasks, subtasks, tags, priorities, and due dates
 - Personal chat notes you write to yourself
 - App preferences (theme, motion, language, reminder defaults, sync settings)
 
@@ -31,7 +30,7 @@ using one of the features below.
   those files anywhere itself; a transport you already use (Syncthing, Dropbox,
   iCloud Drive, a shared drive, …) moves them between your devices. NowPill has
   no server, no account system, and no knowledge of where the folder is hosted.
-  The files contain only your habit/task/note data and a random per-device id.
+  The files contain only your habit/note data and a random per-device id.
 - **Update checks (GitHub / standalone builds only; configurable, default on
   launch)** — NowPill can contact
   GitHub's public API (`api.github.com`) to check for a newer release and, if

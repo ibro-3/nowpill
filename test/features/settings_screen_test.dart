@@ -10,7 +10,6 @@ import 'package:nowpill/data/notifications/notification_permission_service.dart'
 import 'package:nowpill/data/notifications/notification_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/features/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -189,13 +188,12 @@ void main() {
   testWidgets('import validates, confirms, then replaces all data', (
     tester,
   ) async {
-    // Seed a backup payload: one habit + one task.
+    // Seed a backup payload: one habit.
     await HabitRepository(db).create(name: 'ImportedHabit', color: 0xFF2DD4A8);
-    await TaskRepository(db).create(title: 'ImportedTask');
     backup.pickedJson = await ExportService(db).exportToString();
 
     // Add different live data that must be wiped on restore.
-    await TaskRepository(db).create(title: 'LiveTask');
+    await HabitRepository(db).create(name: 'LiveHabit', color: 0xFF2DD4A8);
 
     await pumpScreen(tester);
     await tester.scrollUntilVisible(find.text('Import'), 300);
@@ -210,17 +208,16 @@ void main() {
     await settle(tester);
 
     expect(find.text('Backup restored.'), findsOneWidget);
-    final tasks = await db.select(db.tasks).get();
-    expect(tasks, hasLength(1));
-    expect(tasks.single.title, 'ImportedTask');
-    expect(await db.select(db.habits).get(), hasLength(1));
+    final habits = await db.select(db.habits).get();
+    expect(habits, hasLength(1));
+    expect(habits.single.name, 'ImportedHabit');
     await cleanup(tester);
   });
 
   testWidgets('import cancel leaves data untouched', (tester) async {
-    await TaskRepository(db).create(title: 'KeepMe');
+    await HabitRepository(db).create(name: 'KeepMe', color: 0xFF2DD4A8);
     backup.pickedJson = await ExportService(db).exportToString();
-    await TaskRepository(db).create(title: 'AlsoKeep');
+    await HabitRepository(db).create(name: 'AlsoKeep', color: 0xFF2DD4A8);
 
     await pumpScreen(tester);
     await tester.scrollUntilVisible(find.text('Import'), 300);
@@ -230,12 +227,12 @@ void main() {
     await settle(tester);
 
     expect(find.text('Backup restored.'), findsNothing);
-    expect(await db.select(db.tasks).get(), hasLength(2));
+    expect(await db.select(db.habits).get(), hasLength(2));
     await cleanup(tester);
   });
 
   testWidgets('invalid backup shows an error and keeps data', (tester) async {
-    await TaskRepository(db).create(title: 'Safe');
+    await HabitRepository(db).create(name: 'Safe', color: 0xFF2DD4A8);
     backup.pickedJson = 'this is not a valid backup';
 
     await pumpScreen(tester);
@@ -245,7 +242,7 @@ void main() {
 
     expect(find.textContaining('Invalid backup'), findsOneWidget);
     expect(find.text('Replace all data?'), findsNothing);
-    expect(await db.select(db.tasks).get(), hasLength(1));
+    expect(await db.select(db.habits).get(), hasLength(1));
     await cleanup(tester);
   });
 

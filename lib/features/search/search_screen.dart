@@ -8,11 +8,9 @@ import '../../core/theme/app_surfaces.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
-import '../tasks/task_editor_sheet.dart';
 import 'search_providers.dart';
 
-/// Global search across tasks (title/notes/subtasks), habits, tags, and
-/// personal chat notes.
+/// Global search across habits and personal chat notes.
 /// Live-as-you-type; results grouped by entity with tap-through to the
 /// existing editors/detail screens.
 class SearchScreen extends ConsumerStatefulWidget {
@@ -95,20 +93,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     children: [
-                      if (results.tasks.isNotEmpty) ...[
-                        _GroupHeader(title: l10n.searchTasks, theme: theme),
-                        for (final task in results.tasks)
-                          _TaskResult(task: task, theme: theme),
-                      ],
                       if (results.habits.isNotEmpty) ...[
                         _GroupHeader(title: l10n.searchHabits, theme: theme),
                         for (final habit in results.habits)
                           _HabitResult(habit: habit, theme: theme),
-                      ],
-                      if (results.tags.isNotEmpty) ...[
-                        _GroupHeader(title: l10n.searchTags, theme: theme),
-                        for (final tag in results.tags)
-                          _TagResult(tag: tag, theme: theme),
                       ],
                       if (results.notes.isNotEmpty) ...[
                         _GroupHeader(title: l10n.searchNotes, theme: theme),
@@ -207,52 +195,6 @@ class _GroupHeader extends StatelessWidget {
   }
 }
 
-class _TaskResult extends StatelessWidget {
-  const _TaskResult({required this.task, required this.theme});
-
-  final Task task;
-  final M3EThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: M3ECard(
-        variant: M3ECardVariant.filled,
-        onPressed: () => showTaskEditor(context, task: task),
-        // 12dp vertical padding + 24dp text line = a 48dp card target.
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Icon(
-              task.completedAt != null
-                  ? M3EIcons.check_circle
-                  : M3EIcons.radio_button_unchecked,
-              size: 18,
-              color: task.completedAt != null
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                task.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.typography.baseline.bodyLarge.copyWith(
-                  decoration: task.completedAt != null
-                      ? TextDecoration.lineThrough
-                      : null,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _HabitResult extends StatelessWidget {
   const _HabitResult({required this.habit, required this.theme});
 
@@ -324,45 +266,6 @@ class _NoteResult extends StatelessWidget {
                 // Two-line preview reduces "open Chat to read" detours; still
                 // ellipsizes beyond that. No per-note deep link in v1.
                 maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.typography.baseline.bodyLarge,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TagResult extends StatelessWidget {
-  const _TagResult({required this.tag, required this.theme});
-
-  final Tag tag;
-  final M3EThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Color(tag.color);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: M3ECard(
-        variant: M3ECardVariant.filled,
-        onPressed: () => context.go('${AppRoutes.tasks}?tag=${tag.id}'),
-        // 12dp vertical padding + 24dp text line = a 48dp card target.
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Icon(
-              M3EIcons.tag,
-              size: 18,
-              color: AppSurfaces.graphic(theme.colorScheme, color),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                '#${tag.name}',
-                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.typography.baseline.bodyLarge,
               ),

@@ -19,27 +19,22 @@ BUILD STREAKS THAT STICK
 • Measurable habits: set a numeric daily goal (8 glasses, 30 minutes…) and log
   progress with a stepper. Only reaching 100% counts toward the streak.
 
-CRUSH YOUR TO-DOS
-• Tasks with subtasks, tags, priorities, and due dates.
-• Global search across tasks, habits, tags, and personal notes — find anything in a tap.
-• Recurring tasks spawn the next occurrence the moment you complete one.
-• Swipe to complete, filter by Today / Upcoming / All / Done.
+SEARCH ANYTHING
+• Global search across habits and personal notes — find anything in a tap.
 
 A TODAY SCREEN THAT CELEBRATES
-• Overdue → habits → tasks, a spring progress ring, and natural-language
-  quick-add: “tomorrow at 5pm #home !high” becomes a dated, tagged, high-priority
-  task with a live preview before you even hit enter.
+• Habits due today, a spring progress ring, and quit-habit clean-day streaks.
 • Finish everything and enjoy a confetti celebration.
 
 STAY ON TRACK
 • Reminders with exact alarms on Android (graceful fallback), iOS, and Linux.
 • Home-screen widgets: today's progress and your top streak, plus a “Today's
   habits” list with one-tap check pills — no need to open the app.
-• Done / Snooze actions right on the reminder — check off a habit or complete a
-  task without opening the app.
+• Done / Snooze actions right on the reminder — check off a habit without
+  opening the app.
 
 SEE YOUR PROGRESS
-• 30/90-day trend, weekly summary, streak leaderboard, and tag breakdown.
+• 30/90-day trend, weekly summary, and streak leaderboard.
 • Per-habit completion rates and best weekdays, plus routine comparisons.
 • Archived habits stay browsable — restore them or delete them for good.
 
@@ -85,8 +80,8 @@ Full policy + Play data-safety answers: `store/privacy-policy.md`.
 Raw phone captures (1080×2400) from the Android emulator live in
 `store/screenshots/`. **Play-ready variants** (24-bit PNG, no alpha, 2:1 max aspect, padded to
 1080×2160, originals untouched) live in `store/screenshots-play/`: the core
-screens plus feature highlights (routines, scoped vacation, quit habits, task
-lists, and the launcher widgets). Re-verify in Play Console; Play recommends
+screens plus feature highlights (routines, scoped vacation, quit habits,
+and the launcher widgets). Re-verify in Play Console; Play recommends
 1080×1920. Desktop captures from the
 Phase 17 visual pass live in `doc/screenshots/` (today-light, today-dark,
 stats-dark, habits-dark, settings-dark).

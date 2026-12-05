@@ -10,11 +10,11 @@ import '../../core/l10n/service_strings.dart';
 import '../../domain/reminder_planner.dart';
 import 'notification_action_handler.dart';
 
-/// Android notification channel for habit/task reminders.
+/// Android notification channel for habit reminders.
 const String kReminderChannelId = 'nowpill_reminders';
 const String kReminderChannelName = 'Reminders';
 const String kReminderChannelDescription =
-    'Habit and task reminders scheduled by NowPill.';
+    'Habit reminders scheduled by NowPill.';
 
 /// iOS notification category carrying the Done / Snooze actions.
 const String kIosReminderCategory = 'nowpill_reminder_actions';

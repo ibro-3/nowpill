@@ -1,9 +1,3 @@
-/// Task priority levels, ordered from lowest to highest urgency.
-///
-/// Stored as an integer index in the database (stable ordering — do not
-/// reorder these values without a migration).
-enum TaskPriority { none, low, medium, high }
-
 /// How a habit's schedule determines which days it is due.
 ///
 /// Stored as an integer index in the database (stable ordering — do not
@@ -36,9 +30,6 @@ enum HabitKind {
 /// What a scoped vacation period targets (schema v7). Integer-indexed in the
 /// DB — stable ordering, do not reorder.
 enum VacationTargetKind { routine, habit }
-
-/// The unit of a recurrence rule.
-enum RecurrenceUnit { day, week, month }
 
 /// How a habit spends freeze tokens to bridge missed days.
 ///

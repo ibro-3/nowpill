@@ -32,53 +32,29 @@ class TodayHabit {
   }
 }
 
-/// Everything the Today dashboard renders, derived reactively from tasks and
-/// habit check-ins.
+/// Everything the Today dashboard renders, derived reactively from habit
+/// check-ins.
 ///
-/// Sections follow the plan's order: overdue → habits due → tasks due.
-/// Completed-today items stay visible (collapsed at the bottom) so the day's
-/// progress — and the all-done celebration — remain meaningful after the last
-/// check-off.
+/// Sections follow the plan's order: habits due, then (in the UI) quit habits
+/// and done-today habits. Completed items stay visible (collapsed at the
+/// bottom) so the day's progress — and the all-done celebration — remain
+/// meaningful after the last check-off.
 class TodayViewModel {
-  const TodayViewModel({
-    required this.overdueTasks,
-    required this.dueTodayTasks,
-    required this.completedTodayTasks,
-    required this.habits,
-  });
+  const TodayViewModel({required this.habits});
 
-  static const TodayViewModel empty = TodayViewModel(
-    overdueTasks: [],
-    dueTodayTasks: [],
-    completedTodayTasks: [],
-    habits: [],
-  );
+  static const TodayViewModel empty = TodayViewModel(habits: []);
 
-  /// Open tasks whose due day is strictly before today (stay until done).
-  final List<Task> overdueTasks;
-
-  /// Open tasks due on today's calendar day.
-  final List<Task> dueTodayTasks;
-
-  /// Tasks completed today (shown struck-through in the Done section).
-  final List<Task> completedTodayTasks;
-
-  /// Active habits due today (weekly-target habits are always due), each with
-  /// its today check-in state.
+  /// Active habits due on the selected day (weekly-target habits are always
+  /// due), each with its today check-in state.
   final List<TodayHabit> habits;
 
   /// Total items that count toward today's progress.
-  int get total =>
-      overdueTasks.length +
-      dueTodayTasks.length +
-      completedTodayTasks.length +
-      habits.length;
+  int get total => habits.length;
 
   /// Items already done today.
-  int get done =>
-      completedTodayTasks.length + habits.where((h) => h.checkedToday).length;
+  int get done => habits.where((h) => h.checkedToday).length;
 
-  /// Open items remaining (overdue + due-today tasks + unchecked habits).
+  /// Open items remaining (unchecked habits).
   int get remaining => total - done;
 
   /// 0…1 completion fraction (0 when there is nothing scheduled).
@@ -91,38 +67,12 @@ class TodayViewModel {
 /// Computes the Today view model from raw rows. Shared by the dashboard
 /// provider and the home-screen widget snapshot so both stay in lockstep.
 TodayViewModel computeTodayViewModel({
-  required List<Task> tasks,
   required List<Habit> habits,
   required List<HabitCheckin> checkins,
   required DateTime now,
   Set<int> pausedHabitIds = const {},
 }) {
   final todayKey = formatDate(now);
-
-  final overdue = <Task>[];
-  final dueToday = <Task>[];
-  final completedToday = <Task>[];
-  for (final task in tasks) {
-    final completed = task.completedAt != null;
-    if (completed) {
-      if (formatDate(task.completedAt!.toLocal()) == todayKey) {
-        completedToday.add(task);
-      }
-      continue;
-    }
-    if (isTaskOverdue(dueAt: task.dueAt, now: now, completed: false)) {
-      overdue.add(task);
-    } else if (isTaskDueToday(dueAt: task.dueAt, now: now)) {
-      dueToday.add(task);
-    }
-  }
-
-  // Overdue: most-overdue first. Due today / completed: by due / completion.
-  overdue.sort((a, b) => (a.dueAt ?? now).compareTo(b.dueAt ?? now));
-  dueToday.sort((a, b) => (a.dueAt ?? now).compareTo(b.dueAt ?? now));
-  completedToday.sort(
-    (a, b) => (b.completedAt ?? now).compareTo(a.completedAt ?? now),
-  );
 
   // Today's check-in rows per habit (a row's presence = checked; amount is
   // null for classic one-tap check-ins).
@@ -160,10 +110,5 @@ TodayViewModel computeTodayViewModel({
     return a.habit.sortOrder.compareTo(b.habit.sortOrder);
   });
 
-  return TodayViewModel(
-    overdueTasks: overdue,
-    dueTodayTasks: dueToday,
-    completedTodayTasks: completedToday,
-    habits: dueHabits,
-  );
+  return TodayViewModel(habits: dueHabits);
 }

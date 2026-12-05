@@ -40,12 +40,6 @@ class WeeklyReviewCard extends StatelessWidget {
                   captionStyle: caption,
                 ),
                 _Figure(
-                  value: '${review.tasksDoneLastWeek}',
-                  caption: l10n.reviewTasks,
-                  valueStyle: valueStyle,
-                  captionStyle: caption,
-                ),
-                _Figure(
                   value: '${review.bestStreak}',
                   caption: l10n.reviewBest,
                   valueStyle: valueStyle,
@@ -92,8 +86,6 @@ class WeeklyReviewCard extends StatelessWidget {
                 : '${l10n.reviewAtRisk}: ${review.atRisk.join(', ')}',
             style: theme.typography.baseline.bodyMedium,
           ),
-          const SizedBox(height: 4),
-          Text('${review.dueAhead} ${l10n.reviewAhead}', style: caption),
         ],
       ),
     );

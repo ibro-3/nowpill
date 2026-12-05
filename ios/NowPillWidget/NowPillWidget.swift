@@ -167,7 +167,7 @@ struct NowPillWidget: Widget {
             NowPillWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("NowPill Today")
-        .description("Today's habit and task progress at a glance.")
+        .description("Today's habit progress at a glance.")
         .supportedFamilies([.systemMedium])
     }
 }

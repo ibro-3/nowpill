@@ -2,36 +2,23 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/enums.dart';
-import '../../domain/recurrence_rule.dart';
 import 'connection.dart';
 import 'converters.dart';
 import 'daos/chat_notes_dao.dart';
 import 'daos/habits_dao.dart';
-import 'daos/tags_dao.dart';
-import 'daos/tasks_dao.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 7 (v0.7.0: v3 adds cross-device sync identity — per-row
-/// `uuid` + `updatedAt`, parent uuid references, [Tombstones]; v4 adds
-/// measurable habits — `Habits.targetAmount` + `HabitCheckins.amount`; v5 adds
-/// task lists — [TaskLists], `Tasks.listId` + `Tasks.listUuid`; v6 adds quit
-/// habits — [HabitRelapses], `Habits.kind` — and planned vacation
-/// [VacationPeriods]; v7 adds [Routines], habit routine links, scoped
-/// vacations [VacationScopes], and `VacationPeriods.allHabits`; v8 adds the
-/// personal chat thought stream [ChatNotes]).
-/// Foreign keys are enabled in [migration] so cascade deletes (subtasks,
-/// task_tags, checkins, freezes) work.
+/// Schema version 9 (habit-only: v9 drops the task tables; earlier versions
+/// are historical — v3 sync identity, v4 measurable habits, v6 quit habits +
+/// vacations, v7 routines + scoped vacations, v8 personal chat).
+/// Foreign keys are enabled in [migration] so cascade deletes (checkins,
+/// freezes) work.
 @DriftDatabase(
   tables: [
-    TaskLists,
-    Tasks,
-    Subtasks,
-    Tags,
-    TaskTags,
     Routines,
     Habits,
     HabitCheckins,
@@ -42,7 +29,7 @@ part 'app_database.g.dart';
     ChatNotes,
     Tombstones,
   ],
-  daos: [TasksDao, HabitsDao, TagsDao, ChatNotesDao],
+  daos: [HabitsDao, ChatNotesDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens the platform-appropriate persistent connection.
@@ -56,7 +43,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,9 +66,6 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(habits, habits.targetAmount);
         await m.addColumn(habitCheckins, habitCheckins.amount);
       }
-      if (from < 5) {
-        await _migrateToV5(m);
-      }
       if (from < 6) {
         await _migrateToV6(m);
       }
@@ -91,28 +75,14 @@ class AppDatabase extends _$AppDatabase {
       if (from < 8) {
         await _migrateToV8(m);
       }
+      if (from < 9) {
+        await _migrateToV9();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
-
-  /// v0.5.0 task lists. Both columns are nullable, so existing tasks stay in
-  /// the inbox; the FK uses SET NULL when a list is deleted. The existence
-  /// guards also make upgrades from hand-built partial test schemas safe.
-  Future<void> _migrateToV5(Migrator m) async {
-    if (!await _tableExists('task_lists')) {
-      await m.createTable(taskLists);
-    }
-    if (await _tableExists('tasks')) {
-      if (!await _columnExists('tasks', 'list_id')) {
-        await m.addColumn(tasks, tasks.listId);
-      }
-      if (!await _columnExists('tasks', 'list_uuid')) {
-        await m.addColumn(tasks, tasks.listUuid);
-      }
-    }
-  }
 
   /// v0.6.0 quit habits + planned vacation. Existing habits keep kind 0
   /// (build), so every derived streak is byte-identical to v5.
@@ -160,6 +130,23 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Habit-only (schema v9): tasks and their satellites are dropped. The
+  /// tables were only ever used by the removed Tasks feature; alpha has no
+  /// installed base to preserve. FK-safe order: children before parents.
+  Future<void> _migrateToV9() async {
+    for (final name in [
+      'task_tags',
+      'subtasks',
+      'tasks',
+      'task_lists',
+      'tags',
+    ]) {
+      if (await _tableExists(name)) {
+        await customStatement('DROP TABLE "$name"');
+      }
+    }
+  }
+
   Future<bool> _tableExists(String name) async {
     final rows = await customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -175,9 +162,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// v0.3.0 sync identity. Every row gains a uuid + updatedAt; child rows gain
   /// parent uuid references; deletes are tracked in [Tombstones]. Existing
-  /// rows are backfilled: uuids are fresh, updatedAt seeds from createdAt
-  /// (completedAt for tasks — completion is the latest known mutation), and
-  /// parent uuids are resolved from the local integer FKs.
+  /// rows are backfilled: uuids are fresh, updatedAt seeds from createdAt,
+  /// and parent uuids are resolved from the local integer FKs. (The task
+  /// tables that also existed at v3 are dropped at v9 without backfill.)
   Future<void> _migrateToV3(Migrator m) async {
     const uuid = Uuid();
 
@@ -207,8 +194,7 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'ALTER TABLE $sqlName ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0',
       );
-      // task_tags has a composite PK and no `id`; backfill by rowid instead.
-      final keyColumn = sqlName == 'task_tags' ? 'rowid' : 'id';
+      const keyColumn = 'id';
       final rows = await customSelect('SELECT $keyColumn AS k FROM $sqlName')
           .get();
       for (final row in rows) {
@@ -222,51 +208,9 @@ class AppDatabase extends _$AppDatabase {
       );
     }
 
-    if (await needsIdentity('tasks')) {
-      await addIdentity('tasks');
-      await customStatement(
-        'UPDATE tasks SET updated_at = '
-        'CASE WHEN completed_at IS NOT NULL AND completed_at > created_at '
-        'THEN completed_at ELSE created_at END',
-      );
-    }
-
     if (await needsIdentity('habits')) {
       await addIdentity('habits');
       await customStatement('UPDATE habits SET updated_at = created_at');
-    }
-
-    if (await needsIdentity('tags')) {
-      await addIdentity('tags');
-      // Tags have no createdAt; seed 0 (any real edit will win the merge).
-      await customStatement('UPDATE tags SET updated_at = 0');
-    }
-
-    if (await needsIdentity('subtasks')) {
-      await addIdentity('subtasks');
-      await customStatement(
-        "ALTER TABLE subtasks ADD COLUMN task_uuid TEXT NOT NULL DEFAULT ''",
-      );
-      await customStatement(
-        'UPDATE subtasks SET task_uuid = '
-        '(SELECT uuid FROM tasks WHERE tasks.id = subtasks.task_id), '
-        'updated_at = (SELECT updated_at FROM tasks WHERE tasks.id = subtasks.task_id)',
-      );
-    }
-
-    if (await needsIdentity('task_tags')) {
-      await addIdentity('task_tags');
-      await customStatement(
-        "ALTER TABLE task_tags ADD COLUMN task_uuid TEXT NOT NULL DEFAULT ''",
-      );
-      await customStatement(
-        "ALTER TABLE task_tags ADD COLUMN tag_uuid TEXT NOT NULL DEFAULT ''",
-      );
-      await customStatement(
-        'UPDATE task_tags SET '
-        'task_uuid = (SELECT uuid FROM tasks WHERE tasks.id = task_tags.task_id), '
-        'tag_uuid = (SELECT uuid FROM tags WHERE tags.id = task_tags.tag_id)',
-      );
     }
 
     if (await needsIdentity('habit_checkins')) {

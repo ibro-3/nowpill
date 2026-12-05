@@ -7,7 +7,6 @@ import '../../domain/schedule.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../db/app_database.dart';
 import '../repositories/habit_repository.dart';
-import '../repositories/task_repository.dart';
 import 'notification_service.dart';
 
 /// How many upcoming occurrences to keep scheduled per habit.
@@ -15,21 +14,19 @@ const int kHabitReminderHorizon = 7;
 
 /// Keeps OS notifications in sync with the database.
 ///
-/// Rather than hooking every CRUD path, the coordinator watches the habit,
-/// check-in, and task streams and recomputes the full reminder schedule on any
+/// Rather than hooking every CRUD path, the coordinator watches the habit
+/// and check-in streams and recomputes the full reminder schedule on any
 /// change. This covers create/update/delete, check-in (and undo), archive,
-/// recurring-task spawn, and replace-all import with a single reactive path.
+/// and replace-all import with a single reactive path.
 /// A short debounce coalesces bursts of stream events into one reschedule.
 class ReminderCoordinator {
   ReminderCoordinator({
     required this._habits,
-    required this._tasks,
     required this._notifications,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final HabitRepository _habits;
-  final TaskRepository _tasks;
   final NotificationService _notifications;
   final DateTime Function() _clock;
 
@@ -43,7 +40,6 @@ class ReminderCoordinator {
     _started = true;
     _subs.add(_habits.watchAll().listen((_) => _scheduleReschedule()));
     _subs.add(_habits.watchAllCheckins().listen((_) => _scheduleReschedule()));
-    _subs.add(_tasks.watchAll().listen((_) => _scheduleReschedule()));
     _subs.add(
       _habits.watchVacationPeriods().listen((_) => _scheduleReschedule()),
     );
@@ -68,7 +64,6 @@ class ReminderCoordinator {
     final now = _clock();
     final habits = await _habits.getAll();
     final checkins = await _habits.getAllCheckins();
-    final tasks = await _tasks.getAll();
     final periods = await _habits.getAllVacationPeriods();
     final domainPeriods = periods
         .map(
@@ -128,20 +123,6 @@ class ReminderCoordinator {
         idFor: (occ, slot) => habitReminderId(habit.id, slot),
       );
     }
-
-    for (final task in tasks) {
-      final occurrences = planTaskReminder(
-        taskTitle: task.title,
-        reminderAt: task.reminderAt,
-        now: now,
-        completed: task.completedAt != null,
-        taskId: task.id,
-      );
-      await _notifications.scheduleAll(
-        occurrences,
-        idFor: (occ, slot) => taskReminderId(task.id),
-      );
-    }
   }
 
   /// Stops watching and cancels pending reminders.
@@ -165,11 +146,6 @@ class ReminderCoordinator {
 void refreshDatabaseStreams(AppDatabase db) {
   try {
     db.notifyUpdates({
-      TableUpdate.onTable(db.tasks, kind: UpdateKind.update),
-      TableUpdate.onTable(db.taskLists, kind: UpdateKind.update),
-      TableUpdate.onTable(db.subtasks, kind: UpdateKind.update),
-      TableUpdate.onTable(db.tags, kind: UpdateKind.update),
-      TableUpdate.onTable(db.taskTags, kind: UpdateKind.update),
       TableUpdate.onTable(db.habits, kind: UpdateKind.update),
       TableUpdate.onTable(db.habitCheckins, kind: UpdateKind.update),
       TableUpdate.onTable(db.habitFreezes, kind: UpdateKind.update),

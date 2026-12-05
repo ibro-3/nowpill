@@ -290,61 +290,6 @@ void main() {
       expect(checkins.single['uuid'], 'cB');
       expect(r.stats.duplicatesMerged, 1);
     });
-
-    test('tags dedupe by name and links remap to the winner', () {
-      Map<String, Object?> tag(String uuid, int updatedAt) => {
-        'id': 1,
-        'uuid': uuid,
-        'updatedAt': updatedAt,
-        'name': 'home',
-        'color': 1,
-      };
-      Map<String, Object?> task(String uuid) => {
-        'id': 1,
-        'uuid': uuid,
-        'updatedAt': 10,
-        'title': 'T',
-        'notes': null,
-        'dueAt': null,
-        'priority': 0,
-        'completedAt': null,
-        'recurrenceRule': null,
-        'reminderAt': null,
-        'createdAt': 0,
-        'sortOrder': 0,
-      };
-      Map<String, Object?> link(String uuid, String tagUuid, int at) => {
-        'uuid': uuid,
-        'updatedAt': at,
-        'taskId': 1,
-        'tagId': 1,
-        'taskUuid': 't1',
-        'tagUuid': tagUuid,
-      };
-
-      final a = env(
-        'a',
-        data: {
-          'tasks': [task('t1')],
-          'tags': [tag('tagA', 100)],
-          'taskTags': [link('lA', 'tagA', 100)],
-        },
-      );
-      final b = env(
-        'b',
-        data: {
-          'tasks': [task('t1')],
-          'tags': [tag('tagB', 200)],
-          'taskTags': [link('lB', 'tagB', 200)],
-        },
-      );
-      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
-      expect(rowsOf(r, 'tags'), hasLength(1));
-      expect(rowsOf(r, 'tags').single['uuid'], 'tagB');
-      final links = rowsOf(r, 'taskTags');
-      expect(links, hasLength(1));
-      expect(links.single['tagUuid'], 'tagB');
-    });
   });
 
   group('convergence', () {
@@ -516,7 +461,7 @@ void main() {
         now: now,
       );
       expect(rowsOf(result, 'habits').single['kind'], 1);
-      expect(result.envelope['schemaVersion'], 8);
+      expect(result.envelope['schemaVersion'], 9);
     });
 
     test('relapses dedupe by habit+date, newest wins', () {
@@ -668,7 +613,7 @@ void main() {
       );
       expect(rowsOf(result, 'vacationScopes').single['targetUuid'], 'r2');
       expect(result.stats.duplicatesMerged, 1);
-      expect(result.envelope['schemaVersion'], 8);
+      expect(result.envelope['schemaVersion'], 9);
     });
 
     test('scope natural-key dedupe keeps the newest copy', () {

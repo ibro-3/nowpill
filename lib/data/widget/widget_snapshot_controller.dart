@@ -6,26 +6,23 @@ import '../../domain/streak_engine.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../../features/today/today_view_model.dart';
 import '../repositories/habit_repository.dart';
-import '../repositories/task_repository.dart';
 import 'widget_bridge_service.dart';
 import 'widget_snapshot.dart';
 
 /// Keeps the home-screen widget in sync with the database.
 ///
-/// Mirrors the reminder coordinator's reactive pattern: watches the habit,
-/// check-in, and task streams, recomputes a [WidgetSnapshot] on any change
+/// Mirrors the reminder coordinator's reactive pattern: watches the habit
+/// and check-in streams, recomputes a [WidgetSnapshot] on any change
 /// (debounced), and pushes it through the [WidgetBridgeService]. Covers
-/// check-ins, task completion, CRUD, and replace-all import automatically.
+/// check-ins, CRUD, and replace-all import automatically.
 class WidgetSnapshotController {
   WidgetSnapshotController({
     required this._habits,
-    required this._tasks,
     required this._bridge,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final HabitRepository _habits;
-  final TaskRepository _tasks;
   final WidgetBridgeService _bridge;
   final DateTime Function() _clock;
 
@@ -39,7 +36,6 @@ class WidgetSnapshotController {
     _started = true;
     _subs.add(_habits.watchAll().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchAllCheckins().listen((_) => _scheduleRefresh()));
-    _subs.add(_tasks.watchAll().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchVacationPeriods().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchVacationScopes().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchRoutines().listen((_) => _scheduleRefresh()));
@@ -63,7 +59,6 @@ class WidgetSnapshotController {
     final now = _clock();
     final habits = await _habits.getAll();
     final checkins = await _habits.getAllCheckins();
-    final tasks = await _tasks.getAll();
     final periods = await _habits.getAllVacationPeriods();
     final scopes = await _habits.getVacationScopes();
     final domainPeriods = periods
@@ -100,7 +95,6 @@ class WidgetSnapshotController {
     }
     final todayKey = formatDate(now);
     final vm = computeTodayViewModel(
-      tasks: tasks,
       habits: active,
       checkins: checkins,
       now: now,

@@ -324,7 +324,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             l10n.replaceDataBody(
               envelope.habits.length,
               envelope.checkins.length,
-              envelope.tasks.length,
             ),
           ),
           actions: [

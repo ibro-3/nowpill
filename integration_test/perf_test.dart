@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,21 +83,14 @@ void main() {
     tester,
   ) async {
     final habits = HabitRepository(db);
-    final tasks = TaskRepository(db);
-    final today = DateTime.now();
     await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
-    await tasks.create(
-      title: 'Inbox zero',
-      dueAt: DateTime(today.year, today.month, today.day),
-    );
 
     await boot(tester);
 
     await binding.watchPerformance(() async {
-      // Complete everything: triggers ring overshoot + banner + confetti.
+      // Complete the only due habit: triggers ring overshoot + banner +
+      // confetti.
       await tester.tap(find.bySemanticsLabel('Check in Meditate'));
-      await animateFor(tester, 300);
-      await tester.tap(find.bySemanticsLabel('Mark complete'));
       // Confetti runs on the ~2.5s celebration spring.
       await animateFor(tester, 2600);
     }, reportKey: 'celebration_perf');

@@ -10,12 +10,8 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/tag_repository.dart';
-import 'package:nowpill/data/repositories/task_list_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
-import 'package:nowpill/domain/recurrence_rule.dart';
 import 'package:nowpill/domain/vacation.dart' as vacation_domain;
 import 'package:nowpill/features/shell/feature_placeholders.dart';
 import 'package:nowpill/main.dart';
@@ -80,14 +76,11 @@ void main() {
 
   testWidgets('export → mutate → import restores all data', (tester) async {
     final habits = HabitRepository(db);
-    final tasks = TaskRepository(db);
-    final tags = TagRepository(db);
-    final lists = TaskListRepository(db);
     final chat = ChatRepository(db);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    // --- Seed a representative dataset (all seven tables). ---
+    // --- Seed a representative habit dataset. ---
     final habitId = await habits.create(
       name: 'Meditate',
       color: 0xFF2DD4A8,
@@ -141,16 +134,6 @@ void main() {
       ),
     ]);
 
-    final listId = await lists.create(name: 'Home', color: 0xFF5B8DEF);
-    final taskId = await tasks.create(
-      title: 'Water plants',
-      dueAt: today,
-      recurrence: const RecurrenceRule(unit: RecurrenceUnit.day),
-      listId: listId,
-    );
-    await tasks.addSubtask(taskId, 'Kitchen');
-    final tagId = await tags.create(name: 'home', color: 0xFFFFB454);
-    await tasks.setTags(taskId, [tagId]);
     await chat.create('Remember the laundry');
 
     await boot(tester);
@@ -168,7 +151,7 @@ void main() {
     expect(exported.existsSync(), isTrue);
     final envelope =
         jsonDecode(await exported.readAsString()) as Map<String, Object?>;
-    expect(envelope['schemaVersion'], 8);
+    expect(envelope['schemaVersion'], 9);
     final data = envelope['data'] as Map<String, Object?>;
     expect(data['habits'], hasLength(2));
     expect(data['checkins'], hasLength(3));
@@ -177,11 +160,6 @@ void main() {
     expect(data['vacations'], hasLength(2));
     expect(data['routines'], hasLength(1));
     expect(data['vacationScopes'], hasLength(1));
-    expect(data['tasks'], hasLength(1));
-    expect(data['taskLists'], hasLength(1));
-    expect(data['subtasks'], hasLength(1));
-    expect(data['tags'], hasLength(1));
-    expect(data['taskTags'], hasLength(1));
     expect(data['chatNotes'], hasLength(1));
     final habitRow = (data['habits'] as List)
         .cast<Map<String, Object?>>()
@@ -193,17 +171,17 @@ void main() {
     expect(quitRow['kind'], HabitKind.quit.index);
 
     // --- Mutate the database so import has something to replace. ---
-    await tasks.create(title: 'Scratch task', dueAt: today);
     await habits.delete(habitId); // Cascades check-ins + freezes.
     await habits.delete(quitId); // Cascades the relapse.
     await habits.deleteRoutine(routineId); // Ungroups, never deletes.
     await chat.delete((await chat.getAll()).single.id);
     expect(await chat.getAll(), isEmpty);
-    expect(await tasks.getAll(), hasLength(2)); // original + scratch
     expect(await habits.getAll(), isEmpty);
 
     // --- Import the saved file via the Settings UI. ---
     picker.nextPickPath = picker.lastSavedPath;
+    await tester.scrollUntilVisible(find.text('Import'), 300);
+    await pumpFor(tester, 300);
     await tester.tap(find.text('Import'));
     await pumpFor(tester, 600);
 
@@ -240,16 +218,6 @@ void main() {
       formatDate(today.subtract(const Duration(days: 3))),
     );
 
-    final restoredTasks = await tasks.getAll();
-    expect(restoredTasks, hasLength(1));
-    expect(restoredTasks.single.title, 'Water plants');
-    expect(
-      restoredTasks.single.recurrenceRule,
-      const RecurrenceRule(unit: RecurrenceUnit.day),
-    );
-    expect(await tasks.getSubtasks(taskId), hasLength(1));
-    expect(await tags.getAll(), hasLength(1));
-    expect(await db.select(db.taskTags).get(), hasLength(1));
     expect((await chat.getAll()).single.body, 'Remember the laundry');
   });
 
@@ -267,6 +235,8 @@ void main() {
     await pumpFor(tester, 400);
 
     picker.nextPickPath = bad.path;
+    await tester.scrollUntilVisible(find.text('Import'), 300);
+    await pumpFor(tester, 300);
     await tester.tap(find.text('Import'));
     await pumpFor(tester, 600);
 

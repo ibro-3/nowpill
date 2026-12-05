@@ -2,7 +2,7 @@
   "@@locale": "es",
   "appName": "NowPill",
   "reminderChannelName": "Recordatorios",
-  "reminderChannelDescription": "Recordatorios de hábitos y tareas programados por NowPill.",
+  "reminderChannelDescription": "Recordatorios de hábitos programados por NowPill.",
   "notificationDone": "Hecho",
   "snooze10": "Posponer 10 min",
   "snooze60": "Posponer 1 hora",
@@ -14,7 +14,6 @@
   "syncFolderPickerLabel": "Elegir la carpeta de sincronización de NowPill",
   "syncFolderFallback": "Carpeta",
   "navToday": "Hoy",
-  "navTasks": "Tareas",
   "navHabits": "Hábitos",
   "navStats": "Estadísticas",
   "settings": "Ajustes",
@@ -55,51 +54,20 @@
   "allDoneBanner": "¡Todo hecho por hoy!",
   "milestoneTitle": "¡Racha de {days} días!",
   "milestoneBody": "{habitName} alcanzó una meta — sigue así.",
-  "sectionOverdue": "Atrasadas",
   "sectionHabits": "Hábitos",
-  "sectionDueToday": "Para hoy",
-  "sectionDoneToday": "Hechas hoy",
   "ringDoneToday": "hechas hoy",
-  "quickAddHint": "Añade una tarea… prueba “mañana a las 17h #casa”",
   "checkInHabit": "Registrar {name}",
   "undoCheckInHabit": "Deshacer registro de {name}",
   "markComplete": "Marcar como hecha",
-  "markIncomplete": "Marcar como pendiente",
   "completedLabel": "Hecha",
-  "tasksEmptyToday": "Nada para hoy. ¡Disfruta de la calma!",
-  "tasksEmptyUpcoming": "No hay tareas próximas.",
-  "tasksEmptyAll": "Aún no hay tareas. Toca + para añadir una.",
-  "tasksEmptyDone": "Nada completado todavía.",
-  "newTask": "Nueva tarea",
-  "editTask": "Editar tarea",
-  "taskTitle": "Título",
   "notes": "Notas",
-  "addNotes": "Añadir notas",
-  "dueDate": "Fecha límite",
-  "setDate": "Fijar fecha",
   "time": "Hora",
   "subtasks": "Subtareas",
-  "clearDueDate": "Quitar fecha límite",
   "setReminder": "Fijar recordatorio",
   "clearReminder": "Quitar recordatorio",
-  "deleteTask": "Eliminar tarea",
-  "addSubtask": "Añadir subtarea",
-  "removeSubtask": "Quitar subtarea",
   "priority": "Prioridad",
-  "priorityNone": "Ninguna",
-  "priorityLow": "Baja",
-  "priorityMed": "Media",
-  "priorityHigh": "Alta",
   "repeat": "Repetir",
-  "repeatNever": "Nunca",
-  "repeatDaily": "A diario",
-  "repeatWeekly": "Semanal",
-  "repeatMonthly": "Mensual",
   "tags": "Etiquetas",
-  "newTag": "Nueva etiqueta",
-  "tagName": "Nombre de etiqueta",
-  "addTask": "Añadir tarea",
-  "overdueLabel": "Atrasada · {date}",
   "newHabit": "Nuevo hábito",
   "iconSpark": "Chispa",
   "iconRun": "Correr",
@@ -172,13 +140,9 @@
   "statsLast30Days": "Últimos 30 días",
   "statsWeeklySummary": "Resumen semanal",
   "statsStreakLeaderboard": "Clasificación de rachas",
-  "statsTasksByTag": "Tareas por etiqueta",
-  "statsTagEmpty": "Etiqueta tareas para ver su desglose aquí.",
   "statsSameAsLastWeek": "igual que la semana pasada",
   "statsDeltaVs": "{delta} respecto a la semana pasada",
   "statsThisWeek": "{value} esta semana",
-  "statsTagged": "etiquetadas",
-  "statsTasksDone": "tareas hechas",
   "statsCheckIns": "registros",
   "statsBestStreak": "mejor racha",
   "statsAllDone": "¡todo hecho!",
@@ -232,7 +196,7 @@
   "importFailed": "Error al importar. Inténtalo de nuevo.",
   "invalidBackup": "Copia no válida: {message}",
   "replaceDataTitle": "¿Reemplazar todos los datos?",
-  "replaceDataBody": "Esta copia contiene {habits} hábitos, {checkins} registros y {tasks} tareas. Importar reemplaza TODOS los datos actuales y no se puede deshacer.",
+  "replaceDataBody": "Esta copia contiene {habits} hábitos y {checkins} registros. Importar reemplaza TODOS los datos actuales y no se puede deshacer.",
   "settingsAbout": "Acerca de",
   "aboutVersion": "Versión {version} · Hábitos y tareas sin conexión",
   "settingsLanguage": "Idioma",
@@ -381,58 +345,6 @@
       }
     }
   },
-  "quickAddPreviewDue": "Para {date}",
-  "@quickAddPreviewDue": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "quickAddPreviewReminder": "Recordar {time}",
-  "@quickAddPreviewReminder": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "quickAddPreviewRepeats": "Repite {cadence}",
-  "@quickAddPreviewRepeats": {
-    "placeholders": {
-      "cadence": {
-        "type": "String"
-      }
-    }
-  },
-  "cadenceDaily": "a diario",
-  "cadenceWeekly": "semanal",
-  "cadenceMonthly": "mensual",
-  "cadenceEveryNDays": "cada {n} días",
-  "@cadenceEveryNDays": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "cadenceEveryNWeeks": "cada {n} semanas",
-  "@cadenceEveryNWeeks": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "cadenceEveryNMonths": "cada {n} meses",
-  "@cadenceEveryNMonths": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "priorityMedium": "Media",
   "search": "Buscar",
   "searchHint": "Busca tareas, hábitos, etiquetas, notas…",
   "searchEmptyHint": "Encuentra todo: títulos y notas de tareas, subtareas, nombres de hábitos, etiquetas y tus notas personales. Los acentos no importan.",
@@ -444,23 +356,12 @@
       }
     }
   },
-  "searchTasks": "Tareas",
   "searchHabits": "Hábitos",
-  "searchTags": "Etiquetas",
   "heatmapMonth": "Mes",
   "heatmapYear": "Año",
   "yearHeatmapTitle": "Últimos 12 meses",
   "taskLists": "Listas",
   "inbox": "Bandeja de entrada",
-  "newList": "Nueva lista",
-  "listName": "Nombre de la lista",
-  "manageLists": "Gestionar listas",
-  "renameList": "Renombrar lista",
-  "deleteListTitle": "¿Eliminar lista?",
-  "deleteListBody": "Las tareas de esta lista pasan a Bandeja de entrada. No se elimina nada.",
-  "listCreated": "Lista creada.",
-  "listRenamed": "Lista renombrada.",
-  "listDeleted": "Lista eliminada.",
   "onboardingWelcomeTitle": "Haz que hoy cuente",
   "onboardingWelcomeBody": "NowPill es un rastreador de hábitos y tareas local. Sin cuenta, sin nube, sin seguimiento: tus datos se quedan en tu dispositivo.",
   "onboardingHabitsTitle": "Empieza con algunos hábitos",
@@ -478,11 +379,9 @@
   "onboardingSeeded": "Hábitos iniciales añadidos.",
   "statsWeeklyReview": "Revisión semanal",
   "reviewDone": "registros la semana pasada",
-  "reviewTasks": "tareas hechas la semana pasada",
   "reviewBest": "Mejor racha",
   "reviewAtRisk": "En riesgo",
   "reviewAllSafe": "Todos los hábitos a salvo",
-  "reviewAhead": "para la semana que viene",
   "reviewDelta": "{delta} vs. semana anterior",
   "a11yHeatmapDone": "Hecho",
   "a11yHeatmapPartial": "Progreso parcial",
@@ -494,7 +393,6 @@
   "a11yTokens": "{count, plural, =1{1 ficha de congelación} other{{count} fichas de congelación}}",
   "a11yWeeklyBars": "Registros y tareas por semana",
   "a11yTrend": "Actividad diaria de los últimos 30 días",
-  "a11yDonut": "Tareas por etiqueta",
   "habitKind": "Tipo de hábito",
   "kindBuild": "Crear un hábito",
   "kindQuit": "Dejar un hábito",

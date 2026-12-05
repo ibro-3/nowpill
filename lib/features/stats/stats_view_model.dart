@@ -20,16 +20,14 @@ class HabitCompletionEntry {
   final HabitInsight insight;
 }
 
-/// Everything the Stats dashboard renders, derived reactively from tasks,
-/// habits, check-ins, and tag links.
+/// Everything the Stats dashboard renders, derived reactively from habits
+/// and check-ins.
 class StatsViewModel {
   const StatsViewModel({
     required this.trend,
     required this.weeks,
     required this.leaderboard,
-    required this.tagSlices,
     required this.totalCheckins,
-    required this.totalTasksDone,
     required this.activeHabits,
     required this.bestStreakOverall,
     required this.review,
@@ -42,9 +40,7 @@ class StatsViewModel {
     trend: [],
     weeks: [],
     leaderboard: [],
-    tagSlices: [],
     totalCheckins: 0,
-    totalTasksDone: 0,
     activeHabits: 0,
     bestStreakOverall: 0,
     range: InsightRange.last30Days,
@@ -53,10 +49,8 @@ class StatsViewModel {
     review: WeeklyReview(
       lastWeekTotal: 0,
       previousWeekTotal: 0,
-      tasksDoneLastWeek: 0,
       bestStreak: 0,
       atRisk: [],
-      dueAhead: 0,
     ),
   );
 
@@ -69,11 +63,7 @@ class StatsViewModel {
   /// Habits ranked by current streak.
   final List<LeaderboardEntry> leaderboard;
 
-  /// Task counts per tag (donut).
-  final List<TagSlice> tagSlices;
-
   final int totalCheckins;
-  final int totalTasksDone;
   final int activeHabits;
   final int bestStreakOverall;
 
@@ -90,8 +80,7 @@ class StatsViewModel {
   final List<RoutineInsight> routineCompletion;
 
   /// Whether there is any data at all to chart.
-  bool get hasData =>
-      totalCheckins > 0 || totalTasksDone > 0 || leaderboard.isNotEmpty;
+  bool get hasData => totalCheckins > 0 || leaderboard.isNotEmpty;
 
   /// Completions in the current (last) week.
   int get thisWeekTotal => weeks.isEmpty ? 0 : weeks.last.total;

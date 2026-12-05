@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
-import '../../domain/recurrence_rule.dart';
-
 /// Stores [DateTime] as UTC milliseconds since epoch (integer).
 ///
 /// Drift's default is unix *seconds*, which loses sub-second precision; the
@@ -25,25 +23,6 @@ class UtcMillisConverter extends TypeConverter<DateTime, int>
 
   @override
   int toJson(DateTime value) => toSql(value);
-}
-
-/// Stores a [RecurrenceRule] as JSON text.
-class RecurrenceRuleConverter extends TypeConverter<RecurrenceRule, String>
-    with JsonTypeConverter<RecurrenceRule, String> {
-  const RecurrenceRuleConverter();
-
-  @override
-  RecurrenceRule fromSql(String fromDb) =>
-      RecurrenceRule.fromJson(json.decode(fromDb) as Map<String, Object?>);
-
-  @override
-  String toSql(RecurrenceRule value) => json.encode(value.toJson());
-
-  @override
-  RecurrenceRule fromJson(String json) => fromSql(json);
-
-  @override
-  String toJson(RecurrenceRule value) => toSql(value);
 }
 
 /// Stores a list of ISO weekday numbers (1 = Monday … 7 = Sunday) as JSON text.

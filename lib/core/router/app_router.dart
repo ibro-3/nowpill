@@ -12,9 +12,6 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/shell/not_found_screen.dart';
 import '../../features/stats/stats_screen.dart';
-import '../../features/tasks/task_filter.dart';
-import '../../features/tasks/task_route_host.dart';
-import '../../features/tasks/tasks_screen.dart';
 import '../../features/today/today_screen.dart';
 import 'route_query.dart';
 
@@ -23,7 +20,6 @@ abstract final class AppRoutes {
   const AppRoutes._();
 
   static const String today = '/today';
-  static const String tasks = '/tasks';
   static const String habits = '/habits';
   static const String stats = '/stats';
   static const String chat = '/chat';
@@ -33,7 +29,6 @@ abstract final class AppRoutes {
   static const String archivedHabits = '/habits/archived';
 
   static const String habitDetail = '$habits/:id';
-  static const String taskDetail = '$tasks/:id';
   static const String settingsSection = '$settings/:section';
 }
 
@@ -42,7 +37,6 @@ abstract final class AppRouteNames {
   const AppRouteNames._();
 
   static const String today = 'today';
-  static const String tasks = 'tasks';
   static const String habits = 'habits';
   static const String stats = 'stats';
   static const String chat = 'chat';
@@ -51,7 +45,6 @@ abstract final class AppRouteNames {
   static const String onboarding = 'onboarding';
   static const String archivedHabits = 'archivedHabits';
   static const String habitDetail = 'habitDetail';
-  static const String taskDetail = 'taskDetail';
   static const String settingsSection = 'settingsSection';
 }
 
@@ -82,43 +75,6 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
                 name: AppRouteNames.today,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: TodayScreen()),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.tasks,
-                name: AppRouteNames.tasks,
-                pageBuilder: (context, state) {
-                  final query = state.uri.queryParameters;
-                  final filter = switch (query['view']) {
-                    'upcoming' => TaskFilter.upcoming,
-                    'all' => TaskFilter.all,
-                    'done' => TaskFilter.done,
-                    _ => TaskFilter.today,
-                  };
-                  return NoTransitionPage(
-                    child: TasksScreen(
-                      initialFilter: filter,
-                      initialTagId: RouteQuery.intValue(query, 'tag'),
-                      initialListId: RouteQuery.intValue(query, 'list'),
-                    ),
-                  );
-                },
-                routes: [
-                  // Detail pages belong to their tab's branch so the nav
-                  // shell survives a deep link and Back returns to the list.
-                  GoRoute(
-                    path: ':id',
-                    name: AppRouteNames.taskDetail,
-                    builder: (context, state) {
-                      final id = int.tryParse(state.pathParameters['id'] ?? '');
-                      if (id == null) return const NotFoundScreen();
-                      return TaskEditorRouteHost(taskId: id);
-                    },
-                  ),
-                ],
               ),
             ],
           ),

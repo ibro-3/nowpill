@@ -6,7 +6,7 @@ import 'app_breakpoints.dart';
 /// medium-and-wider ones (M3's feed canonical layout).
 ///
 /// M3 publishes no card-feed column width, so [maxCrossAxisExtent] is our
-/// design decision (320dp keeps task/habit titles readable). Items must have
+/// design decision (320dp keeps habit titles readable). Items must have
 /// a predictable height on wide windows; compact lists measure them freely.
 class AppResponsiveList extends StatelessWidget {
   const AppResponsiveList({

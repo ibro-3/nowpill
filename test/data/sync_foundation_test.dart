@@ -6,20 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
-import 'package:nowpill/data/repositories/tag_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/sync_merge.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-/// Schema v2 → v3 migration: every row gains uuid + updatedAt, children gain
-/// parent uuids, and the tombstones table becomes available.
+/// Schema v2 → v9 migration: habit rows gain uuid + updatedAt and parent
+/// refs, the tombstones table becomes available, and the removed task
+/// tables are dropped at v9.
 void main() {
   // The applyMerged tests intentionally open two databases (two simulated
   // devices), each with its own executor.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('migration v2 → v3', () {
-    test('backfills uuids, parent refs, and updatedAt', () async {
+    test('backfills habit uuids and drops task tables at v9', () async {
       final raw = sqlite3.openInMemory();
       raw.execute('PRAGMA user_version = 2');
       raw.execute('''
@@ -103,21 +102,9 @@ void main() {
         NativeDatabase.opened(raw, closeUnderlyingOnClose: true),
       );
 
-      final task = (await db.select(db.tasks).get()).single;
-      expect(task.uuid, isNotEmpty);
-      expect(task.updatedAt.millisecondsSinceEpoch, 5000); // completedAt wins
-
       final habit = (await db.select(db.habits).get()).single;
       expect(habit.uuid, isNotEmpty);
       expect(habit.updatedAt.millisecondsSinceEpoch, 2000);
-
-      final sub = (await db.select(db.subtasks).get()).single;
-      expect(sub.taskUuid, task.uuid);
-      expect(sub.updatedAt, task.updatedAt);
-
-      final link = (await db.select(db.taskTags).get()).single;
-      expect(link.taskUuid, task.uuid);
-      expect(link.tagUuid, (await db.select(db.tags).get()).single.uuid);
 
       final checkin = (await db.select(db.habitCheckins).get()).single;
       expect(checkin.habitUuid, habit.uuid);
@@ -131,14 +118,7 @@ void main() {
       expect(freeze.updatedAt.millisecondsSinceEpoch, 3000);
 
       // All uuids distinct; tombstones table usable.
-      final uuids = [
-        task.uuid,
-        habit.uuid,
-        sub.uuid,
-        link.uuid,
-        checkin.uuid,
-        freeze.uuid,
-      ];
+      final uuids = [habit.uuid, checkin.uuid, freeze.uuid];
       expect(uuids.toSet(), hasLength(uuids.length));
       expect(await db.select(db.tombstones).get(), isEmpty);
 
@@ -146,7 +126,14 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 8);
+      expect(version, 9);
+      final taskTables = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN "
+            "('tasks', 'subtasks', 'tags', 'task_tags', 'task_lists')",
+          )
+          .get();
+      expect(taskTables, isEmpty);
       await db.close();
     });
   });
@@ -154,14 +141,10 @@ void main() {
   group('tombstone writes', () {
     late AppDatabase db;
     late HabitRepository habits;
-    late TaskRepository tasks;
-    late TagRepository tags;
 
     setUp(() {
       db = AppDatabase.withExecutor(NativeDatabase.memory(), deviceId: 'devA');
       habits = HabitRepository(db);
-      tasks = TaskRepository(db);
-      tags = TagRepository(db);
     });
     tearDown(() => db.close());
 
@@ -195,41 +178,6 @@ void main() {
       });
     });
 
-    test('task delete tombstones subtasks and tag links', () async {
-      final taskId = await tasks.create(title: 'T');
-      await tasks.addSubtask(taskId, 'Step');
-      final tagId = await tags.create(name: 'home', color: 1);
-      await tasks.setTags(taskId, [tagId]);
-      final subUuid = (await tasks.getSubtasks(taskId)).single.uuid;
-      final linkUuid = (await db.select(db.taskTags).get()).single.uuid;
-
-      await tasks.delete(taskId);
-      final tombs = await db.select(db.tombstones).get();
-      expect(tombs.map((t) => t.sourceTable).toSet(), {
-        'tasks',
-        'subtasks',
-        'task_tags',
-      });
-      expect(tombs.map((t) => t.uuid), contains(subUuid));
-      expect(tombs.map((t) => t.uuid), contains(linkUuid));
-    });
-
-    test('removing a tag link tombstones only the removed link', () async {
-      final taskId = await tasks.create(title: 'T');
-      final t1 = await tags.create(name: 'a', color: 1);
-      final t2 = await tags.create(name: 'b', color: 2);
-      await tasks.setTags(taskId, [t1, t2]);
-      final before = await db.select(db.taskTags).get();
-      final removedUuid = before.firstWhere((l) => l.tagId == t2).uuid;
-      final keptUuid = before.firstWhere((l) => l.tagId == t1).uuid;
-
-      await tasks.setTags(taskId, [t1]);
-      final after = await db.select(db.taskTags).get();
-      expect(after.single.uuid, keptUuid); // identity preserved
-      final tombs = await db.select(db.tombstones).get();
-      expect(tombs.single.uuid, removedUuid);
-    });
-
     test('updates stamp updatedAt', () async {
       final id = await habits.create(name: 'Read', color: 1);
       final before = (await habits.getById(id))!.updatedAt;
@@ -256,10 +204,10 @@ void main() {
       final habitsA = HabitRepository(dbA);
       final habitsB = HabitRepository(dbB);
 
-      // A creates a habit + check-in; B starts empty with an unrelated task.
+      // A creates a habit + check-in; B starts with an unrelated habit.
       final idA = await habitsA.create(name: 'Read', color: 1);
       await habitsA.checkIn(idA, '2026-11-20');
-      await TaskRepository(dbB).create(title: 'B task');
+      await habitsB.create(name: 'B habit', color: 2);
 
       final svcA = ExportService(dbA);
       final svcB = ExportService(dbB);
@@ -275,15 +223,14 @@ void main() {
       );
       await svcB.applyMerged(merged.envelope);
 
-      // B now has A's habit + check-in plus its own task.
+      // B now has A's habit + check-in plus its own habit.
       final bHabits = await habitsB.getAll();
-      expect(bHabits, hasLength(1));
-      expect(bHabits.single.name, 'Read');
-      expect(bHabits.single.uuid, (await habitsA.getById(idA))!.uuid);
+      expect(bHabits, hasLength(2));
+      final bRead = bHabits.firstWhere((h) => h.name == 'Read');
+      expect(bRead.uuid, (await habitsA.getById(idA))!.uuid);
       final bCheckins = await habitsB.getAllCheckins();
       expect(bCheckins, hasLength(1));
-      expect(bCheckins.single.habitId, bHabits.single.id); // FK remapped
-      expect(await TaskRepository(dbB).getAll(), hasLength(1));
+      expect(bCheckins.single.habitId, bRead.id); // FK remapped
 
       // A's local id is unchanged when A applies the same merge.
       await svcA.applyMerged(
@@ -294,6 +241,7 @@ void main() {
         ).envelope,
       );
       expect((await habitsA.getById(idA))!.name, 'Read');
+      expect(await habitsA.getAll(), hasLength(2));
       expect(await habitsA.getAllCheckins(), hasLength(1));
     });
 

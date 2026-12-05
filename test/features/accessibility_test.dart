@@ -57,7 +57,7 @@ void main() {
     );
     expect(tester, meetsGuideline(guideline));
 
-    for (final tab in ['Tasks', 'Habits', 'Stats']) {
+    for (final tab in ['Habits', 'Stats']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -78,7 +78,7 @@ void main() {
     addTearDown(() => tester.platformDispatcher.textScaleFactorTestValue = 1.0);
     await boot(tester);
 
-    for (final tab in ['Today', 'Tasks', 'Habits', 'Stats']) {
+    for (final tab in ['Today', 'Habits', 'Stats']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

@@ -111,61 +111,12 @@ void main() {
     });
   });
 
-  group('planTaskReminder', () {
-    test('future reminder is planned', () {
-      final r = planTaskReminder(
-        taskTitle: 'Pay rent',
-        reminderAt: DateTime(2026, 11, 24, 9),
-        now: now,
-        completed: false,
-      );
-      expect(r, hasLength(1));
-      expect(r.single.when, DateTime(2026, 11, 24, 9));
-      expect(r.single.label, 'Pay rent');
-    });
-
-    test('null, past, and completed yield nothing', () {
-      expect(
-        planTaskReminder(
-          taskTitle: 'X',
-          reminderAt: null,
-          now: now,
-          completed: false,
-        ),
-        isEmpty,
-      );
-      expect(
-        planTaskReminder(
-          taskTitle: 'X',
-          reminderAt: DateTime(2026, 11, 22, 9),
-          now: now,
-          completed: false,
-        ),
-        isEmpty,
-      );
-      expect(
-        planTaskReminder(
-          taskTitle: 'X',
-          reminderAt: DateTime(2026, 11, 24, 9),
-          now: now,
-          completed: true,
-        ),
-        isEmpty,
-      );
-    });
-  });
-
   group('notification ids', () {
     test('habit slots are stable and distinct', () {
       expect(habitReminderId(1, 0), 100100);
       expect(habitReminderId(1, 1), 100101);
       expect(habitReminderId(2, 0), 100200);
       expect(habitReminderId(1, 0), isNot(habitReminderId(2, 0)));
-    });
-
-    test('task ids do not collide with habit ids', () {
-      expect(taskReminderId(1), 900001);
-      expect(taskReminderId(1), isNot(habitReminderId(1, 0)));
     });
   });
 }

@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/data/widget/widget_bridge_service.dart';
 import 'package:nowpill/data/widget/widget_snapshot.dart';
 import 'package:nowpill/data/widget/widget_snapshot_controller.dart';
@@ -31,12 +30,7 @@ class RecordingBridge extends WidgetBridgeService {
 void main() {
   group('buildWidgetSnapshot', () {
     test('summarizes progress and picks the top streak', () {
-      const vm = TodayViewModel(
-        overdueTasks: [],
-        dueTodayTasks: [],
-        completedTodayTasks: [],
-        habits: [],
-      );
+      const vm = TodayViewModel(habits: []);
       final snap = buildWidgetSnapshot(
         vm: vm,
         streaksByHabitName: {'Read': 4, 'Run': 9, 'Walk': 2},
@@ -178,7 +172,6 @@ void main() {
       bridge = RecordingBridge();
       controller = WidgetSnapshotController(
         habits: HabitRepository(db),
-        tasks: TaskRepository(db),
         bridge: bridge,
         clock: () => now,
       );
@@ -191,7 +184,6 @@ void main() {
 
     test('reflects today progress and top streak', () async {
       final habits = HabitRepository(db);
-      final tasks = TaskRepository(db);
       final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);
       await habits.update(
         (await habits.getById(
@@ -202,18 +194,13 @@ void main() {
       for (var i = 4; i >= 0; i--) {
         await habits.checkIn(id, formatDate(now.subtract(Duration(days: i))));
       }
-      await tasks.create(
-        title: 'Inbox zero',
-        dueAt: DateTime(now.year, now.month, now.day),
-      );
-
       await controller.refresh();
 
       expect(bridge.pushed, hasLength(1));
       final snap = bridge.pushed.single;
-      expect(snap.total, 2); // 1 habit + 1 task
+      expect(snap.total, 1); // the one due habit
       expect(snap.done, 1); // habit checked
-      expect(snap.remaining, 1);
+      expect(snap.remaining, 0);
       expect(snap.topStreak, 5);
       expect(snap.topHabitName, 'Read');
       expect(snap.dateKey, formatDate(now));

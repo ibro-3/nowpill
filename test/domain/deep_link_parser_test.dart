@@ -5,7 +5,7 @@ void main() {
   group('AppDeepLinks.toRoute', () {
     test('maps custom-scheme links to entity routes', () {
       expect(AppDeepLinks.toRoute(AppDeepLinks.habit(12)), '/habits/12');
-      expect(AppDeepLinks.toRoute(AppDeepLinks.task(7)), '/tasks/7');
+      expect(AppDeepLinks.toRoute('nowpill://open/tasks/7'), isNull);
       expect(
         AppDeepLinks.toRoute(AppDeepLinks.settings('motion')),
         '/settings/motion',
@@ -45,14 +45,14 @@ void main() {
   });
 
   group('AppDeepLinks.routeForReminderPayload', () {
-    test('routes habit and task reminders to their entities', () {
+    test('routes habit reminders to their entity; task payloads are gone', () {
       expect(
         AppDeepLinks.routeForReminderPayload('habit:12:2026-11-28:Drink water'),
         '/habits/12',
       );
       expect(
         AppDeepLinks.routeForReminderPayload('task:7:Submit report'),
-        '/tasks/7',
+        isNull,
       );
     });
 

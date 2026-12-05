@@ -1,7 +1,6 @@
 import '../../domain/date_utils.dart';
 import '../db/app_database.dart';
 import '../repositories/habit_repository.dart';
-import '../repositories/task_repository.dart';
 
 // The background-isolate entry point touches dart:ffi (via drift/native), so
 // it lives behind a conditional export: native platforms get the real
@@ -14,7 +13,7 @@ const String kActionDone = 'done';
 const String kActionSnooze10 = 'snooze10';
 const String kActionSnooze60 = 'snooze60';
 
-/// Parses a reminder payload (`habit:<id>:<dayKey>:<label>` / `task:<id>:<label>`).
+/// Parses a reminder payload (`habit:<id>:<dayKey>:<label>`).
 ({String kind, int id, String? dayKey, String label})? parseReminderPayload(
   String? payload,
 ) {
@@ -31,14 +30,6 @@ const String kActionSnooze60 = 'snooze60';
       label: parts.length > 3 ? parts.sublist(3).join(':') : '',
     );
   }
-  if (parts[0] == 'task') {
-    return (
-      kind: 'task',
-      id: id,
-      dayKey: null,
-      label: parts.length > 2 ? parts.sublist(2).join(':') : '',
-    );
-  }
   return null;
 }
 
@@ -51,17 +42,14 @@ Future<void> applyDoneAction(
   ({String kind, int id, String? dayKey, String label}) parsed,
 ) async {
   try {
-    if (parsed.kind == 'habit') {
-      final dayKey = parsed.dayKey?.isNotEmpty == true
-          ? parsed.dayKey!
-          : formatDate(DateTime.now());
-      final habits = HabitRepository(db);
-      final habit = await habits.getById(parsed.id);
-      // Measurable habits: Done completes the whole goal.
-      await habits.checkIn(parsed.id, dayKey, amount: habit?.targetAmount);
-    } else {
-      await TaskRepository(db).complete(parsed.id);
-    }
+    if (parsed.kind != 'habit') return;
+    final dayKey = parsed.dayKey?.isNotEmpty == true
+        ? parsed.dayKey!
+        : formatDate(DateTime.now());
+    final habits = HabitRepository(db);
+    final habit = await habits.getById(parsed.id);
+    // Measurable habits: Done completes the whole goal.
+    await habits.checkIn(parsed.id, dayKey, amount: habit?.targetAmount);
   } catch (_) {
     // Guarded.
   }

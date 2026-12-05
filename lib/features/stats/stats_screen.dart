@@ -16,13 +16,12 @@ import 'stats_providers.dart';
 import 'widgets/habit_completion_list.dart';
 import 'widgets/routine_comparison.dart';
 import 'widgets/streak_leaderboard.dart';
-import 'widgets/tag_donut.dart';
 import 'widgets/trend_chart.dart';
 import 'widgets/weekly_bars.dart';
 import 'widgets/weekly_review_card.dart';
 
-/// The Stats tab: 30-day trend, weekly summary, streak leaderboard, and tag
-/// donut — all derived reactively from the local database.
+/// The Stats tab: 30-day trend, weekly summary, and streak leaderboard —
+/// all derived reactively from the local database.
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({this.initialRange, super.key});
 
@@ -103,7 +102,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         _SummaryRow(
           theme: theme,
           checkins: vm.totalCheckins,
-          tasksDone: vm.totalTasksDone,
           bestStreak: vm.bestStreakOverall,
         ),
         const SizedBox(height: 16),
@@ -148,24 +146,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         index: 3,
         child: _StatsCard(
           theme: theme,
-          title: l10n.statsTasksByTag,
-          child: TagDonut(slices: vm.tagSlices),
-        ),
-      ),
-      const SizedBox(height: 16),
-      SpringEntrance(
-        key: const ValueKey('stats-entrance-4'),
-        index: 4,
-        child: _StatsCard(
-          theme: theme,
           title: l10n.statsWeeklyReview,
           child: WeeklyReviewCard(review: vm.review),
         ),
       ),
       const SizedBox(height: 16),
       SpringEntrance(
-        key: const ValueKey('stats-entrance-5'),
-        index: 5,
+        key: const ValueKey('stats-entrance-4'),
+        index: 4,
         child: _StatsCard(
           theme: theme,
           title: l10n.statsHabitCompletion,
@@ -175,8 +163,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       if (vm.routineCompletion.any((entry) => entry.key != null)) ...[
         const SizedBox(height: 16),
         SpringEntrance(
-          key: const ValueKey('stats-entrance-6'),
-          index: 6,
+          key: const ValueKey('stats-entrance-5'),
+          index: 5,
           child: _StatsCard(
             theme: theme,
             title: l10n.statsRoutineComparison,
@@ -224,18 +212,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 }
 
-/// Three headline numbers: total check-ins, tasks done, best streak.
+/// Two headline numbers: total check-ins and best streak.
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({
     required this.theme,
     required this.checkins,
-    required this.tasksDone,
     required this.bestStreak,
   });
 
   final M3EThemeData theme;
   final int checkins;
-  final int tasksDone;
   final int bestStreak;
 
   @override
@@ -254,14 +240,6 @@ class _SummaryRow extends StatelessWidget {
       ),
       _SummaryTile(
         theme: theme,
-        value: '$tasksDone',
-        label: l10n.statsTasksDone,
-        icon: M3EIcons.task_alt,
-        color: scheme.tertiaryContainer,
-        onColor: scheme.onTertiaryContainer,
-      ),
-      _SummaryTile(
-        theme: theme,
         value: '$bestStreak',
         label: l10n.statsBestStreak,
         icon: M3EIcons.local_fire_department,
@@ -269,7 +247,7 @@ class _SummaryRow extends StatelessWidget {
         onColor: scheme.onSecondaryContainer,
       ),
     ];
-    // Three equal columns get cramped with large text or in a narrow pane;
+    // Two equal columns get cramped with large text or in a narrow pane;
     // measure the pane, not the app window (Stats uses a supporting pane).
     return LayoutBuilder(
       builder: (context, constraints) {

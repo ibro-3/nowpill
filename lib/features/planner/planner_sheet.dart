@@ -10,7 +10,6 @@ import '../../data/db/app_database.dart';
 import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_providers.dart';
-import '../tasks/task_providers.dart';
 import '../today/selected_day.dart';
 import 'planner_activity.dart';
 
@@ -34,7 +33,7 @@ Future<bool> showPlannerSheet(BuildContext context) async {
 
 /// Month-only calendar used to pick which day the Today dashboard shows.
 ///
-/// Nothing is edited here: days carry a dot when a task or habit is scheduled,
+/// Nothing is edited here: days carry a dot when a habit is scheduled,
 /// and tapping a day selects it and closes the sheet. Swipe left/right to page
 /// through months; the "Today" button returns to the real today.
 class PlannerSheet extends ConsumerStatefulWidget {
@@ -88,11 +87,8 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
     final today = dateOnly(DateTime.now());
     final monthStart = _monthStart(selectedDay);
 
-    final tasks = ref.watch(allTasksProvider).value ?? const <Task>[];
     final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
-    final taskDays = taskDueDays(tasks);
     bool hasActivity(DateTime day) =>
-        taskDays.contains(formatDate(day)) ||
         habits.any((habit) => habitIsDueOn(habit, day));
 
     final daysInMonth = DateTime(monthStart.year, monthStart.month + 1, 0).day;

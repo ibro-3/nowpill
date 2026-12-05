@@ -15,21 +15,6 @@ sealed class UndoSnapshot {
   List<String> get uuids;
 }
 
-class TaskUndoSnapshot extends UndoSnapshot {
-  const TaskUndoSnapshot({
-    required this.task,
-    required this.subtasks,
-    required this.links,
-  });
-
-  final Task task;
-  final List<Subtask> subtasks;
-  final List<TaskTag> links;
-
-  @override
-  List<String> get uuids => [task.uuid, ...subtasks.map((s) => s.uuid)];
-}
-
 class HabitUndoSnapshot extends UndoSnapshot {
   const HabitUndoSnapshot({
     required this.habit,
@@ -73,29 +58,6 @@ Future<void> restoreDeleted(AppDatabase db, UndoSnapshot snapshot) async {
       await (db.delete(db.tombstones)..where((t) => t.uuid.equals(uuid))).go();
     }
     switch (snapshot) {
-      case TaskUndoSnapshot(:final task, :final subtasks, :final links):
-        await db
-            .into(db.tasks)
-            .insert(
-              task.toCompanion(true).copyWith(updatedAt: Value(now)),
-              mode: InsertMode.insertOrReplace,
-            );
-        for (final subtask in subtasks) {
-          await db
-              .into(db.subtasks)
-              .insert(
-                subtask.toCompanion(true).copyWith(updatedAt: Value(now)),
-                mode: InsertMode.insertOrReplace,
-              );
-        }
-        for (final link in links) {
-          await db
-              .into(db.taskTags)
-              .insert(
-                link.toCompanion(true).copyWith(updatedAt: Value(now)),
-                mode: InsertMode.insertOrReplace,
-              );
-        }
       case HabitUndoSnapshot(
         :final habit,
         :final checkins,

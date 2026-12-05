@@ -12,12 +12,8 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/tag_repository.dart';
-import 'package:nowpill/data/repositories/task_list_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
-import 'package:nowpill/domain/recurrence_rule.dart';
 import 'package:nowpill/features/shell/feature_placeholders.dart';
 import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,34 +74,6 @@ void main() {
       }
       if (i.isEven) await habits.checkIn(stretch, date);
     }
-
-    final lists = TaskListRepository(db);
-    final listId = await lists.create(name: 'Home', color: 0xFF5B8DEF);
-    final tags = TagRepository(db);
-    final tagId = await tags.create(name: 'home', color: 0xFFFFB454);
-    final tasks = TaskRepository(db);
-    final due = await tasks.create(
-      title: 'Water the plants',
-      notes: 'Kitchen and balcony',
-      dueAt: today,
-      priority: TaskPriority.high,
-      listId: listId,
-    );
-    await tasks.addSubtask(due, 'Check the soil');
-    await tasks.addSubtask(due, 'Fill the watering can');
-    await tasks.setTags(due, [tagId]);
-    await tasks.create(
-      title: 'Weekly groceries',
-      notes: 'Oat milk, coffee, avocados',
-      dueAt: today.add(const Duration(days: 1)),
-      recurrence: const RecurrenceRule(unit: RecurrenceUnit.week),
-      listId: listId,
-    );
-    await tasks.create(title: 'Book the dentist', priority: TaskPriority.low);
-    await tasks.create(
-      title: 'Take out the recycling',
-      dueAt: today.subtract(const Duration(days: 1)),
-    );
 
     final chat = ChatRepository(db);
     await chat.create('Morning walk done — the park was quiet today.');
@@ -169,7 +137,6 @@ void main() {
       await pumpTheme(tester, theme);
       for (final entry in {
         'Today': 'today',
-        'Tasks': 'tasks',
         'Habits': 'habits',
         'Stats': 'stats',
         'To me': 'chat',

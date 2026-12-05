@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/notifications/notification_action_handler.dart';
 import 'package:nowpill/data/notifications/reminder_coordinator.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/habit_schedule.dart';
 import 'package:nowpill/domain/reminder_planner.dart';
@@ -31,30 +30,17 @@ void main() {
       expect(parsed.label, 'Read');
     });
 
-    test('task payload round-trips id and label', () {
-      final planned = planTaskReminder(
-        taskTitle: 'Call dentist',
-        reminderAt: DateTime(2026, 11, 23, 15),
-        now: DateTime(2026, 11, 23, 8),
-        completed: false,
-        taskId: 42,
-      );
-      final parsed = parseReminderPayload(planned.single.payload);
-      expect(parsed!.kind, 'task');
-      expect(parsed.id, 42);
-      expect(parsed.label, 'Call dentist');
-    });
-
     test('label containing colons survives', () {
-      final planned = planTaskReminder(
-        taskTitle: 'Review: PR 5',
-        reminderAt: DateTime(2026, 11, 23, 15),
+      final planned = planHabitReminders(
+        habitName: 'Review: PR 5',
+        schedule: const HabitSchedule.daily(),
+        reminderTime: DateTime(2026, 11, 23, 15),
         now: DateTime(2026, 11, 23, 8),
-        completed: false,
-        taskId: 1,
+        checkedDays: const {},
+        habitId: 1,
       );
       expect(
-        parseReminderPayload(planned.single.payload)!.label,
+        parseReminderPayload(planned.first.payload)!.label,
         'Review: PR 5',
       );
     });
@@ -68,7 +54,7 @@ void main() {
   });
 
   group('planner payloads carry identity', () {
-    test('habit occurrences carry kind/id/dayKey', () {
+    test('habit occurrences carry id/dayKey', () {
       final occ = planHabitReminders(
         habitName: 'Run',
         schedule: const HabitSchedule.daily(),
@@ -77,23 +63,9 @@ void main() {
         checkedDays: const {},
         habitId: 3,
       ).first;
-      expect(occ.kind, ReminderKind.habit);
       expect(occ.itemId, 3);
       expect(occ.dayKey, '2026-11-23');
       expect(occ.payload, 'habit:3:2026-11-23:Run');
-    });
-
-    test('task occurrences carry kind/id', () {
-      final occ = planTaskReminder(
-        taskTitle: 'T',
-        reminderAt: DateTime(2026, 11, 23, 9),
-        now: DateTime(2026, 11, 23, 8),
-        completed: false,
-        taskId: 9,
-      ).single;
-      expect(occ.kind, ReminderKind.task);
-      expect(occ.itemId, 9);
-      expect(occ.payload, 'task:9:T');
     });
   });
 
@@ -141,19 +113,6 @@ void main() {
       final habit = await habits.getById(id);
       await habits.checkIn(id, '2026-11-23', amount: habit?.targetAmount);
       expect((await habits.getCheckins(id)).single.amount, 8);
-    });
-
-    test('task Done completes and stamps updatedAt', () async {
-      final db = createTestDatabase();
-      addTearDown(db.close);
-      final tasks = TaskRepository(db);
-      final id = await tasks.create(title: 'T');
-      final before = (await tasks.getById(id))!.updatedAt;
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      await tasks.complete(id);
-      final after = (await tasks.getById(id))!;
-      expect(after.completedAt, isNotNull);
-      expect(after.updatedAt.isAfter(before), isTrue);
     });
   });
 }

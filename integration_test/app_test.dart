@@ -6,10 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
-import 'package:nowpill/domain/enums.dart';
-import 'package:nowpill/domain/recurrence_rule.dart';
 import 'package:nowpill/features/habits/habit_detail_screen.dart';
 import 'package:nowpill/features/habits/widgets/streak_odometer.dart';
 import 'package:nowpill/features/habits/widgets/token_wallet.dart';
@@ -18,10 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// End-to-end flows on a real (in-memory) database, driving the actual app UI.
 ///
-/// Covers the three plan-mandated journeys:
+/// Covers the plan-mandated journeys:
 ///  1. habit → check-in → streak = 1
-///  2. recurring task → complete → next occurrence spawned
-///  3. backfill → freeze-token refund
+///  2. backfill → freeze-token refund
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -117,53 +113,6 @@ void main() {
     expect(await habits.getAllCheckins(), isEmpty);
 
     await screenshot(tester, 'habit_check_in_streak');
-  });
-
-  testWidgets('completing a recurring task spawns the next occurrence', (
-    tester,
-  ) async {
-    final tasks = TaskRepository(db);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    await tasks.create(
-      title: 'Water plants',
-      dueAt: today,
-      recurrence: const RecurrenceRule(unit: RecurrenceUnit.day),
-    );
-
-    await boot(tester);
-
-    await tester.tap(find.text('Tasks').last);
-    await pumpFor(tester, 400);
-
-    expect(find.text('Water plants'), findsOneWidget);
-
-    // Complete it via the check pill.
-    await tester.tap(find.bySemanticsLabel('Mark complete'));
-    await pumpFor(tester, 500);
-
-    // The completed row is kept and a new occurrence is spawned for tomorrow.
-    final all = await tasks.getAll();
-    expect(all, hasLength(2));
-    final completed = all.firstWhere((t) => t.completedAt != null);
-    final spawned = all.firstWhere((t) => t.completedAt == null);
-    expect(completed.title, 'Water plants');
-    expect(spawned.title, 'Water plants');
-    expect(
-      formatDate(spawned.dueAt!.toLocal()),
-      formatDate(today.add(const Duration(days: 1))),
-    );
-    expect(
-      spawned.recurrenceRule,
-      const RecurrenceRule(unit: RecurrenceUnit.day),
-    );
-
-    // The open spawned task is shown under the Upcoming filter.
-    await tester.tap(find.text('Upcoming').first);
-    await pumpFor(tester, 400);
-    expect(find.text('Water plants'), findsOneWidget);
-
-    await screenshot(tester, 'recurring_task_spawn');
   });
 
   testWidgets('backfilling a frozen day refunds the freeze token', (

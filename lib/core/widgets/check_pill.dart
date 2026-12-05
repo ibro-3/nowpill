@@ -4,12 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:motor/motor.dart';
 
-import '../../../core/motion/app_motion.dart';
-import '../../../core/motion/motion_scheme_provider.dart';
-import '../../../core/motion/shape_morph.dart';
-import '../../../core/motion/spring_press.dart';
-import '../../../core/theme/app_surfaces.dart';
-import '../../../l10n/generated/app_localizations.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../motion/app_motion.dart';
+import '../motion/motion_scheme_provider.dart';
+import '../motion/shape_morph.dart';
+import '../motion/spring_press.dart';
+import '../theme/app_surfaces.dart';
 
 /// The signature NowPill check-off control.
 ///

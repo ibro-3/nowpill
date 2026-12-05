@@ -1,4 +1,4 @@
-/// Pure search matching for tasks, habits, and tags (v0.4). Case- and
+/// Pure search matching for habits and notes (v0.4). Case- and
 /// diacritic-insensitive substring matching — datasets are small, so no index
 /// table; the UI recomputes reactively on every keystroke.
 library;

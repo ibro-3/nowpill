@@ -12,8 +12,8 @@ import 'test_database.dart';
 /// Schema v8: the personal chat table, repository rules, tombstones and
 /// export/import compatibility with older envelopes.
 void main() {
-  group('migration → v8', () {
-    test('adds chat_notes without touching existing data', () async {
+  group('migration → v9', () {
+    test('adds chat_notes and drops the removed task tables', () async {
       final raw = sqlite3.openInMemory();
       raw.execute('PRAGMA user_version = 7');
       raw.execute('''
@@ -38,9 +38,14 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 8);
+      expect(version, 9);
       expect(await db.select(db.chatNotes).get(), isEmpty);
-      expect((await db.select(db.tasks).get()).single.title, 'Keep me');
+      final surviving = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tasks'",
+          )
+          .get();
+      expect(surviving, isEmpty);
       await db.close();
     });
   });

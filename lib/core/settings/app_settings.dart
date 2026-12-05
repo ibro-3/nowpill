@@ -51,7 +51,7 @@ class AppSettings {
   /// Whether to derive the palette from the OS (Material You) when available.
   final bool dynamicColor;
 
-  /// Default reminder time-of-day for new habits/tasks, as minutes since
+  /// Default reminder time-of-day for new habits, as minutes since
   /// midnight (e.g. 540 = 09:00). Null = no default reminder.
   final int? defaultReminderMinutes;
 

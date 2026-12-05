@@ -10,6 +10,9 @@ import '../db/app_database.dart';
 /// Current export envelope schema version. Bump when the payload shape changes
 /// and add a migration path in `ExportService.importFromString`.
 ///
+/// v9 drops tasks entirely (habit-only app): the `tasks`, `subtasks`,
+/// `taskLists`, `tags`, and `taskTags` lists are no longer written. Older
+/// payloads (≤v8) still import — their task keys are ignored.
 /// v8 (v0.10.0) adds the personal chat thought stream: a `chatNotes` list
 /// (older payloads import with no notes).
 /// v7 (v0.7.0) adds routines and scoped vacation: `routines` + `vacationScopes`
@@ -27,7 +30,7 @@ import '../db/app_database.dart';
 /// v2 adds the `freezes` list and per-habit `freezeMode`.
 /// v1 payloads still import: habits default to auto mode with no freezes;
 /// pre-v3 rows receive fresh uuids and derived timestamps.
-const int kExportSchemaVersion = 8;
+const int kExportSchemaVersion = 9;
 
 /// Oldest envelope version this build can import.
 const int kMinImportSchemaVersion = 1;
@@ -45,11 +48,6 @@ class ExportEnvelope {
   const ExportEnvelope({
     required this.schemaVersion,
     required this.exportedAt,
-    required this.tasks,
-    required this.subtasks,
-    required this.taskLists,
-    required this.tags,
-    required this.taskTags,
     required this.habits,
     required this.checkins,
     required this.relapses,
@@ -108,12 +106,6 @@ class ExportEnvelope {
           ? (data['freezes'] as List).cast<Map<String, dynamic>>()
           : <Map<String, dynamic>>[];
 
-      // v5 payloads carry the list table; older ones have none. An absent key
-      // is treated as an empty list so old backups still import.
-      final taskListRows = version >= 5 && data['taskLists'] is List
-          ? (data['taskLists'] as List).cast<Map<String, dynamic>>()
-          : <Map<String, dynamic>>[];
-
       // v6 payloads carry relapse events and planned vacations; older ones
       // have neither (quit habits did not exist).
       final relapseRows = version >= 6 && data['relapses'] is List
@@ -163,10 +155,6 @@ class ExportEnvelope {
             .toList();
       }
 
-      var taskRows = rows('tasks');
-      var subtaskRows = rows('subtasks');
-      var tagRows = rows('tags');
-      var taskTagRows = rows('taskTags');
       var checkinRows = rows('checkins');
       var freezeRowsTyped = freezeRows;
       final tombstoneRows = version >= 3 && data['tombstones'] is List
@@ -192,45 +180,10 @@ class ExportEnvelope {
 
         int millisOf(Object? v) => v is int ? v : 0;
 
-        final taskUuids = assignUuids(taskRows);
-        taskRows = taskRows.map((t) {
-          final created = millisOf(t['createdAt']);
-          final completed = millisOf(t['completedAt']);
-          return {...t, 'updatedAt': completed > created ? completed : created};
-        }).toList();
-
         final habitUuids = assignUuids(habitRows);
         habitRows = habitRows
             .map((h) => {...h, 'updatedAt': millisOf(h['createdAt'])})
             .toList();
-
-        final tagUuids = assignUuids(tagRows);
-        tagRows = tagRows.map((t) => {...t, 'updatedAt': 0}).toList();
-
-        subtaskRows = subtaskRows.map((s) {
-          final parentId = s['taskId'];
-          final parentUuid = parentId is int ? taskUuids[parentId] : null;
-          final parent = taskRows.firstWhere(
-            (t) => t['id'] == parentId,
-            orElse: () => const {},
-          );
-          return {
-            ...s,
-            'taskUuid': parentUuid ?? '',
-            'updatedAt': millisOf(parent['updatedAt']),
-          };
-        }).toList();
-
-        taskTagRows = taskTagRows.map((l) {
-          final taskId = l['taskId'];
-          final tagId = l['tagId'];
-          return {
-            ...l,
-            'taskUuid': (taskId is int ? taskUuids[taskId] : null) ?? '',
-            'tagUuid': (tagId is int ? tagUuids[tagId] : null) ?? '',
-            'updatedAt': 0,
-          };
-        }).toList();
 
         checkinRows = checkinRows.map((c) {
           final habitId = c['habitId'];
@@ -258,15 +211,6 @@ class ExportEnvelope {
         }).toList();
       }
 
-      if (version < 5) {
-        // Pre-v5 tasks have no list link; they become inbox tasks.
-        taskRows = taskRows
-            .map(
-              (t) => {...t, 'listId': t['listId'], 'listUuid': t['listUuid']},
-            )
-            .toList();
-      }
-
       if (version < 4) {
         // Pre-v4 payloads have no measurable-habit fields. Null target =
         // classic habit; null amount = full completion (streaks unchanged).
@@ -289,11 +233,6 @@ class ExportEnvelope {
           isUtc: true,
         ),
         deviceId: json['deviceId'] is String ? json['deviceId'] as String : '',
-        tasks: taskRows.map(Task.fromJson).toList(),
-        subtasks: subtaskRows.map(Subtask.fromJson).toList(),
-        taskLists: taskListRows.map(TaskList.fromJson).toList(),
-        tags: tagRows.map(Tag.fromJson).toList(),
-        taskTags: taskTagRows.map(TaskTag.fromJson).toList(),
         habits: habitRows.map(Habit.fromJson).toList(),
         checkins: checkinRows.map(HabitCheckin.fromJson).toList(),
         relapses: relapseRows.map(HabitRelapse.fromJson).toList(),
@@ -317,11 +256,6 @@ class ExportEnvelope {
   /// The device that produced this envelope (empty for pre-v3 payloads).
   final String deviceId;
 
-  final List<Task> tasks;
-  final List<Subtask> subtasks;
-  final List<TaskList> taskLists;
-  final List<Tag> tags;
-  final List<TaskTag> taskTags;
   final List<Habit> habits;
   final List<HabitCheckin> checkins;
   final List<HabitRelapse> relapses;
@@ -337,11 +271,6 @@ class ExportEnvelope {
     'exportedAt': exportedAt.toUtc().millisecondsSinceEpoch,
     'deviceId': deviceId,
     'data': {
-      'tasks': tasks.map((t) => t.toJson()).toList(),
-      'subtasks': subtasks.map((s) => s.toJson()).toList(),
-      'taskLists': taskLists.map((l) => l.toJson()).toList(),
-      'tags': tags.map((t) => t.toJson()).toList(),
-      'taskTags': taskTags.map((t) => t.toJson()).toList(),
       'habits': habits.map((h) => h.toJson()).toList(),
       'checkins': checkins.map((c) => c.toJson()).toList(),
       'relapses': relapses.map((r) => r.toJson()).toList(),
@@ -376,11 +305,6 @@ class ExportService {
       schemaVersion: kExportSchemaVersion,
       exportedAt: DateTime.now().toUtc(),
       deviceId: _db.deviceId,
-      tasks: await _db.select(_db.tasks).get(),
-      subtasks: await _db.select(_db.subtasks).get(),
-      taskLists: await _db.select(_db.taskLists).get(),
-      tags: await _db.select(_db.tags).get(),
-      taskTags: await _db.select(_db.taskTags).get(),
       habits: await _db.select(_db.habits).get(),
       checkins: await _db.select(_db.habitCheckins).get(),
       relapses: await _db.select(_db.habitRelapses).get(),
@@ -430,17 +354,6 @@ class ExportService {
   Future<void> applyMerged(Map<String, Object?> mergedJson) async {
     final merged = ExportEnvelope.fromJson(mergedJson);
     await _db.transaction(() async {
-      // Lists are parents of tasks but soft ones: apply them first, then
-      // remap each task's listUuid to this device's local id (or clear it).
-      final listIds = await _upsertByUuid<$TaskListsTable, TaskList>(
-        table: _db.taskLists,
-        rows: merged.taskLists,
-        uuidOf: (r) => r.uuid,
-        idOf: (r) => r.id,
-        whereUuid: (t, u) => t.uuid.equals(u),
-        resolve: (r) => r.toCompanion(true),
-        contentJson: (r) => _contentJson(r.toJson()),
-      );
       // Routines are soft parents of habits: apply first and remap the stable
       // routineUuid to this device's private routineId (or clear it).
       final routineIds = await _upsertByUuid<$RoutinesTable, Routine>(
@@ -451,28 +364,6 @@ class ExportService {
         whereUuid: (t, u) => t.uuid.equals(u),
         resolve: (r) => r.toCompanion(true),
         contentJson: (r) => _contentJson(r.toJson()),
-      );
-      final taskIds = await _upsertByUuid<$TasksTable, Task>(
-        table: _db.tasks,
-        rows: merged.tasks,
-        uuidOf: (r) => r.uuid,
-        idOf: (r) => r.id,
-        whereUuid: (t, u) => t.uuid.equals(u),
-        resolve: (r) {
-          final localListId = r.listUuid == null ? null : listIds[r.listUuid];
-          return r
-              .copyWith(
-                listId: Value(localListId),
-                listUuid: localListId == null
-                    ? const Value(null)
-                    : Value(r.listUuid),
-              )
-              .toCompanion(true);
-        },
-        // The local list id is device-private; listUuid is the stable identity.
-        contentJson: (r) => _contentJson(
-          Map<String, Object?>.from(r.toJson())..remove('listId'),
-        ),
       );
       final habitIds = await _upsertByUuid<$HabitsTable, Habit>(
         table: _db.habits,
@@ -497,16 +388,6 @@ class ExportService {
           Map<String, Object?>.from(r.toJson())..remove('routineId'),
         ),
       );
-      final tagIds = await _upsertByUuid<$TagsTable, Tag>(
-        table: _db.tags,
-        rows: merged.tags,
-        uuidOf: (r) => r.uuid,
-        idOf: (r) => r.id,
-        whereUuid: (t, u) => t.uuid.equals(u),
-        resolve: (r) => r.toCompanion(true),
-        contentJson: (r) => _contentJson(r.toJson()),
-      );
-
       // Vacation periods are parents of scopes. Scopes use only stable uuids,
       // so no local-id remap is needed for either table.
       await _upsertByUuid<$VacationPeriodsTable, VacationPeriod>(
@@ -546,17 +427,6 @@ class ExportService {
         contentJson: (r) => _contentJson(r.toJson()),
       );
 
-      await _upsertByUuid<$SubtasksTable, Subtask>(
-        table: _db.subtasks,
-        rows: merged.subtasks,
-        uuidOf: (r) => r.uuid,
-        whereUuid: (t, u) => t.uuid.equals(u),
-        resolve: (r) {
-          final id = taskIds[r.taskUuid];
-          return id == null ? null : r.copyWith(taskId: id).toCompanion(true);
-        },
-        contentJson: (r) => _contentJson(r.toJson()),
-      );
       await _upsertByUuid<$HabitCheckinsTable, HabitCheckin>(
         table: _db.habitCheckins,
         rows: merged.checkins,
@@ -579,20 +449,6 @@ class ExportService {
         },
         contentJson: (r) => _contentJson(r.toJson()),
       );
-      await _upsertByUuid<$TaskTagsTable, TaskTag>(
-        table: _db.taskTags,
-        rows: merged.taskTags,
-        uuidOf: (r) => r.uuid,
-        whereUuid: (t, u) => t.uuid.equals(u),
-        resolve: (r) {
-          final taskId = taskIds[r.taskUuid];
-          final tagId = tagIds[r.tagUuid];
-          if (taskId == null || tagId == null) return null;
-          return r.copyWith(taskId: taskId, tagId: tagId).toCompanion(true);
-        },
-        contentJson: (r) => _contentJson(r.toJson()),
-      );
-
       // Adopt the merged tombstone set (union, never pruned). Only rewrite
       // when it actually changed — an unconditional delete+reinsert would
       // fire table notifications every apply and re-trigger the data streams.
@@ -685,24 +541,14 @@ class ExportService {
       await _db.delete(_db.vacationScopes).go();
       await _db.delete(_db.vacationPeriods).go();
       await _db.delete(_db.chatNotes).go();
-      await _db.delete(_db.taskTags).go();
-      await _db.delete(_db.subtasks).go();
-      await _db.delete(_db.tasks).go();
-      await _db.delete(_db.taskLists).go();
       await _db.delete(_db.habits).go();
       await _db.delete(_db.routines).go();
-      await _db.delete(_db.tags).go();
 
       // Insert parents before children. Explicit ids are preserved so links
       // remain valid.
       await _db.batch((b) {
-        b.insertAll(_db.tags, e.tags);
         b.insertAll(_db.routines, e.routines);
         b.insertAll(_db.habits, e.habits);
-        b.insertAll(_db.taskLists, e.taskLists);
-        b.insertAll(_db.tasks, e.tasks);
-        b.insertAll(_db.subtasks, e.subtasks);
-        b.insertAll(_db.taskTags, e.taskTags);
         b.insertAll(_db.habitCheckins, e.checkins);
         b.insertAll(_db.habitRelapses, e.relapses);
         b.insertAll(_db.vacationPeriods, e.vacations);

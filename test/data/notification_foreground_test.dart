@@ -6,7 +6,6 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/notifications/notification_action_handler.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 
 /// Foreground notification actions: tapping Done while the app is open applies
@@ -60,17 +59,6 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect((await habits.getCheckins(id)).single.amount, 8);
-  });
-
-  test('foreground Done completes a task', () async {
-    final tasks = TaskRepository(db);
-    final id = await tasks.create(title: 'Call dentist');
-    final service = container.read(notificationServiceProvider);
-
-    service.onActionResponse!(response(kActionDone, 'task:$id:Call dentist'));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-
-    expect((await tasks.getById(id))!.completedAt, isNotNull);
   });
 
   test('plain tap (no action) is a no-op', () async {

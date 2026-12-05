@@ -3,7 +3,6 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/notifications/notification_service.dart';
 import 'package:nowpill/data/notifications/reminder_coordinator.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/reminder_planner.dart';
@@ -54,7 +53,6 @@ void main() {
     notifications = RecordingNotificationService();
     coordinator = ReminderCoordinator(
       habits: HabitRepository(db),
-      tasks: TaskRepository(db),
       notifications: notifications,
       clock: () => now,
     );
@@ -165,24 +163,6 @@ void main() {
     expect(gymDays, [23, 27, 28, 29, 30, 1, 2]);
     expect(readDays.first, 23);
     expect(readDays, contains(24));
-  });
-
-  test('schedules a future task reminder, skips completed', () async {
-    final tasks = TaskRepository(db);
-    final open = await tasks.create(
-      title: 'Pay rent',
-      reminderAt: DateTime(2026, 11, 24, 9),
-    );
-    final done = await tasks.create(
-      title: 'Done task',
-      reminderAt: DateTime(2026, 11, 24, 9),
-    );
-    await tasks.complete(done);
-
-    await coordinator.rescheduleAll();
-    expect(notifications.scheduled, hasLength(1));
-    expect(notifications.scheduled.single.$3, 'Pay rent');
-    expect(notifications.scheduled.single.$1, taskReminderId(open));
   });
 
   test('reschedule clears prior notifications first', () async {

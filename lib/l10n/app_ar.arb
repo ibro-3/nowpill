@@ -2,7 +2,7 @@
   "@@locale": "ar",
   "appName": "NowPill",
   "reminderChannelName": "التذكيرات",
-  "reminderChannelDescription": "تذكيرات العادات والمهام المجدولة بواسطة NowPill.",
+  "reminderChannelDescription": "تذكيرات العادات المجدولة بواسطة NowPill.",
   "notificationDone": "تم",
   "snooze10": "تأجيل 10 دقائق",
   "snooze60": "تأجيل ساعة",
@@ -14,7 +14,6 @@
   "syncFolderPickerLabel": "اختر مجلد مزامنة NowPill",
   "syncFolderFallback": "مجلد",
   "navToday": "اليوم",
-  "navTasks": "المهام",
   "navHabits": "العادات",
   "navStats": "الإحصائيات",
   "settings": "الإعدادات",
@@ -70,12 +69,8 @@
   },
   "todayEmpty": "لا شيء محدد لليوم. أضف مهمة أو استمتع بالهدوء!",
   "allDoneBanner": "كل شيء منجز لليوم!",
-  "sectionOverdue": "متأخرة",
   "sectionHabits": "العادات",
-  "sectionDueToday": "المستحقة اليوم",
-  "sectionDoneToday": "المنجزة اليوم",
   "ringDoneToday": "منجز اليوم",
-  "quickAddHint": "أضف مهمة… جرّب \"غدا الساعة 5 مساءً #المنزل\"",
   "checkInHabit": "Check in {name}",
   "@checkInHabit": {
     "placeholders": {
@@ -93,49 +88,15 @@
     }
   },
   "markComplete": "تحديد كمكتمل",
-  "markIncomplete": "تحديد كغير مكتمل",
   "completedLabel": "مكتملة",
-  "tasksEmptyToday": "لا شيء محدد لليوم. استمتع بالهدوء!",
-  "tasksEmptyUpcoming": "لا توجد مهام قادمة.",
-  "tasksEmptyAll": "لا توجد مهام بعد. اضغط + للإضافة.",
-  "tasksEmptyDone": "لا شيء مكتمل بعد.",
-  "newTask": "مهمة جديدة",
-  "editTask": "تعديل المهمة",
-  "taskTitle": "العنوان",
   "notes": "ملاحظات",
-  "addNotes": "إضافة ملاحظات",
-  "dueDate": "تاريخ الاستحقاق",
-  "setDate": "تحديد التاريخ",
   "time": "الوقت",
   "subtasks": "المهام الفرعية",
-  "clearDueDate": "مسح التاريخ",
   "setReminder": "تحديد تذكير",
   "clearReminder": "مسح التذكير",
-  "deleteTask": "حذف المهمة",
-  "addSubtask": "إضافة مهمة فرعية",
-  "removeSubtask": "إزالة مهمة فرعية",
   "priority": "الأولوية",
-  "priorityNone": "لا شيء",
-  "priorityLow": "منخفضة",
-  "priorityMed": "متوسطة",
-  "priorityHigh": "عالية",
   "repeat": "تكرار",
-  "repeatNever": "أبدًا",
-  "repeatDaily": "يوميًا",
-  "repeatWeekly": "أسبوعيًا",
-  "repeatMonthly": "شهريًا",
   "tags": "الوسوم",
-  "newTag": "وسم جديد",
-  "tagName": "اسم الوسم",
-  "addTask": "إضافة مهمة",
-  "overdueLabel": "Overdue · {date}",
-  "@overdueLabel": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "newHabit": "عادة جديدة",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -255,8 +216,6 @@
   "statsLast30Days": "آخر 30 يومًا",
   "statsWeeklySummary": "ملخص أسبوعي",
   "statsStreakLeaderboard": "ترتيب السلاسل",
-  "statsTasksByTag": "المهام حسب الوسم",
-  "statsTagEmpty": "أضف وسومًا للمهام لعرض تفصيلها هنا.",
   "statsSameAsLastWeek": "مثل الأسبوع الماضي",
   "statsDeltaVs": "{delta} vs last week",
   "@statsDeltaVs": {
@@ -274,8 +233,6 @@
       }
     }
   },
-  "statsTagged": "موسومة",
-  "statsTasksDone": "مهام منجزة",
   "statsCheckIns": "تسجيلات",
   "statsBestStreak": "best streak",
   "statsAllDone": "all done!",
@@ -346,16 +303,13 @@
     }
   },
   "replaceDataTitle": "Replace all data?",
-  "replaceDataBody": "This backup contains {habits} habits, {checkins} check-ins, and {tasks} tasks. Importing replaces ALL current data and cannot be undone.",
+  "replaceDataBody": "This backup contains {habits} habits and {checkins} check-ins. Importing replaces ALL current data and cannot be undone.",
   "@replaceDataBody": {
     "placeholders": {
       "habits": {
         "type": "int"
       },
       "checkins": {
-        "type": "int"
-      },
-      "tasks": {
         "type": "int"
       }
     }
@@ -515,58 +469,6 @@
       }
     }
   },
-  "quickAddPreviewDue": "Due {date}",
-  "@quickAddPreviewDue": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "quickAddPreviewReminder": "Remind {time}",
-  "@quickAddPreviewReminder": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "quickAddPreviewRepeats": "Repeats {cadence}",
-  "@quickAddPreviewRepeats": {
-    "placeholders": {
-      "cadence": {
-        "type": "String"
-      }
-    }
-  },
-  "cadenceDaily": "daily",
-  "cadenceWeekly": "weekly",
-  "cadenceMonthly": "monthly",
-  "cadenceEveryNDays": "every {n} days",
-  "@cadenceEveryNDays": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "cadenceEveryNWeeks": "every {n} weeks",
-  "@cadenceEveryNWeeks": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "cadenceEveryNMonths": "every {n} months",
-  "@cadenceEveryNMonths": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "priorityMedium": "Medium",
   "search": "بحث",
   "searchHint": "Search tasks, habits, tags, notes…",
   "searchEmptyHint": "Find anything: task titles and notes, subtasks, habit names, tags, and your personal notes. Accents don't matter.",
@@ -578,23 +480,12 @@
       }
     }
   },
-  "searchTasks": "Tasks",
   "searchHabits": "Habits",
-  "searchTags": "Tags",
   "heatmapMonth": "Month",
   "heatmapYear": "Year",
   "yearHeatmapTitle": "Last 12 months",
   "taskLists": "Lists",
   "inbox": "Inbox",
-  "newList": "New list",
-  "listName": "List name",
-  "manageLists": "Manage lists",
-  "renameList": "Rename list",
-  "deleteListTitle": "Delete list?",
-  "deleteListBody": "Tasks in this list move to Inbox. Nothing is deleted.",
-  "listCreated": "List created.",
-  "listRenamed": "List renamed.",
-  "listDeleted": "List deleted.",
   "onboardingWelcomeTitle": "Make today count",
   "onboardingWelcomeBody": "NowPill is a local-first habit tracker and to-do list. No account, no cloud, no tracking — your data stays on your device.",
   "onboardingHabitsTitle": "Start with a few habits",
@@ -612,11 +503,9 @@
   "onboardingSeeded": "Starter habits added.",
   "statsWeeklyReview": "Weekly review",
   "reviewDone": "check-ins last week",
-  "reviewTasks": "tasks done last week",
   "reviewBest": "Best streak",
   "reviewAtRisk": "At risk",
   "reviewAllSafe": "All habits safe",
-  "reviewAhead": "due in the week ahead",
   "reviewDelta": "{delta} vs previous week",
   "@reviewDelta": {
     "placeholders": {
@@ -659,7 +548,6 @@
   },
   "a11yWeeklyBars": "Weekly check-ins and tasks done",
   "a11yTrend": "Daily activity over the last 30 days",
-  "a11yDonut": "Tasks by tag",
   "habitKind": "Habit type",
   "kindBuild": "Build a habit",
   "kindQuit": "Quit a habit",

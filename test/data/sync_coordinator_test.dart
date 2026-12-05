@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
-import 'package:nowpill/data/repositories/task_repository.dart';
 import 'package:nowpill/data/sync/sync_coordinator.dart';
 import 'package:nowpill/data/sync/sync_folder.dart';
 
@@ -62,23 +61,27 @@ void main() {
     expect(a.sync.state.status, SyncStatus.ok);
     expect(File('${dir.path}/nowpill-sync-devA.json').existsSync(), isTrue);
 
-    // B has its own task; syncing pulls A's habit and keeps B's task.
-    await TaskRepository(b.db).create(title: 'B task');
+    // B has its own habit; syncing pulls A's habit and keeps B's.
+    await habitsB.create(name: 'B habit', color: 2);
     await b.sync.syncNow();
-    expect((await habitsB.getAll()).single.name, 'Meditate');
+    expect(await habitsB.getAll(), hasLength(2));
     expect(await habitsB.getAllCheckins(), hasLength(1));
-    expect(await TaskRepository(b.db).getAll(), hasLength(1));
     expect(File('${dir.path}/nowpill-sync-devB.json').existsSync(), isTrue);
 
-    // A syncs again and receives B's task.
+    // A syncs again and receives B's habit.
     await a.sync.syncNow();
-    expect(await TaskRepository(a.db).getAll(), hasLength(1));
-    expect((await TaskRepository(a.db).getAll()).single.title, 'B task');
+    expect(
+      (await habitsA.getAll()).map((h) => h.name),
+      containsAll(['Meditate', 'B habit']),
+    );
 
     // Content converged: both devices hold identical uuid sets.
     final aHabits = await habitsA.getAll();
     final bHabits = await habitsB.getAll();
-    expect(aHabits.single.uuid, bHabits.single.uuid);
+    expect(
+      aHabits.map((h) => h.uuid).toSet(),
+      bHabits.map((h) => h.uuid).toSet(),
+    );
   });
 
   test('remote delete propagates on the next cycle', () async {
@@ -241,7 +244,7 @@ void main() {
     final content = File('${dir.path}/nowpill-sync-devA.json')
         .readAsStringSync();
     final decoded = jsonDecode(content) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 8);
+    expect(decoded['schemaVersion'], 9);
     expect(decoded['deviceId'], 'devA');
   });
 }

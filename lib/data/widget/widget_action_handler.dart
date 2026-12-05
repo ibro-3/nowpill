@@ -1,7 +1,6 @@
 import '../../domain/date_utils.dart';
 import '../db/app_database.dart';
 import '../repositories/habit_repository.dart';
-import '../repositories/task_repository.dart';
 import 'widget_bridge_service.dart';
 import 'widget_snapshot.dart';
 import 'widget_snapshot_controller.dart';
@@ -47,7 +46,6 @@ Future<WidgetSnapshot?> applyWidgetCheckIn(AppDatabase db, int habitId) async {
     );
     return await WidgetSnapshotController(
       habits: habits,
-      tasks: TaskRepository(db),
       bridge: WidgetBridgeService(),
     ).compute();
   } catch (_) {

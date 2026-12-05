@@ -7,7 +7,7 @@ import 'app_breakpoints.dart';
 ///
 /// M3 publishes margins and pane widths but no maximum width for a content
 /// feed, so [maxWidth] is a local design decision: 960dp suits the card lists
-/// used by Today, Tasks, Habits and Search. Chat and editor forms override it
+/// used by Today, Habits and Search. Chat and editor forms override it
 /// with 640dp to match their existing columns.
 class AppContentPane extends StatelessWidget {
   const AppContentPane({required this.child, this.maxWidth = 960, super.key});

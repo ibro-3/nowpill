@@ -5,8 +5,8 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import '../../../domain/stats_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
-/// 30-day completion trend: habit check-ins (primary) and tasks done
-/// (tertiary) as two smooth lines with a soft area fill under the habits.
+/// 30-day completion trend: habit check-ins as one smooth line with a soft
+/// area fill.
 class TrendChart extends StatelessWidget {
   const TrendChart({required this.trend, super.key});
 
@@ -107,19 +107,6 @@ class TrendChart extends StatelessWidget {
                       show: true,
                       color: scheme.primary.withValues(alpha: 0.12),
                     ),
-                  ),
-                  LineChartBarData(
-                    spots: [
-                      for (var i = 0; i < trend.length; i++)
-                        FlSpot(i.toDouble(), trend[i].tasksDone.toDouble()),
-                    ],
-                    isCurved: true,
-                    curveSmoothness: 0.25,
-                    preventCurveOverShooting: true,
-                    color: scheme.tertiary,
-                    barWidth: 2.5,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
                   ),
                 ],
               ),

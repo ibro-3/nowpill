@@ -27,18 +27,13 @@ import '../../l10n/generated/app_localizations.dart';
 /// decision — M3 publishes width breakpoints, not height thresholds.
 const double _kShortHeight = 500;
 
-/// The five primary destinations, shared by the bar and the rail. Labels are
+/// The four primary destinations, shared by the bar and the rail. Labels are
 /// resolved from the active locale at build time.
 List<_Destination> _destinations(AppLocalizations l10n) => [
   _Destination(
     label: l10n.navToday,
     icon: M3EIcons.today_outlined,
     selectedIcon: M3EIcons.today,
-  ),
-  _Destination(
-    label: l10n.navTasks,
-    icon: M3EIcons.checklist_outlined,
-    selectedIcon: M3EIcons.checklist,
   ),
   _Destination(
     label: l10n.navHabits,
@@ -59,7 +54,7 @@ List<_Destination> _destinations(AppLocalizations l10n) => [
 
 /// Secondary destinations revealed by the expanded rail (M3's replacement
 /// for a navigation drawer). They stay out of the compact bar and collapsed
-/// rail, which remain limited to the five primary tabs.
+/// rail, which remain limited to the four primary tabs.
 List<_SecondaryDestination> _secondaryDestinations(AppLocalizations l10n) => [
   _SecondaryDestination(
     label: l10n.search,
@@ -159,7 +154,7 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   void _onDestinationSelected(int index, {required bool expanded}) {
-    if (index < 5) {
+    if (index < 4) {
       // Tapping Today always returns the dashboard to the real today.
       if (index == 0) {
         ref.read(selectedDayProvider.notifier).resetToToday();
@@ -173,7 +168,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     if (!expanded) return;
     final secondary = _secondaryDestinations(AppLocalizations.of(context));
-    final position = index - 5;
+    final position = index - 4;
     if (position < secondary.length) {
       context.push(secondary[position].route);
     }
@@ -213,10 +208,7 @@ class _AppShellState extends ConsumerState<AppShell>
         // rail they sit beside labels and make items different widths, so
         // rail destinations carry no badge; counts remain visible on Today.
         final today = ref.watch(todayViewModelProvider);
-        final badgeCounts = <int, int>{
-          1: today.overdueTasks.length,
-          2: today.habits.length,
-        };
+        final badgeCounts = <int, int>{1: today.habits.length};
         int? badgeFor(int destination) {
           final count = badgeCounts[destination] ?? 0;
           return count > 0 ? count : null;

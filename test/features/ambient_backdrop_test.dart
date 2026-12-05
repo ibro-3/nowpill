@@ -32,7 +32,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(AmbientBackdrop), findsOneWidget);
-    for (final tab in ['Tasks', 'Habits', 'Stats', 'Today']) {
+    for (final tab in ['Habits', 'Stats', 'Today']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

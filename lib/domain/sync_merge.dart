@@ -17,29 +17,24 @@ import 'dart:convert';
 ///  * A tombstone kills its uuid when `deletedAt >= updatedAt` (at equal
 ///    timestamps the delete wins). A strictly newer row copy survives —
 ///    an edit after a delete resurrects the row on every device.
-///  * Tags are deduped by name (newest wins); links referencing a losing tag
-///    uuid are remapped to the winner.
 ///  * Child rows whose parent uuid did not survive are dropped (orphans).
-///  * Natural-key duplicates (check-in / freeze per habit+day, link per
-///    task+tag) collapse to the newest copy.
+///  * Natural-key duplicates (check-in / freeze per habit+day) collapse to
+///    the newest copy.
+///  * Tables outside the current schema (e.g. tasks in a pre-v9 envelope)
+///    are ignored entirely.
 ///
 /// Device clocks are trusted; skew is a documented caveat, not corrected.
 
 /// Row tables in the envelope's `data` object, parents before children.
-/// `taskLists` is a soft parent: a task may reference it by uuid, but a
-/// missing list never removes the task (the link is simply cleared).
+/// `routines` is a soft parent: a habit may reference it by uuid, but a
+/// missing routine never removes the habit (the link is simply cleared).
 const List<String> kSyncParentTables = [
-  'taskLists',
-  'tasks',
   'habits',
-  'tags',
   'routines',
   'vacations',
   'chatNotes',
 ];
 const List<String> kSyncChildTables = [
-  'subtasks',
-  'taskTags',
   'checkins',
   'freezes',
   'relapses',
@@ -48,8 +43,6 @@ const List<String> kSyncChildTables = [
 
 /// Parent-uuid field → parent table, per child table.
 const Map<String, Map<String, String>> kSyncParentRefs = {
-  'subtasks': {'taskUuid': 'tasks'},
-  'taskTags': {'taskUuid': 'tasks', 'tagUuid': 'tags'},
   'checkins': {'habitUuid': 'habits'},
   'freezes': {'habitUuid': 'habits'},
   'relapses': {'habitUuid': 'habits'},
@@ -58,30 +51,13 @@ const Map<String, Map<String, String>> kSyncParentRefs = {
   'vacationScopes': {'periodUuid': 'vacations'},
 };
 
-/// Full current-schema (v8) key set per row table. Older envelopes (e.g. a
-/// pre-v8 device's file) omit columns added later; rows are
+/// Full current-schema (v9) key set per row table. Older envelopes (e.g. a
+/// pre-v9 device's file) omit columns added later; rows are
 /// normalized to these keys (missing → null) before merging so a missing key
 /// and an explicit null compare equal. Without this, a v4 device would see
 /// its own row as "changed" against an older copy every cycle and rewrite it
 /// forever (a sync feedback loop).
 const Map<String, List<String>> kSyncRowKeys = {
-  'tasks': [
-    'id',
-    'uuid',
-    'updatedAt',
-    'title',
-    'notes',
-    'dueAt',
-    'priority',
-    'completedAt',
-    'recurrenceRule',
-    'reminderAt',
-    'createdAt',
-    'sortOrder',
-    'listId',
-    'listUuid',
-  ],
-  'taskLists': ['id', 'uuid', 'updatedAt', 'name', 'color', 'sortOrder'],
   'habits': [
     'id',
     'uuid',
@@ -103,18 +79,6 @@ const Map<String, List<String>> kSyncRowKeys = {
     'archivedAt',
     'sortOrder',
   ],
-  'tags': ['id', 'uuid', 'updatedAt', 'name', 'color'],
-  'subtasks': [
-    'id',
-    'uuid',
-    'updatedAt',
-    'taskId',
-    'taskUuid',
-    'title',
-    'done',
-    'position',
-  ],
-  'taskTags': ['uuid', 'updatedAt', 'taskId', 'tagId', 'taskUuid', 'tagUuid'],
   'checkins': [
     'id',
     'uuid',
@@ -285,70 +249,7 @@ SyncMergeResult mergeEnvelopes({
     winners[table] = byUuid;
   }
 
-  // --- 4. Tag-name dedupe (tags are unique-by-name locally). ---
-  final tagRemap = <String, String>{};
-  {
-    final byName = <String, List<_Candidate>>{};
-    for (final c in winners['tags']!.values) {
-      final name = c.row['name'] as String? ?? '';
-      (byName[name] ??= []).add(c);
-    }
-    for (final group in byName.values) {
-      if (group.length < 2) continue;
-      group.sort(_compareCandidates);
-      final winner = group.last;
-      for (final loser in group.take(group.length - 1)) {
-        tagRemap[loser.uuid] = winner.uuid;
-        winners['tags']!.remove(loser.uuid);
-        duplicatesMerged++;
-      }
-    }
-  }
-
-  // Remap links that referenced a losing tag uuid.
-  if (tagRemap.isNotEmpty) {
-    final links = winners['taskTags']!;
-    for (final entry in links.entries.toList()) {
-      final tagUuid = entry.value.row['tagUuid'] as String?;
-      final mapped = tagUuid == null ? null : tagRemap[tagUuid];
-      if (mapped != null) {
-        links[entry.key] = _Candidate({
-          ...entry.value.row,
-          'tagUuid': mapped,
-        }, entry.value.deviceId);
-      }
-    }
-  }
-
-  // --- 4b. List-name dedupe (lists are unique-by-name locally). Tasks that
-  // referenced a losing list are remapped to the winner. ---
-  {
-    final byName = <String, List<_Candidate>>{};
-    for (final c in winners['taskLists']!.values) {
-      final name = c.row['name'] as String? ?? '';
-      (byName[name] ??= []).add(c);
-    }
-    for (final group in byName.values) {
-      if (group.length < 2) continue;
-      group.sort(_compareCandidates);
-      final winner = group.last;
-      for (final loser in group.take(group.length - 1)) {
-        final tasks = winners['tasks']!;
-        for (final entry in tasks.entries.toList()) {
-          if (entry.value.row['listUuid'] == loser.uuid) {
-            tasks[entry.key] = _Candidate({
-              ...entry.value.row,
-              'listUuid': winner.uuid,
-            }, entry.value.deviceId);
-          }
-        }
-        winners['taskLists']!.remove(loser.uuid);
-        duplicatesMerged++;
-      }
-    }
-  }
-
-  // --- 4c. Routine-name dedupe (unique locally). Habits' routineUuid and
+  // --- 4. Routine-name dedupe (unique locally). Habits' routineUuid and
   // routine-scoped vacation targets that referenced a loser follow the winner.
   {
     final byName = <String, List<_Candidate>>{};
@@ -401,23 +302,6 @@ SyncMergeResult mergeEnvelopes({
       }
       return false;
     });
-  }
-
-  // --- 5b. Lists are soft references: a task whose list was deleted (or is
-  // still unknown locally) stays, with the link cleared to "inbox". ---
-  {
-    final tasks = winners['tasks']!;
-    final listUuids = winners['taskLists']!.keys.toSet();
-    for (final entry in tasks.entries.toList()) {
-      final listUuid = entry.value.row['listUuid'] as String?;
-      if (listUuid != null && !listUuids.contains(listUuid)) {
-        tasks[entry.key] = _Candidate({
-          ...entry.value.row,
-          'listId': null,
-          'listUuid': null,
-        }, entry.value.deviceId);
-      }
-    }
   }
 
   // --- 5c. Habits are soft-linked to routines: an unknown/deleted routine
@@ -477,7 +361,6 @@ SyncMergeResult mergeEnvelopes({
   dedupe('checkins', ['habitUuid', 'date']);
   dedupe('freezes', ['habitUuid', 'date']);
   dedupe('relapses', ['habitUuid', 'date']);
-  dedupe('taskTags', ['taskUuid', 'tagUuid']);
   dedupe('vacationScopes', ['periodUuid', 'targetKind', 'targetUuid']);
 
   // --- 7. Assemble the merged envelope. ---
@@ -489,7 +372,7 @@ SyncMergeResult mergeEnvelopes({
 
   return SyncMergeResult(
     envelope: {
-      'schemaVersion': 8,
+      'schemaVersion': 9,
       'exportedAt': now.toUtc().millisecondsSinceEpoch,
       'deviceId': deviceId,
       'data': data,

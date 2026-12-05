@@ -47,7 +47,7 @@ void main() {
       final rows = mergedNotes(result);
       expect(rows, hasLength(1));
       expect(rows.single['body'], 'new');
-      expect(result.envelope['schemaVersion'], 8);
+      expect(result.envelope['schemaVersion'], 9);
     }
   });
 

@@ -46,17 +46,12 @@ SyncCoordinator syncCoordinator(Ref ref) {
 
   // Any data change schedules a (debounced) sync cycle.
   final habits = ref.watch(habitRepositoryProvider);
-  final tasks = ref.watch(taskRepositoryProvider);
-  final lists = ref.watch(taskListRepositoryProvider);
   final chat = ref.watch(chatRepositoryProvider);
   final subs = [
     habits.watchAll().listen((_) => coordinator.scheduleSync()),
     habits.watchAllCheckins().listen((_) => coordinator.scheduleSync()),
     habits.watchVacationPeriods().listen((_) => coordinator.scheduleSync()),
     habits.watchAllRelapses().listen((_) => coordinator.scheduleSync()),
-    tasks.watchAll().listen((_) => coordinator.scheduleSync()),
-    tasks.watchAllTaskTags().listen((_) => coordinator.scheduleSync()),
-    lists.watchAll().listen((_) => coordinator.scheduleSync()),
     chat.watchAll().listen((_) => coordinator.scheduleSync()),
   ];
 

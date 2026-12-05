@@ -21,9 +21,6 @@ import '../widget/widget_bridge_service.dart';
 import '../widget/widget_snapshot_controller.dart';
 import 'chat_repository.dart';
 import 'habit_repository.dart';
-import 'tag_repository.dart';
-import 'task_list_repository.dart';
-import 'task_repository.dart';
 
 part 'providers.g.dart';
 
@@ -39,23 +36,8 @@ AppDatabase appDatabase(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
-TaskRepository taskRepository(Ref ref) {
-  return TaskRepository(ref.watch(appDatabaseProvider));
-}
-
-@Riverpod(keepAlive: true)
-TaskListRepository taskListRepository(Ref ref) {
-  return TaskListRepository(ref.watch(appDatabaseProvider));
-}
-
-@Riverpod(keepAlive: true)
 HabitRepository habitRepository(Ref ref) {
   return HabitRepository(ref.watch(appDatabaseProvider));
-}
-
-@Riverpod(keepAlive: true)
-TagRepository tagRepository(Ref ref) {
-  return TagRepository(ref.watch(appDatabaseProvider));
 }
 
 @Riverpod(keepAlive: true)
@@ -134,12 +116,11 @@ NotificationService notificationService(Ref ref) {
 }
 
 /// The reactive reminder scheduler. Watching this provider (e.g. from the app
-/// shell) starts it; it reschedules on every habit/check-in/task change.
+/// shell) starts it; it reschedules on every habit/check-in change.
 @Riverpod(keepAlive: true)
 ReminderCoordinator reminderCoordinator(Ref ref) {
   final coordinator = ReminderCoordinator(
     habits: ref.watch(habitRepositoryProvider),
-    tasks: ref.watch(taskRepositoryProvider),
     notifications: ref.watch(notificationServiceProvider),
   );
   ref.onDispose(coordinator.dispose);
@@ -174,7 +155,6 @@ WidgetBridgeService widgetBridgeService(Ref ref) {
 WidgetSnapshotController widgetSnapshotController(Ref ref) {
   final controller = WidgetSnapshotController(
     habits: ref.watch(habitRepositoryProvider),
-    tasks: ref.watch(taskRepositoryProvider),
     bridge: ref.watch(widgetBridgeServiceProvider),
   );
   ref.onDispose(controller.dispose);

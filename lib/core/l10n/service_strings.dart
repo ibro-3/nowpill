@@ -26,7 +26,7 @@ class ServiceStrings {
 
   static ServiceStrings current = const ServiceStrings(
     channelName: 'Reminders',
-    channelDescription: 'Habit and task reminders scheduled by NowPill.',
+    channelDescription: 'Habit reminders scheduled by NowPill.',
     done: 'Done',
     snooze10: 'Snooze 10 min',
     snooze60: 'Snooze 1 hour',

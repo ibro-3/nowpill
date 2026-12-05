@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/motion/motion_scheme_provider.dart';
+import 'package:nowpill/core/widgets/check_pill.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
-import 'package:nowpill/features/tasks/widgets/check_pill.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 
 import '../data/test_database.dart';

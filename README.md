@@ -2,15 +2,14 @@
 
 [![CI](https://github.com/ibro-3/nowpill/actions/workflows/ci.yml/badge.svg)](https://github.com/ibro-3/nowpill/actions/workflows/ci.yml)
 
-A playful **Material 3 Expressive** habit tracker & to-do list. Local-first and
-offline, with strict streaks, freeze tokens, recurring tasks, reminders, heatmaps,
+A playful **Material 3 Expressive** habit tracker. Local-first and
+offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.15.0** (see `CHANGELOG.md`).
+Current release: **v0.16.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
-  <img src="doc/screenshots/tasks-split.png" width="30%" alt="Tasks — light and dark" />
   <img src="doc/screenshots/habits-split.png" width="30%" alt="Habits — light and dark" />
 </p>
 <p align="center">
@@ -21,22 +20,15 @@ Current release: **v0.15.0** (see `CHANGELOG.md`).
 
 ## Features
 
-- **Today dashboard** — greeting + spring progress ring in a card; overdue →
-  habits due → tasks due → done-today; one FAB menu creates a task, habit or
-  note (the note opens with an M3 container transform); a natural-language
-  quick-add bar (dates, times, recurrence, tags, priorities in EN/ES/PT/AR);
-  an all-done celebration (ring overshoot, confetti) and one-shot streak
-  milestones at 7/30/100 days.
+- **Today dashboard** — greeting + spring progress ring in a card; habits
+  due → quit habits → done-today; an all-done celebration (ring overshoot,
+  confetti) and one-shot streak milestones at 7/30/100 days.
 - **To me** — a private, offline thought stream: send short notes to yourself,
   browse them grouped by day, and tap `http`/`https` links to open them in your
   browser. Local-first, included in backups and optional folder sync; no AI or
   account.
-- **Search** — one reactive screen over tasks (titles, notes, subtasks), habits,
-  tags, and personal chat notes; case- and accent-insensitive, tap-through to
-  results.
-- **Tasks** — subtasks, tags, priorities, due dates, recurring tasks
-  (complete → spawn next occurrence), swipe-to-complete, filterable list, and
-  drag-to-reorder on compact windows.
+- **Search** — one reactive screen over habits and personal chat notes;
+  case- and accent-insensitive, tap-through to results.
 - **Habits** — daily / weekdays / weekly-target schedules, curated icons & brand
   colors, **monthly and yearly heatmaps** (53×7 year grid alongside the month
   grid) with tap-backfill (≤30 days), streak odometer, freeze
@@ -48,7 +40,7 @@ Current release: **v0.15.0** (see `CHANGELOG.md`).
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,
   and clean-day rate for quit habits; Stats adds habit-completion and
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
-- **Stats** — 30/90-day trend, weekly summary, streak leaderboard, tag donut.
+- **Stats** — 30/90-day trend, weekly summary, and streak leaderboard.
 - **Reminders** — exact alarms on Android (graceful inexact fallback), iOS, and
   Linux (in-app); **web reminders fire in-tab** with a permission + test-fire
   flow. Survive reboot via a boot receiver. **Done / Snooze actions** on the
@@ -68,17 +60,13 @@ Current release: **v0.15.0** (see `CHANGELOG.md`).
   Today.
 - **First-run onboarding** — a short 3-step intro with optional starter habits
   (drink water, move, read); skip it any time, all choices editable later.
-- **Task lists** — group tasks into lists (projects) with per-list filters and
-  inline create/rename/delete; deleting a list never deletes its tasks. Lists
-  travel with folder sync and backups (schema v5).
-- **Weekly review** — a Stats card recapping last week's check-ins, tasks,
-  comparison to the week before, best streak, habits at risk, and tasks due in
-  the week ahead.
+- **Weekly review** — a Stats card recapping last week's check-ins,
+  comparison to the week before, best streak, and habits at risk.
 - **Accessibility** — screen-reader labels on heatmap days, progress ring,
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
-  task/habit cards; tap-target and 2× text-scale regression tests for the
+  habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v8, imports v1–v8)
+- **Backup & sync** — versioned JSON export/import (schema v9, imports v1–v9)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
   explicit restore); **optional folder sync** through a user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW
@@ -88,20 +76,20 @@ Current release: **v0.15.0** (see `CHANGELOG.md`).
   manual "Check now" button is always available. Android downloads a verified
   APK through the system DownloadManager;
   Linux saves and verifies the release tarball in Downloads. No background service.
-- **Bulk selection** — long-press cards on Tasks or Habits to complete,
-  check in, or delete several at once.
-- **Undo deletes** — a deleted task, habit or note can be brought back with
+- **Bulk selection** — long-press habit cards to check in or delete
+  several at once.
+- **Undo deletes** — a deleted habit or note can be brought back with
   all of its linked data and sync tombstones cleared.
-- **Week planner** — a glanceable seven-day view of due tasks and habit
-  check-ins, accessible from Today and the expanded rail.
+- **Week planner** — a glanceable seven-day view of habit check-ins,
+  accessible from Today and the expanded rail.
 - **Adaptive layout** — M3 window-class breakpoints drive the navigation
   shell, centred width-capped content, a Settings two-pane layout, a
-  multi-column task feed on medium+ windows, charts that keep their aspect
+  multi-column habit feed on medium+ windows, charts that keep their aspect
   ratio, and a compact-bar fallback in short landscape windows. Screens read
   the parent's constraints, so they stay correct inside a pane; Stats uses a
   supporting pane for rankings on wide screens, a habit list–detail pane,
   and draggable pane dividers.
-- **Deep links** — named routes for habits, tasks, settings sections and
+- **Deep links** — named routes for habits, settings sections and
   search queries; `nowpill://` links on Android and iOS; reminder and widget
   taps open the entity they refer to; clean path URLs on the web.
 - **Privacy** — optional app lock using the device's own unlock method
@@ -229,7 +217,7 @@ lib/
   data/       Drift/SQLite db + DAOs, repositories, export/backup, auto-backup,
               notifications (incl. background action handler), folder sync,
               widget (today-summary snapshot bridge for home-screen widgets)
-  features/   today / tasks / habits / stats / chat / search / settings / shell
+  features/   today / habits / stats / chat / search / settings / shell
 ```
 
 Local-first: all data lives in Drift/SQLite. Streaks and freeze tokens are

@@ -9,7 +9,6 @@ import '../../domain/stats_engine.dart';
 import '../../domain/streak_engine.dart';
 import '../../domain/weekly_review.dart';
 import '../habits/habit_providers.dart';
-import '../tasks/task_providers.dart';
 import 'stats_view_model.dart';
 
 // Drift-typed providers are hand-written (riverpod_generator cannot resolve
@@ -28,16 +27,13 @@ class StatsRangeNotifier extends Notifier<InsightRange> {
 }
 
 /// The Stats dashboard's derived view model: 30-day trend, weekly summary,
-/// streak leaderboard, and tag donut — all reactive.
+/// and streak leaderboard — all reactive.
 final statsViewModelProvider = Provider<StatsViewModel>((ref) {
-  final tasks = ref.watch(allTasksProvider).value ?? const <Task>[];
   final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
   final checkins =
       ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
   final relapses =
       ref.watch(allRelapsesProvider).value ?? const <HabitRelapse>[];
-  final tags = ref.watch(allTagsProvider).value ?? const <Tag>[];
-  final links = ref.watch(allTaskTagsProvider).value ?? const <TaskTag>[];
   final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
   final range = ref.watch(statsRangeProvider);
 
@@ -48,16 +44,6 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   for (final c in checkins) {
     checkinsByDay[c.date] = (checkinsByDay[c.date] ?? 0) + 1;
   }
-  final tasksDoneByDay = <String, int>{};
-  var totalTasksDone = 0;
-  for (final t in tasks) {
-    final completedAt = t.completedAt;
-    if (completedAt == null) continue;
-    totalTasksDone++;
-    final key = formatDate(completedAt.toLocal());
-    tasksDoneByDay[key] = (tasksDoneByDay[key] ?? 0) + 1;
-  }
-
   // Leaderboard: replay each active habit's streak from its check-ins.
   final checkinsByHabit = <int, Set<String>>{};
   final amountsByHabit = <int, Map<String, double>>{};
@@ -121,7 +107,6 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   final weeks = weeklySummary(
     today: now,
     checkinsByDay: checkinsByDay,
-    tasksDoneByDay: tasksDoneByDay,
     pausedDates: allPausedDates,
   );
   final todayKey = formatDate(now);
@@ -132,17 +117,11 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   // A vacation day is neutral: paused habits are not "at risk" for skipping it.
   final pausedTodayIds = ref.watch(pausedTodayHabitIdsProvider);
   final review = buildWeeklyReview(
-    today: now,
     weeks: weeks,
     leaderboard: entries,
     checkedTodayHabitIds: checkedTodayHabitIds,
-    dueDates: tasks.where((t) => t.completedAt == null).map((t) => t.dueAt),
     excludedHabitIds: {...quitHabitIds, ...pausedTodayIds},
   );
-
-  final tagsById = <int, ({String name, int color})>{
-    for (final tag in tags) tag.id: (name: tag.name, color: tag.color),
-  };
 
   // Completion insights reuse each habit's already-resolved paused days so
   // vacations and freezes are treated identically to the streak engine.
@@ -208,17 +187,11 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
     trend: dailyTrend(
       today: now,
       checkinsByDay: checkinsByDay,
-      tasksDoneByDay: tasksDoneByDay,
       days: range.days,
     ),
     weeks: weeks,
     leaderboard: rankLeaderboard(entries),
-    tagSlices: tagDistribution(
-      tagsById: tagsById,
-      links: links.map((l) => (taskId: l.taskId, tagId: l.tagId)),
-    ),
     totalCheckins: checkins.length,
-    totalTasksDone: totalTasksDone,
     activeHabits: habits.length,
     bestStreakOverall: bestOverall,
     review: review,

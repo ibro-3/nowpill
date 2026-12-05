@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/motion/motion_scheme_provider.dart';
-import 'package:nowpill/features/tasks/widgets/check_pill.dart';
+import 'package:nowpill/core/widgets/check_pill.dart';
 
 import '../helpers/test_localizations.dart';
 

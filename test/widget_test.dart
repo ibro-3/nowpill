@@ -51,14 +51,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('Tasks').last);
+    await tester.tap(find.text('Stats').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
 
-    // The real Tasks screen shows its filter button group.
-    expect(find.text('Upcoming'), findsWidgets);
-    expect(find.text('Done'), findsWidgets);
+    // The real Stats screen shows its leaderboard card.
+    expect(find.text('Streak leaderboard'), findsWidgets);
 
     // Flush drift's stream-cache timers and close the DB inside the test zone.
     await tester.pumpWidget(const SizedBox.shrink());
