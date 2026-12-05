@@ -30,6 +30,10 @@ abstract final class AppShape {
   /// M3 `extra large` — hero surfaces with little or no text.
   static const double hero = 28;
 
+  /// M3 `extra large increased` (Expressive step) — the boldest hero
+  /// surfaces, still only where little or no text sits inside.
+  static const double heroIncreased = 32;
+
   /// M3 `full`.
   static const double pill = 999;
 

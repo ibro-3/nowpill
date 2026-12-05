@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/two_pane.dart';
 import '../../core/layout/window_size_builder.dart';
+import '../../core/motion/spring_entrance.dart';
+import '../../core/motion/spring_press.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
@@ -178,18 +180,22 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       floatingActionButton: AppWindowBuilder(
         builder: (context, constraints, size) {
           if (_selecting) return const SizedBox.shrink();
-          return size.isWide
-              ? M3EExtendedFab(
-                  label: l10n.newHabit,
-                  icon: const Icon(M3EIcons.add),
-                  size: M3EExtendedFabSize.medium,
-                  onPressed: () => showHabitEditor(context),
-                )
-              : M3EFab(
-                  icon: const Icon(M3EIcons.add),
-                  tooltip: l10n.newHabit,
-                  onPressed: () => showHabitEditor(context),
-                );
+          // Prominent creation action: deeper squish than list controls.
+          return SpringPress(
+            pressedScale: 0.90,
+            child: size.isWide
+                ? M3EExtendedFab(
+                    label: l10n.newHabit,
+                    icon: const Icon(M3EIcons.add),
+                    size: M3EExtendedFabSize.medium,
+                    onPressed: () => showHabitEditor(context),
+                  )
+                : M3EFab(
+                    icon: const Icon(M3EIcons.add),
+                    tooltip: l10n.newHabit,
+                    onPressed: () => showHabitEditor(context),
+                  ),
+          );
         },
       ),
       body: AppWindowBuilder(
@@ -372,25 +378,32 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   List<Widget> _cards(BuildContext context, WidgetRef ref, List<Habit> habits) {
     return [
-      for (final habit in habits)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: AppFocusableCard(
-            onActivate: _selecting
-                ? () => _toggleSelection(habit.id)
-                : () => _openDetail(habit.id),
-            child: HabitCard(
-              key: ValueKey('habit-${habit.id}'),
-              habit: habit,
-              selected: _selected.contains(habit.id),
-              onLongPress: () => _toggleSelection(habit.id),
-              onTap: _selecting
-                  ? () => _toggleSelection(habit.id)
-                  : () => _openDetail(habit.id),
-              onCheckIn: _selecting
-                  ? () => _toggleSelection(habit.id)
-                  : () => _toggleToday(ref, habit.id),
-              onLogRelapse: () => _logRelapse(context, ref, habit.id),
+      for (var i = 0; i < habits.length; i++)
+        SpringEntrance(
+          // Keyed by habit id so a data rebuild (check-in, reorder) keeps the
+          // entrance state instead of replaying the pop; only newly mounted
+          // rows animate. Index stagger is capped inside SpringEntrance.
+          key: ValueKey('habit-entrance-${habits[i].id}'),
+          index: i,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppFocusableCard(
+              onActivate: _selecting
+                  ? () => _toggleSelection(habits[i].id)
+                  : () => _openDetail(habits[i].id),
+              child: HabitCard(
+                key: ValueKey('habit-${habits[i].id}'),
+                habit: habits[i],
+                selected: _selected.contains(habits[i].id),
+                onLongPress: () => _toggleSelection(habits[i].id),
+                onTap: _selecting
+                    ? () => _toggleSelection(habits[i].id)
+                    : () => _openDetail(habits[i].id),
+                onCheckIn: _selecting
+                    ? () => _toggleSelection(habits[i].id)
+                    : () => _toggleToday(ref, habits[i].id),
+                onLogRelapse: () => _logRelapse(context, ref, habits[i].id),
+              ),
             ),
           ),
         ),

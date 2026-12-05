@@ -323,8 +323,16 @@ class _AppShellState extends ConsumerState<AppShell>
             destinations: [
               for (var i = 0; i < destinations.length; i++)
                 M3ENavigationBarDestination(
-                  icon: Icon(destinations[i].icon),
-                  selectedIcon: Icon(destinations[i].selectedIcon),
+                  icon: _NavIconWiggle(
+                    selected: i == index,
+                    icon: destinations[i].icon,
+                    selectedIcon: destinations[i].selectedIcon,
+                  ),
+                  selectedIcon: _NavIconWiggle(
+                    selected: i == index,
+                    icon: destinations[i].icon,
+                    selectedIcon: destinations[i].selectedIcon,
+                  ),
                   label: destinations[i].label,
                   badgeCount: badgeFor(i),
                 ),

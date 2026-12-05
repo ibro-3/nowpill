@@ -107,7 +107,7 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppShape.section),
+          top: Radius.circular(AppShape.panel),
         ),
       ),
       child: Padding(

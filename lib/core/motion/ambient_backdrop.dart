@@ -113,10 +113,12 @@ class _AmbientBackdropState extends State<AmbientBackdrop>
       });
     }
 
+    // Design decision (not in M3): slightly stronger presence than the
+    // original 0.055-0.07 whisper, still decoration-only behind content.
     final colors = <Color>[
-      theme.colorScheme.primary.withValues(alpha: 0.07),
-      theme.colorScheme.tertiary.withValues(alpha: 0.06),
-      theme.colorScheme.secondary.withValues(alpha: 0.055),
+      theme.colorScheme.primary.withValues(alpha: 0.10),
+      theme.colorScheme.tertiary.withValues(alpha: 0.09),
+      theme.colorScheme.secondary.withValues(alpha: 0.08),
     ];
 
     return RepaintBoundary(
@@ -166,8 +168,8 @@ class _BackdropPainter extends CustomPainter {
       // Two incommensurate frequencies per axis keep the drift from looking
       // like a metronome, while the monotonic clock avoids a jump at a loop.
       final a = 2 * math.pi * (seconds / period) * speed + phase;
-      final dx = 22 * reach * math.sin(a) + 9 * math.cos(a * 2.7);
-      final dy = 18 * reach * math.cos(a * 0.83) + 8 * math.sin(a * 1.9);
+      final dx = 28 * reach * math.sin(a) + 9 * math.cos(a * 2.7);
+      final dy = 22 * reach * math.cos(a * 0.83) + 8 * math.sin(a * 1.9);
       final rotation = a * (i.isEven ? 0.16 : -0.12);
       final pulse = 1 + 0.08 * math.sin(a * 1.3 + phase);
       final target = baseSize * scale * pulse;

@@ -658,7 +658,7 @@ class _VacationBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: theme.colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(AppShape.hero),
+          borderRadius: BorderRadius.circular(AppShape.heroIncreased),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -770,7 +770,7 @@ class _AllDoneBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(AppShape.hero),
+        borderRadius: BorderRadius.circular(AppShape.heroIncreased),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

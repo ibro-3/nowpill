@@ -70,6 +70,29 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('habit rows spring in and settle fully visible', (tester) async {
+    final repo = HabitRepository(db);
+    final first = await repo.create(name: 'Meditate', color: 0xFF2DD4A8);
+    final second = await repo.create(name: 'Read', color: 0xFF5B8DEF);
+
+    await pumpScreen(tester, const HabitsScreen());
+    await tester.pump(const Duration(milliseconds: 700));
+
+    for (final id in [first, second]) {
+      final opacity = tester.widget<Opacity>(
+        find
+            .descendant(
+              of: find.byKey(ValueKey('habit-entrance-$id')),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, greaterThan(0.99), reason: 'habit $id entrance');
+    }
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
   testWidgets('check-in updates streak to 1', (tester) async {
     final repo = HabitRepository(db);
     final id = await repo.create(name: 'Read', color: 0xFF5B8DEF);

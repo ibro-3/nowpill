@@ -6,6 +6,7 @@ import 'package:motor/motor.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../motion/app_motion.dart';
+import '../motion/bubble_burst.dart';
 import '../motion/motion_scheme_provider.dart';
 import '../motion/shape_morph.dart';
 import '../motion/spring_press.dart';
@@ -53,6 +54,9 @@ class _CheckPillState extends State<CheckPill> with TickerProviderStateMixin {
   late final SequenceMotionController<int, double> _spin;
   late final Morph _morph;
 
+  /// Incremented on each check-off to fire a [BubbleBurst] (0 = never).
+  int _burstToken = 0;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +90,7 @@ class _CheckPillState extends State<CheckPill> with TickerProviderStateMixin {
       _fill.animateTo(target);
       final tokens = MotionScope.of(context);
       if (widget.checked && !tokens.reduced) {
+        _burstToken++;
         _spin
           ..motion = tokens.spatialDefault
           ..value = 0
@@ -170,51 +175,66 @@ class _CheckPillState extends State<CheckPill> with TickerProviderStateMixin {
                       angle: _spin.value * 2 * math.pi,
                       child: Transform.scale(
                         scale: 1 + 0.12 * overshoot,
-                        child: CustomPaint(
-                          painter: MorphShapePainter(
-                            morph: _morph,
-                            progress: shapeT,
-                            fill: fill,
-                            borderColor: border,
-                            // My design decision (not in M3): a slightly bolder
-                            // outline keeps the unchecked pill readable at 32dp.
-                            borderWidth: 2.0,
-                          ),
-                          child: Center(
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                IgnorePointer(
-                                  // Opacity is an effect: crossfade on the fill
-                                  // spring, not on the overshooting shape spring.
-                                  child: Opacity(
-                                    opacity: 1 - fillT,
-                                    child: Transform.rotate(
-                                      angle: shapeT * 0.4,
-                                      child: Icon(
-                                        M3EIcons.circle_outlined,
-                                        size: widget.size * 0.55,
-                                        color: iconColor,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            CustomPaint(
+                              painter: MorphShapePainter(
+                                morph: _morph,
+                                progress: shapeT,
+                                fill: fill,
+                                borderColor: border,
+                                // My design decision (not in M3): a slightly bolder
+                                // outline keeps the unchecked pill readable at 32dp.
+                                borderWidth: 2.0,
+                              ),
+                              child: Center(
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    IgnorePointer(
+                                      // Opacity is an effect: crossfade on the fill
+                                      // spring, not on the overshooting shape spring.
+                                      child: Opacity(
+                                        opacity: 1 - fillT,
+                                        child: Transform.rotate(
+                                          angle: shapeT * 0.4,
+                                          child: Icon(
+                                            M3EIcons.circle_outlined,
+                                            size: widget.size * 0.55,
+                                            color: iconColor,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                IgnorePointer(
-                                  child: Opacity(
-                                    opacity: fillT,
-                                    child: Transform.rotate(
-                                      angle: (1 - shapeT) * -0.4,
-                                      child: Icon(
-                                        M3EIcons.check,
-                                        size: widget.size * 0.55,
-                                        color: iconColor,
+                                    IgnorePointer(
+                                      child: Opacity(
+                                        opacity: fillT,
+                                        child: Transform.rotate(
+                                          angle: (1 - shapeT) * -0.4,
+                                          child: Icon(
+                                            M3EIcons.check,
+                                            size: widget.size * 0.55,
+                                            color: iconColor,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                            Positioned.fill(
+                              child: BubbleBurst(
+                                playToken: _burstToken,
+                                colors: [
+                                  active,
+                                  theme.colorScheme.secondary,
+                                  theme.colorScheme.tertiary,
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );

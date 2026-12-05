@@ -481,3 +481,44 @@ and a 320dp / 2× text-scale chat layout regression.
 - The expanded rail's secondary section (Search, Archived, Settings) uses the
   M3 expanded rail as the drawer replacement; the grouping of those three
   destinations is ours.
+
+## v0.16 — bubbly pass (habit-only) + Tasks removal
+
+**Result: still token-clean.** No `Curves.*`, ad-hoc `AnimationController`, or
+fixed-duration implicit animations in feature code. The Tasks feature was
+removed end to end (schema v9); `CheckPill` moved to `core/widgets/`.
+
+### From M3
+
+- Geometry (scale, travel, morph) rides spatial springs and may overshoot;
+  opacity/color ride critically damped effects springs and never do
+  (`SpringPress` now lets the spatial overshoot through, bounded; the new
+  `BubbleBurst` splits travel vs fade the same way).
+- The 32dp step used for the Today hero and all-done banner is M3's
+  *extra-large increased* corner (`AppShape.heroIncreased`); the planner
+  sheet moved from 16dp to the 20dp *large increased* step. Information-dense
+  cards stay at 12dp.
+- Compact nav-bar icons now use the same one-shot tilt sequence as the rail
+  (the package's own indicator pop still applies underneath).
+- The all-done celebration remains the single hero moment; the check-off
+  burst is a micro-pop with no new hero choreography.
+
+### My design decision (not in M3)
+
+- `SpringPress` prominent depth 0.90 (FABs) and the ±overshoot bounds
+  (-0.25 / 1.45) are local values; M3 publishes spring tokens, not press depths.
+- `BubbleBurst`: 8 bubbles, ~26dp travel, radii 3-5.5dp, semantic
+  primary/secondary/tertiary cycle (plus the pill's active color). Completion
+  is "both springs settled" (`isAnimating`), because a spatial spring crosses
+  1.0 mid-flight at its overshoot peak.
+- Habits rows use `SpringEntrance` keyed by habit id: data rebuilds keep the
+  entrance state (no replay); only newly mounted rows pop.
+- `AmbientBackdrop` alpha raised to 0.08-0.10 and drift reach 22->28dp. The
+  perf suite should be re-run on device; if its p90 budget regresses, dial
+  alpha/reach back first.
+
+### Verification
+
+`flutter analyze` clean; `flutter test` passes (561 tests, incl. new
+`bubble_burst_test`, the `SpringPress` overshoot regression, and the habits
+entrance settle test); Linux integration (app + backup round-trip) green.

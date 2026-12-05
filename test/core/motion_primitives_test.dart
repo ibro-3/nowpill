@@ -123,6 +123,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('SpringPress overshoots on press and pops past 1.0 on release', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        Center(
+          child: SpringPress(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {},
+              child: const SizedBox(
+                key: ValueKey('press-target'),
+                width: 48,
+                height: 48,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    double scaleNow() => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(SpringPress),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .storage[0];
+
+    expect(scaleNow(), closeTo(1.0, 0.001));
+
+    // Press and hold: the spatial spring overshoots past the pressed scale.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('press-target'))),
+    );
+    var minScale = 1.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      minScale = minScale < scaleNow() ? minScale : scaleNow();
+    }
+    expect(minScale, lessThan(0.935), reason: 'press should overshoot 0.94');
+
+    // Release: the spring pops back past 1.0 before settling.
+    await gesture.up();
+    var maxScale = 0.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      maxScale = maxScale > scaleNow() ? maxScale : scaleNow();
+    }
+    expect(maxScale, greaterThan(1.005), reason: 'release should pop past 1.0');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('MorphingShape settles under OS reduce-motion', (tester) async {
     var active = false;
     Widget tree() => wrap(
