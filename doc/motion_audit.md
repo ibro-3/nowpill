@@ -522,3 +522,49 @@ removed end to end (schema v9); `CheckPill` moved to `core/widgets/`.
 `flutter analyze` clean; `flutter test` passes (561 tests, incl. new
 `bubble_burst_test`, the `SpringPress` overshoot regression, and the habits
 entrance settle test); Linux integration (app + backup round-trip) green.
+
+## Competitor-upgrade plan baseline (2026-12-07)
+
+Baseline verification of the complete v0.16 tracker before the M3
+Expressive habit-tracker upgrade (schema/UI changes owned by later tasks).
+No production code changes in this pass.
+
+### Baseline suite
+
+`test/core/plan_baseline_test.dart` (8 tests) pins current behaviour so
+later tasks must supersede it explicitly rather than drift silently:
+
+- Adaptive navigation: at 599dp the shell shows `M3ENavigationBar`; at
+  600dp it swaps to a collapsed `M3ENavigationRail` (the exact M3
+  boundary). Recorded verbatim — later tasks change the *expanded*
+  threshold, not this bar/rail boundary.
+- Expanded rail: collapsed at 1199dp, expanded at 1200dp (`AppBreakpoints.
+  largeMin`). This is the current threshold; the task that moves it must
+  update this test in the same commit.
+- `AppBreakpoints.ofWidth` window classes at 599/600, 839/840, 1199/1200
+  and 1599/1600dp.
+- Motion tokens: `MotionTokens.expressive.spatialFast` is damping ratio
+  0.6 / stiffness 800 (mass 1), identical to `AppMotion.
+  expressiveSpatialFast`; the standard counterpart is 0.9 / 1400 with
+  `reduced: true`.
+- `replayStreak` canonical cases: empty history is zero, a 7-day run earns
+  one freeze token, a freeze bridges one missed day, and a missed day with
+  no tokens resets the streak.
+
+### Grep audit
+
+`grep -rn "Curves\.\|OrientationBuilder\|orientationOf" lib` — **one
+pre-existing match**, not introduced by this pass and contrary to the
+"still token-clean" verdicts above:
+
+- `lib/features/today/widgets/week_day_carousel.dart:74` —
+  `curve: Curves.easeOut` on a 250ms `PageController.animateToPage`.
+  Feature code is otherwise clean: no `OrientationBuilder`/`orientationOf`
+  anywhere in `lib/`, and no `Curves.*` in `lib/core/motion/`. Fixing the
+  carousel to a spring token is left to the later motion tasks; until then
+  this is the single known exception to the no-`Curves.*` rule.
+
+### Verification
+
+`flutter analyze` clean; full `flutter test` passes (571 tests = the 563
+at v0.16 verified before this pass, plus the 8 new baseline tests).
