@@ -53,7 +53,8 @@ const double kStrengthAlphaMonth = 0.6;
 /// * else `clamp(amount / target, 0, 1)` for measurable partial progress,
 /// * else `0.0` for a plain miss,
 /// * [kStrengthFrozenObservation] when the day/period key is in
-///   [frozenDates].
+///   [frozenDates] (a period that met its target still observes 1.0 —
+///   goal-met takes precedence over frozen at every cadence).
 ///
 /// Skipped and paused days are not updated at all: the previous score carries
 /// forward and no series entry is produced (a real check-in on such a day
@@ -148,21 +149,24 @@ StrengthResult computeHabitStrength({
         today: end,
         pausedDates: neutral,
       )) {
-        final weekKey = formatDate(week);
+        var completions = 0;
+        for (var offset = 0; offset < 7; offset++) {
+          final day = DateTime(week.year, week.month, week.day + offset);
+          if (day.isBefore(start) || day.isAfter(end)) continue;
+          final key = formatDate(day);
+          if (checkins.contains(key) &&
+              dayMeetsGoal(key, targetAmount, amounts)) {
+            completions++;
+          }
+        }
+        // Goal met wins over frozen, mirroring the day path: a frozen
+        // period that still hit its target observes 1.0, not 0.5.
         final double observation;
-        if (frozenDates.contains(weekKey)) {
+        if (completions >= target) {
+          observation = 1.0;
+        } else if (frozenDates.contains(formatDate(week))) {
           observation = kStrengthFrozenObservation;
         } else {
-          var completions = 0;
-          for (var offset = 0; offset < 7; offset++) {
-            final day = DateTime(week.year, week.month, week.day + offset);
-            if (day.isBefore(start) || day.isAfter(end)) continue;
-            final key = formatDate(day);
-            if (checkins.contains(key) &&
-                dayMeetsGoal(key, targetAmount, amounts)) {
-              completions++;
-            }
-          }
           observation = (completions / target).clamp(0.0, 1.0);
         }
         update(week, observation, kStrengthAlphaWeek);
@@ -183,22 +187,24 @@ StrengthResult computeHabitStrength({
       today: end,
       pausedDates: neutral,
     )) {
-      final monthKey = formatDate(month);
+      var completions = 0;
+      final days = daysInMonth(month.year, month.month);
+      for (var d = 1; d <= days; d++) {
+        final day = DateTime(month.year, month.month, d);
+        if (day.isBefore(start) || day.isAfter(end)) continue;
+        final key = formatDate(day);
+        if (checkins.contains(key) &&
+            dayMeetsGoal(key, targetAmount, amounts)) {
+          completions++;
+        }
+      }
+      // Goal met wins over frozen, mirroring the day path.
       final double observation;
-      if (frozenDates.contains(monthKey)) {
+      if (completions >= target) {
+        observation = 1.0;
+      } else if (frozenDates.contains(formatDate(month))) {
         observation = kStrengthFrozenObservation;
       } else {
-        var completions = 0;
-        final days = daysInMonth(month.year, month.month);
-        for (var d = 1; d <= days; d++) {
-          final day = DateTime(month.year, month.month, d);
-          if (day.isBefore(start) || day.isAfter(end)) continue;
-          final key = formatDate(day);
-          if (checkins.contains(key) &&
-              dayMeetsGoal(key, targetAmount, amounts)) {
-            completions++;
-          }
-        }
         observation = (completions / target).clamp(0.0, 1.0);
       }
       update(month, observation, kStrengthAlphaMonth);

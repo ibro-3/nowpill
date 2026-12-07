@@ -178,6 +178,36 @@ void main() {
       expect(r.current, closeTo(84, 1e-6));
     });
 
+    test('weekly: a frozen week that met its target observes 1.0, not 0.5', () {
+      // Week of Mon 2026-11-02, target 2, both completions logged, and the
+      // week frozen under its Monday key. Goal-met wins over frozen (same
+      // order as the day path): obs 1.0, alpha 0.35 -> s = 0.35 -> 35.
+      final r = computeHabitStrength(
+        schedule: const HabitSchedule.weeklyTarget(2),
+        checkins: {'2026-11-02', '2026-11-03'},
+        today: DateTime(2026, 11, 8),
+        startDate: DateTime(2026, 11, 2),
+        frozenDates: {'2026-11-02'},
+      );
+      expect(r.series, hasLength(1));
+      expect(r.current, closeTo(35, 1e-6));
+    });
+
+    test('monthly: a frozen month that met its target observes 1.0, '
+        'not 0.5', () {
+      // Jan 2026, target 2, both completions logged, month frozen under its
+      // first-day key. Goal-met wins: obs 1.0, alpha 0.6 -> s = 0.6 -> 60.
+      final r = computeHabitStrength(
+        schedule: const HabitSchedule.monthlyTarget(2),
+        checkins: {'2026-01-05', '2026-01-06'},
+        today: DateTime(2026, 1, 31),
+        startDate: DateTime(2026, 1, 1),
+        frozenDates: {'2026-01-01'},
+      );
+      expect(r.series, hasLength(1));
+      expect(r.current, closeTo(60, 1e-6));
+    });
+
     test('monthly partial month observes completions/target', () {
       final r = computeHabitStrength(
         schedule: const HabitSchedule.monthlyTarget(4),
