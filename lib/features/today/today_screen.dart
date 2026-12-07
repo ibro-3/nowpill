@@ -16,6 +16,7 @@ import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/check_pill.dart';
+import '../../core/widgets/floating_score_label.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/achievements/milestone_service.dart';
 import '../../data/db/app_database.dart';
@@ -63,6 +64,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// The day the dashboard is showing (real today unless the user picked one).
   DateTime get _selectedDay => ref.read(selectedDayValueProvider);
+
+  /// Transient floating score labels by habit id (text + replay token).
+  /// Shown only after a successful check-in — never on uncheck/undo — and
+  /// removed when the label's animation settles.
+  final Map<int, ({String text, int token})> _floatLabels = {};
+
+  void _showFloatLabel(int habitId, String text) {
+    if (!mounted) return;
+    setState(() {
+      final prev = _floatLabels[habitId];
+      _floatLabels[habitId] = (text: text, token: (prev?.token ?? 0) + 1);
+    });
+  }
+
+  void _clearFloatLabel(int habitId, int token) {
+    if (!mounted) return;
+    setState(() {
+      if (_floatLabels[habitId]?.token == token) {
+        _floatLabels.remove(habitId);
+      }
+    });
+  }
 
   /// Banner copy reflects the period's scope (v0.7).
   String _vacationBannerMessage(
@@ -123,6 +146,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     } else {
       await repo.checkIn(item.habit.id, today);
       unawaited(HapticFeedback.lightImpact());
+      _showFloatLabel(item.habit.id, '+1');
       await _celebrateIfMilestone(item);
     }
   }
@@ -187,6 +211,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final next = (item.amountToday ?? 0) + 1;
     await repo.checkIn(item.habit.id, today, amount: next);
     unawaited(HapticFeedback.lightImpact());
+    _showFloatLabel(
+      item.habit.id,
+      '+${_formatAmount((next - (item.amountToday ?? 0)).toDouble())}',
+    );
     if (next >= target) await _celebrateIfMilestone(item);
   }
 
@@ -210,6 +238,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       await repo.removeCheckIn(item.habit.id, today);
     } else {
       await repo.checkIn(item.habit.id, today, amount: item.targetAmount);
+      final gained = (item.targetAmount ?? 0) - (item.amountToday ?? 0);
+      if (gained > 0) {
+        _showFloatLabel(item.habit.id, '+${_formatAmount(gained)}');
+      }
       await _celebrateIfMilestone(item);
     }
   }
@@ -283,18 +315,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     // block is only badged. When nothing is routed, keep the single legacy
     // "Habits" section exactly as before.
     final hasRoutedSections = vm.byRoutine.keys.any((id) => id != 0);
-    Widget dueTile(TodayHabit item) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: _TodayHabitTile(
-        key: ValueKey('today-habit-${item.habit.id}'),
-        item: item,
-        onToggle: () => _toggleHabit(item),
-        onAddAmount: () => _addAmount(item),
-        onRemoveAmount: () => _removeAmount(item),
-        onCompleteGoal: () => _completeGoal(item),
-        onSkipToday: item.checkedToday ? null : () => _skipHabit(item),
-      ),
-    );
+    Widget dueTile(TodayHabit item) {
+      final floatLabel = _floatLabels[item.habit.id];
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: _TodayHabitTile(
+          key: ValueKey('today-habit-${item.habit.id}'),
+          item: item,
+          onToggle: () => _toggleHabit(item),
+          onAddAmount: () => _addAmount(item),
+          onRemoveAmount: () => _removeAmount(item),
+          onCompleteGoal: () => _completeGoal(item),
+          onSkipToday: item.checkedToday ? null : () => _skipHabit(item),
+          floatLabel: floatLabel?.text,
+          floatToken: floatLabel?.token ?? 0,
+          onFloatLabelDone: floatLabel == null
+              ? null
+              : () => _clearFloatLabel(item.habit.id, floatLabel.token),
+        ),
+      );
+    }
+
     final orderedIds = _orderedRoutineSectionIds(vm, routineById);
     final habitSections = <Widget>[
       if (vm.habits.isNotEmpty && !hasRoutedSections)
@@ -993,6 +1034,9 @@ class _TodayHabitTile extends StatelessWidget {
     required this.onRemoveAmount,
     required this.onCompleteGoal,
     this.onSkipToday,
+    this.floatLabel,
+    this.floatToken = 0,
+    this.onFloatLabelDone,
     super.key,
   });
 
@@ -1001,6 +1045,39 @@ class _TodayHabitTile extends StatelessWidget {
   final VoidCallback onAddAmount;
   final VoidCallback onRemoveAmount;
   final VoidCallback onCompleteGoal;
+
+  /// Transient floating score label (e.g. `+1`) shown above the check
+  /// controls after a successful check-in; null when none is active.
+  final String? floatLabel;
+  final int floatToken;
+  final VoidCallback? onFloatLabelDone;
+
+  /// Overlays the floating label above [controls] while one is active.
+  /// The stack does not clip, so the rising label can leave the pill's
+  /// bounds; it never takes pointer input.
+  Widget _withFloatLabel(Widget controls, Color color) {
+    final label = floatLabel;
+    if (label == null) return controls;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        controls,
+        Positioned(
+          top: -14,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: FloatingScoreLabel(
+              key: ValueKey('float-label-$floatToken'),
+              text: label,
+              color: color,
+              onDone: onFloatLabelDone ?? () {},
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   /// Long-press target for the explicit Skip action (null for checked
   /// habits). Today tiles have no competing long-press (check pills and
@@ -1083,22 +1160,28 @@ class _TodayHabitTile extends StatelessWidget {
             _HabitStreakBadge(habitId: habit.id),
             const SizedBox(width: 12),
             if (measurable)
-              _AmountStepper(
-                item: item,
-                color: color,
-                l10n: l10n,
-                onAdd: onAddAmount,
-                onRemove: onRemoveAmount,
-                onComplete: onCompleteGoal,
+              _withFloatLabel(
+                _AmountStepper(
+                  item: item,
+                  color: color,
+                  l10n: l10n,
+                  onAdd: onAddAmount,
+                  onRemove: onRemoveAmount,
+                  onComplete: onCompleteGoal,
+                ),
+                color,
               )
             else
-              CheckPill(
-                checked: item.checkedToday,
-                activeColor: color,
-                onChanged: (_) => onToggle(),
-                semanticLabel: item.checkedToday
-                    ? l10n.undoCheckInHabit(habit.name)
-                    : l10n.checkInHabit(habit.name),
+              _withFloatLabel(
+                CheckPill(
+                  checked: item.checkedToday,
+                  activeColor: color,
+                  onChanged: (_) => onToggle(),
+                  semanticLabel: item.checkedToday
+                      ? l10n.undoCheckInHabit(habit.name)
+                      : l10n.checkInHabit(habit.name),
+                ),
+                color,
               ),
           ],
         ),

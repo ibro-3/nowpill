@@ -47,6 +47,27 @@ class HabitsScreen extends ConsumerStatefulWidget {
 class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   final Set<int> _selected = <int>{};
 
+  /// Transient floating score labels by habit id (text + replay token),
+  /// shown only after a successful check-in — never on uncheck/undo.
+  final Map<int, ({String text, int token})> _floatLabels = {};
+
+  void _showFloatLabel(int habitId, String text) {
+    if (!mounted) return;
+    setState(() {
+      final prev = _floatLabels[habitId];
+      _floatLabels[habitId] = (text: text, token: (prev?.token ?? 0) + 1);
+    });
+  }
+
+  void _clearFloatLabel(int habitId, int token) {
+    if (!mounted) return;
+    setState(() {
+      if (_floatLabels[habitId]?.token == token) {
+        _floatLabels.remove(habitId);
+      }
+    });
+  }
+
   int? _selectedDetailId;
 
   /// Set during build so card taps know whether a detail pane is visible.
@@ -406,6 +427,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 onSkipToday: habits[i].kind == HabitKind.quit
                     ? null
                     : () => _skipToday(context, ref, habits[i]),
+                floatLabel: _floatLabels[habits[i].id]?.text,
+                floatToken: _floatLabels[habits[i].id]?.token ?? 0,
+                onFloatLabelDone: _floatLabels[habits[i].id] == null
+                    ? null
+                    : () => _clearFloatLabel(
+                        habits[i].id,
+                        _floatLabels[habits[i].id]!.token,
+                      ),
               ),
             ),
           ),
@@ -465,9 +494,17 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       // progress is logged from the Today stepper).
       final target = ref.read(habitProvider(habitId)).value?.targetAmount;
       await repo.checkIn(habitId, today, amount: target);
+      _showFloatLabel(
+        habitId,
+        target == null ? '+1' : '+${_fmtAmount(target)}',
+      );
     }
   }
 }
+
+/// Formats a measurable amount without a trailing ".0" (mirrors Today's).
+String _fmtAmount(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

@@ -288,6 +288,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
       )),
     );
     final schedule = ref.watch(habitScheduleProvider(widget.habitId));
+    final strength = ref.watch(habitStrengthProvider(widget.habitId));
     final isQuit = habit.kind == HabitKind.quit;
     final color = Color(habit.color);
     final unit = schedule.isDayBased
@@ -528,6 +529,13 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                 style: theme.typography.baseline.labelSmall.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+              const SizedBox(height: 20),
+              // Below the heatmap so the strength card never pushes the
+              // heatmap (the detail screen's primary evidence) down.
+              HabitStrengthCard(
+                strength: strength,
+                weekDelta: strengthWeekDelta(strength.series, DateTime.now()),
               ),
               const SizedBox(height: 28),
               Row(

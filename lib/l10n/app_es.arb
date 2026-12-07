@@ -441,6 +441,65 @@
       }
     }
   },
+  "strengthTitle": "Fuerza",
+  "@strengthTitle": {
+    "description": "Title of the habit-strength score card on the detail screen."
+  },
+  "strengthUpThisWeek": "Subió {delta} esta semana",
+  "@strengthUpThisWeek": {
+    "description": "Visible week-over-week strength gain on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthDownThisWeek": "Bajó {delta} esta semana",
+  "@strengthDownThisWeek": {
+    "description": "Visible week-over-week strength loss on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthSameThisWeek": "Sin cambios esta semana",
+  "@strengthSameThisWeek": {
+    "description": "Visible note when the strength score is unchanged this week."
+  },
+  "a11yStrengthUp": "Fuerza {score} de 100, subió {delta} esta semana",
+  "@a11yStrengthUp": {
+    "description": "Screen-reader announcement of the strength score and its weekly gain.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthDown": "Fuerza {score} de 100, bajó {delta} esta semana",
+  "@a11yStrengthDown": {
+    "description": "Screen-reader announcement of the strength score and its weekly loss.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthSame": "Fuerza {score} de 100, sin cambios esta semana",
+  "@a11yStrengthSame": {
+    "description": "Screen-reader announcement of the strength score when it is unchanged this week.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
   "dayApply": "Aplicar",
   "routineMoveUp": "Subir rutina",
   "routineMoveDown": "Bajar rutina",

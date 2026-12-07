@@ -358,6 +358,29 @@ HabitInsight _quitInsight({
   );
 }
 
+/// Change in habit strength over the trailing week: the latest series
+/// score at or before [today] minus the latest score at or before seven
+/// days earlier. Habits younger than a week compare against their first
+/// recorded score. Returns null for an empty series. Series entries are
+/// `(day, score)` records as produced by `computeHabitStrength`, oldest
+/// first (for period habits `day` is the period key).
+double? strengthWeekDelta(
+  List<({DateTime day, double score})> series,
+  DateTime today,
+) {
+  if (series.isEmpty) return null;
+  final end = DateTime(today.year, today.month, today.day);
+  final cutoff = DateTime(end.year, end.month, end.day - 7);
+  var current = series.first;
+  var baseline = series.first;
+  for (final entry in series) {
+    final day = DateTime(entry.day.year, entry.day.month, entry.day.day);
+    if (!day.isAfter(end)) current = entry;
+    if (!day.isAfter(cutoff)) baseline = entry;
+  }
+  return current.score - baseline.score;
+}
+
 /// One routine's aggregate completion standing. Null [key] means Unrouted.
 class RoutineInsight {
   const RoutineInsight({

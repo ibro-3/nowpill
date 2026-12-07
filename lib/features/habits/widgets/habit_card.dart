@@ -7,6 +7,7 @@ import '../../../core/motion/shape_morph.dart';
 import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/check_pill.dart';
+import '../../../core/widgets/floating_score_label.dart';
 import '../../../core/widgets/habit_tile_strip.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/date_utils.dart';
@@ -28,6 +29,9 @@ class HabitCard extends ConsumerWidget {
     this.selected = false,
     this.onLongPress,
     this.onSkipToday,
+    this.floatLabel,
+    this.floatToken = 0,
+    this.onFloatLabelDone,
     super.key,
   });
 
@@ -35,6 +39,12 @@ class HabitCard extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onCheckIn;
   final VoidCallback? onLogRelapse;
+
+  /// Transient floating score label (e.g. `+1`) shown above the check
+  /// pill after a successful check-in; null when none is active.
+  final String? floatLabel;
+  final int floatToken;
+  final VoidCallback? onFloatLabelDone;
 
   /// When supplied (non-quit habits only), shows an overflow menu with the
   /// explicit "Skip today" action. An overflow button rather than long-press
@@ -222,14 +232,34 @@ class HabitCard extends ConsumerWidget {
                   ),
                 )
               else
-                CheckPill(
-                  checked: checkedToday,
-                  activeColor: color,
-                  onChanged: (_) => onCheckIn(),
-                  semanticLabel: checkedToday
-                      ? AppLocalizations.of(context)
-                            .undoCheckInHabit(habit.name)
-                      : AppLocalizations.of(context).checkInHabit(habit.name),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    CheckPill(
+                      checked: checkedToday,
+                      activeColor: color,
+                      onChanged: (_) => onCheckIn(),
+                      semanticLabel: checkedToday
+                          ? AppLocalizations.of(context)
+                                .undoCheckInHabit(habit.name)
+                          : AppLocalizations.of(context)
+                                .checkInHabit(habit.name),
+                    ),
+                    if (floatLabel != null)
+                      Positioned(
+                        top: -14,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: FloatingScoreLabel(
+                            key: ValueKey('float-label-$floatToken'),
+                            text: floatLabel!,
+                            color: color,
+                            onDone: onFloatLabelDone ?? () {},
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
             ],
           ),

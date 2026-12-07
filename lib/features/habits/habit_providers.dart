@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
+import '../../domain/habit_strength_engine.dart';
 import '../../domain/insights_engine.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
@@ -217,6 +218,57 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     relapses: relapses.map((r) => r.date).toSet(),
     pausedDates: paused,
     skippedDates: skips.map((s) => s.date).toSet(),
+  );
+});
+
+/// The derived habit-strength score and series, replayed from check-in
+/// history exactly like the streak (see [habitStreakProvider]).
+final habitStrengthProvider = Provider.family<StrengthResult, int>((
+  ref,
+  habitId,
+) {
+  final habit = ref.watch(habitProvider(habitId)).value;
+  if (habit == null) return StrengthResult.empty;
+
+  final checkins =
+      ref.watch(habitCheckinsProvider(habitId)).value ?? const <HabitCheckin>[];
+  final freezes =
+      ref.watch(habitFreezesProvider(habitId)).value ?? const <HabitFreeze>[];
+  final relapses =
+      ref.watch(habitRelapsesProvider(habitId)).value ?? const <HabitRelapse>[];
+  final skips =
+      ref.watch(habitSkipsProvider(habitId)).value ?? const <HabitSkip>[];
+  final start = habit.createdAt.toLocal();
+  final paused = ref.watch(
+    pausedDaysProvider((
+      start: start,
+      habitUuid: habit.uuid,
+      routineUuid: habit.routineUuid,
+    )),
+  );
+  final schedule = scheduleFromFields(
+    type: habit.scheduleType,
+    weekdays: habit.weekdays,
+    targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
+  );
+
+  return computeHabitStrength(
+    schedule: schedule,
+    checkins: checkins.map((c) => c.date).toSet(),
+    today: DateTime.now(),
+    startDate: start,
+    targetAmount: habit.targetAmount,
+    amounts: {
+      for (final c in checkins)
+        if (c.amount != null) c.date: c.amount!,
+    },
+    frozenDates: freezes.map((f) => f.date).toSet(),
+    skippedDates: skips.map((s) => s.date).toSet(),
+    pausedDates: paused,
+    kind: habit.kind,
+    relapses: relapses.map((r) => r.date).toSet(),
   );
 });
 
