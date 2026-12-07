@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +22,7 @@ class HabitCard extends ConsumerWidget {
     this.onLogRelapse,
     this.selected = false,
     this.onLongPress,
+    this.onSkipToday,
     super.key,
   });
 
@@ -30,6 +30,11 @@ class HabitCard extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onCheckIn;
   final VoidCallback? onLogRelapse;
+
+  /// When supplied (non-quit habits only), shows an overflow menu with the
+  /// explicit "Skip today" action. An overflow button rather than long-press
+  /// so it never conflicts with the Habits tab's long-press multi-select.
+  final VoidCallback? onSkipToday;
 
   /// Multi-select state supplied by the Habits screen.
   final bool selected;
@@ -135,6 +140,33 @@ class HabitCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(width: 12),
+          if (onSkipToday != null && !isQuit)
+            PopupMenuButton<String>(
+              key: ValueKey('habit-skip-menu-${habit.id}'),
+              tooltip: AppLocalizations.of(context).a11ySkipToday(habit.name),
+              icon: Icon(
+                M3EIcons.more_vert,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              onSelected: (_) => onSkipToday!(),
+              itemBuilder: (context) => [
+                PopupMenuItem<String>(
+                  value: 'skip',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        M3EIcons.skip_next,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(AppLocalizations.of(context).skipToday),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           if (isQuit)
             Semantics(
               button: true,

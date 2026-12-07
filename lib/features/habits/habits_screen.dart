@@ -403,6 +403,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     ? () => _toggleSelection(habits[i].id)
                     : () => _toggleToday(ref, habits[i].id),
                 onLogRelapse: () => _logRelapse(context, ref, habits[i].id),
+                onSkipToday: habits[i].kind == HabitKind.quit
+                    ? null
+                    : () => _skipToday(context, ref, habits[i]),
               ),
             ),
           ),
@@ -430,6 +433,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         message: AppLocalizations.of(context).relapseLogged,
       );
     }
+  }
+
+  /// Explicitly skips a habit for today (neutral). The card's overflow menu
+  /// hosts this so the Habits tab's long-press multi-select is untouched.
+  Future<void> _skipToday(
+    BuildContext context,
+    WidgetRef ref,
+    Habit habit,
+  ) async {
+    final repo = ref.read(habitRepositoryProvider);
+    final day = formatDate(DateTime.now());
+    await repo.skipHabitDay(habit.id, day);
+    if (!context.mounted) return;
+    showSkipUndo(
+      context,
+      ref,
+      habitName: habit.name,
+      onUndo: () => repo.unskipHabitDay(habit.id, day),
+    );
   }
 
   Future<void> _toggleToday(WidgetRef ref, int habitId) async {

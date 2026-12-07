@@ -40,13 +40,20 @@ class TodayHabit {
 /// bottom) so the day's progress — and the all-done celebration — remain
 /// meaningful after the last check-off.
 class TodayViewModel {
-  const TodayViewModel({required this.habits});
+  const TodayViewModel({required this.habits, this.byRoutine = const {}});
 
   static const TodayViewModel empty = TodayViewModel(habits: []);
 
   /// Active habits due on the selected day (weekly-target habits are always
   /// due), each with its today check-in state.
   final List<TodayHabit> habits;
+
+  /// The same due habits grouped by routine id for the Today sections.
+  /// Unrouted habits sit under key 0 (labelled "Any time" in the UI).
+  /// Within each section the flat-list sort (unchecked first, then
+  /// `sortOrder`) is preserved. Empty for hand-built view models that only
+  /// fill [habits] (e.g. widget snapshots built elsewhere).
+  final Map<int, List<TodayHabit>> byRoutine;
 
   /// Total items that count toward today's progress.
   int get total => habits.length;
@@ -71,6 +78,7 @@ TodayViewModel computeTodayViewModel({
   required List<HabitCheckin> checkins,
   required DateTime now,
   Set<int> pausedHabitIds = const {},
+  Set<int> skippedHabitIds = const {},
 }) {
   final todayKey = formatDate(now);
 
@@ -87,6 +95,9 @@ TodayViewModel computeTodayViewModel({
     // check-in; they get their own section on Today.
     if (habit.kind == HabitKind.quit) continue;
     if (pausedHabitIds.contains(habit.id)) continue;
+    // Explicitly skipped for the selected day: hidden from the due list
+    // (neutral — the streak impact flows through skippedDates instead).
+    if (skippedHabitIds.contains(habit.id)) continue;
     final schedule = scheduleFromFields(
       type: habit.scheduleType,
       weekdays: habit.weekdays,
@@ -112,5 +123,12 @@ TodayViewModel computeTodayViewModel({
     return a.habit.sortOrder.compareTo(b.habit.sortOrder);
   });
 
-  return TodayViewModel(habits: dueHabits);
+  // Group by routine (key 0 = unrouted). Iterating the sorted flat list
+  // preserves the within-section order for free.
+  final byRoutine = <int, List<TodayHabit>>{};
+  for (final item in dueHabits) {
+    byRoutine.putIfAbsent(item.habit.routineId ?? 0, () => []).add(item);
+  }
+
+  return TodayViewModel(habits: dueHabits, byRoutine: byRoutine);
 }

@@ -720,6 +720,65 @@
       }
     }
   },
+  "anyTime": "Any time",
+  "@anyTime": {
+    "description": "Today section header for habits that belong to no routine (and therefore to no time block)."
+  },
+  "skipToday": "Skip today",
+  "@skipToday": {
+    "description": "Action label for explicitly skipping a due habit for the selected day. Also the confirmation dialog's action button."
+  },
+  "a11ySkipToday": "Skip {name} today",
+  "@a11ySkipToday": {
+    "description": "Screen-reader/tooltip label for the Skip action on one habit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skipTodayBody": "Skip {name} for today? It will not count as a miss.",
+  "@skipTodayBody": {
+    "description": "Confirmation body explaining that an explicit skip is neutral (not a miss, no freeze token spent).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "habitSkipped": "Skipped {name} for today.",
+  "@habitSkipped": {
+    "description": "Snackbar message after a habit was explicitly skipped for today; shown with an Undo action.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "timeBlockNow": "Now",
+  "@timeBlockNow": {
+    "description": "Badge on the Today section whose routine time block contains the current time."
+  },
+  "routineBlockStart": "Starts",
+  "@routineBlockStart": {
+    "description": "Label for the routine editor's time-block start picker."
+  },
+  "routineBlockEnd": "Ends",
+  "@routineBlockEnd": {
+    "description": "Label for the routine editor's time-block end picker."
+  },
+  "routineBlockUnset": "Not set",
+  "@routineBlockUnset": {
+    "description": "Placeholder shown on a routine time-block picker button when no time is chosen."
+  },
+  "routineBlockClear": "Clear time block",
+  "@routineBlockClear": {
+    "description": "Tooltip for clearing one endpoint of a routine's time block in the editor."
+  },
+  "routineBlockInvalid": "Start must be before end, and both times are required.",
+  "@routineBlockInvalid": {
+    "description": "Validation message when a routine time block has only one endpoint or the start is not before the end."
+  },
   "a11yExpandPaused": "Show habits paused for vacation",
   "a11yResizePanes": "Resize panes",
   "detailEmptyTitle": "Select a habit",

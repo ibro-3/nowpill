@@ -24,6 +24,7 @@ import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
+import '../../domain/time_blocks.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
@@ -32,6 +33,7 @@ import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/streak_odometer.dart';
 import '../planner/planner_activity.dart';
 import '../shell/feature_placeholders.dart';
+import '../undo/undo_snackbar.dart';
 import 'selected_day.dart';
 import 'today_providers.dart';
 import 'today_view_model.dart';
@@ -212,6 +214,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
   }
 
+  /// Explicitly skips a due habit for the selected day (neutral: the habit
+  /// leaves the due list and no token is spent). Undo reverses the skip.
+  Future<void> _skipHabit(TodayHabit item) async {
+    final repo = ref.read(habitRepositoryProvider);
+    final day = formatDate(_selectedDay);
+    await repo.skipHabitDay(item.habit.id, day);
+    if (!mounted) return;
+    showSkipUndo(
+      context,
+      ref,
+      habitName: item.habit.name,
+      onUndo: () => repo.unskipHabitDay(item.habit.id, day),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
@@ -247,7 +264,73 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
     _wasAllDone = vm.allDone;
 
-    final now = DateTime.now();
+    final now = ref.watch(todayNowProvider);
+    final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
+    final routineById = {for (final r in routines) r.id: r};
+    final currentBlock = timeBlockAt([
+      for (final r in routines)
+        ?timeBlockDefForRoutine(
+          routineId: r.id,
+          name: r.name,
+          startMinute: r.startMinute,
+          endMinute: r.endMinute,
+        ),
+    ], now);
+    // Sections stack and scroll (they are not navigation pages). All
+    // sections stay expanded so check-ins are never hidden; the current
+    // block is only badged. When nothing is routed, keep the single legacy
+    // "Habits" section exactly as before.
+    final hasRoutedSections = vm.byRoutine.keys.any((id) => id != 0);
+    Widget dueTile(TodayHabit item) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _TodayHabitTile(
+        key: ValueKey('today-habit-${item.habit.id}'),
+        item: item,
+        onToggle: () => _toggleHabit(item),
+        onAddAmount: () => _addAmount(item),
+        onRemoveAmount: () => _removeAmount(item),
+        onCompleteGoal: () => _completeGoal(item),
+        onSkipToday: item.checkedToday ? null : () => _skipHabit(item),
+      ),
+    );
+    final orderedIds = _orderedRoutineSectionIds(vm, routineById);
+    final habitSections = <Widget>[
+      if (vm.habits.isNotEmpty && !hasRoutedSections)
+        _entrancedSection(0, 'habits', [
+          _SectionHeader(
+            title: l10n.sectionHabits,
+            count: vm.habits.length,
+            color: theme.colorScheme.primary,
+            theme: theme,
+          ),
+          for (final item in vm.habits) dueTile(item),
+          const SizedBox(height: 12),
+        ]),
+    ];
+    if (hasRoutedSections) {
+      for (var s = 0; s < orderedIds.length; s++) {
+        final id = orderedIds[s];
+        final routine = routineById[id];
+        habitSections.add(
+          _entrancedSection(s, 'routine-$id', [
+            _SectionHeader(
+              title: id == 0 ? l10n.anyTime : (routine?.name ?? l10n.anyTime),
+              count: vm.byRoutine[id]!.length,
+              color: routine == null
+                  ? theme.colorScheme.primary
+                  : AppSurfaces.graphic(
+                      theme.colorScheme,
+                      Color(routine.color),
+                    ),
+              theme: theme,
+              badge: currentBlock?.routineId == id ? l10n.timeBlockNow : null,
+            ),
+            for (final item in vm.byRoutine[id]!) dueTile(item),
+            const SizedBox(height: 12),
+          ]),
+        );
+      }
+    }
     final locale = Localizations.localeOf(context).toLanguageTag();
     final isToday = ref.watch(isViewingTodayProvider);
     final firstWeekday = firstWeekdayOf(
@@ -393,58 +476,42 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 ),
                                 const SizedBox(height: 16),
                               ],
-                              if (vm.habits.isNotEmpty) ...[
-                                _entrancedSection(0, 'habits', [
-                                  _SectionHeader(
-                                    title: l10n.sectionHabits,
-                                    count: vm.habits.length,
-                                    color: theme.colorScheme.primary,
-                                    theme: theme,
-                                  ),
-                                  for (final item in vm.habits)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: _TodayHabitTile(
-                                        key: ValueKey(
-                                          'today-habit-${item.habit.id}',
-                                        ),
-                                        item: item,
-                                        onToggle: () => _toggleHabit(item),
-                                        onAddAmount: () => _addAmount(item),
-                                        onRemoveAmount: () =>
-                                            _removeAmount(item),
-                                        onCompleteGoal: () =>
-                                            _completeGoal(item),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 12),
-                                ]),
-                              ],
+                              ...habitSections,
                               if (quitHabits.isNotEmpty) ...[
-                                _entrancedSection(1, 'quit', [
-                                  _SectionHeader(
-                                    title: l10n.kindQuit,
-                                    count: quitHabits.length,
-                                    color: theme.colorScheme.tertiary,
-                                    theme: theme,
-                                  ),
-                                  for (final habit in quitHabits)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: HabitCard(
-                                        key: ValueKey('today-quit-${habit.id}'),
-                                        habit: habit,
-                                        onTap: () => context.pushNamed(
-                                          AppRouteNames.habitDetail,
-                                          pathParameters: {'id': '${habit.id}'},
-                                        ),
-                                        onCheckIn: () {},
-                                        onLogRelapse: () =>
-                                            _logRelapse(habit.id),
-                                      ),
+                                _entrancedSection(
+                                  habitSections.length,
+                                  'quit',
+                                  [
+                                    _SectionHeader(
+                                      title: l10n.kindQuit,
+                                      count: quitHabits.length,
+                                      color: theme.colorScheme.tertiary,
+                                      theme: theme,
                                     ),
-                                  const SizedBox(height: 12),
-                                ]),
+                                    for (final habit in quitHabits)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        child: HabitCard(
+                                          key: ValueKey(
+                                            'today-quit-${habit.id}',
+                                          ),
+                                          habit: habit,
+                                          onTap: () => context.pushNamed(
+                                            AppRouteNames.habitDetail,
+                                            pathParameters: {
+                                              'id': '${habit.id}',
+                                            },
+                                          ),
+                                          onCheckIn: () {},
+                                          onLogRelapse: () =>
+                                              _logRelapse(habit.id),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                ),
                               ],
                               if (pausedHabits.isNotEmpty) ...[
                                 const SizedBox(height: 12),
@@ -521,6 +588,32 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       ),
     );
   }
+}
+
+/// Orders Today habit sections: time-blocked routines by `startMinute`,
+/// then unblocked routines (by `sortOrder`), then unrouted habits (key 0,
+/// "Any time") last. Documented local decision.
+List<int> _orderedRoutineSectionIds(
+  TodayViewModel vm,
+  Map<int, Routine> routineById,
+) {
+  int rank(int id) {
+    if (id == 0) return 2;
+    return routineById[id]?.startMinute != null ? 0 : 1;
+  }
+
+  return vm.byRoutine.keys.toList()..sort((a, b) {
+    if (rank(a) != rank(b)) return rank(a).compareTo(rank(b));
+    final ra = routineById[a];
+    final rb = routineById[b];
+    final startA = ra?.startMinute ?? 1 << 30;
+    final startB = rb?.startMinute ?? 1 << 30;
+    if (startA != startB) return startA.compareTo(startB);
+    final orderA = ra?.sortOrder ?? 0;
+    final orderB = rb?.sortOrder ?? 0;
+    if (orderA != orderB) return orderA.compareTo(orderB);
+    return (ra?.name ?? '').compareTo(rb?.name ?? '');
+  });
 }
 
 /// Wraps one dashboard section in a bounded spring entrance. Index is fixed
@@ -811,12 +904,16 @@ class _SectionHeader extends StatelessWidget {
     required this.count,
     required this.color,
     required this.theme,
+    this.badge,
   });
 
   final String title;
   final int count;
   final Color color;
   final M3EThemeData theme;
+
+  /// Optional trailing badge (e.g. "Now" on the current time block).
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -837,13 +934,33 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            title,
-            style: theme.typography.emphasized.titleSmall.copyWith(
-              color: theme.colorScheme.onSurface,
+          // Expanded so long routine names wrap/ellipsize instead of
+          // overflowing the row at 320dp with large text.
+          Expanded(
+            child: Text(
+              title,
+              style: theme.typography.emphasized.titleSmall.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(width: 8),
+          if (badge != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(AppShape.pill),
+              ),
+              child: Text(
+                badge!,
+                style: theme.typography.emphasized.labelSmall.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
             decoration: BoxDecoration(
@@ -873,6 +990,7 @@ class _TodayHabitTile extends StatelessWidget {
     required this.onAddAmount,
     required this.onRemoveAmount,
     required this.onCompleteGoal,
+    this.onSkipToday,
     super.key,
   });
 
@@ -882,6 +1000,12 @@ class _TodayHabitTile extends StatelessWidget {
   final VoidCallback onRemoveAmount;
   final VoidCallback onCompleteGoal;
 
+  /// Long-press target for the explicit Skip action (null for checked
+  /// habits). Today tiles have no competing long-press (check pills and
+  /// steppers keep their taps), so long-press is conflict-free here —
+  /// unlike the Habits tab, where long-press is multi-select.
+  final VoidCallback? onSkipToday;
+
   @override
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
@@ -889,90 +1013,128 @@ class _TodayHabitTile extends StatelessWidget {
     final habit = item.habit;
     final color = Color(habit.color);
     final measurable = item.targetAmount != null;
+    final skip = item.checkedToday ? null : onSkipToday;
 
-    return M3ECard(
-      variant: M3ECardVariant.filled,
-      // M3 filled cards keep surfaceContainerHighest; a low-alpha accent wash
-      // adds identity without changing the foreground role.
-      color: item.checkedToday
+    return GestureDetector(
+      onLongPress: skip == null
           ? null
-          : AppSurfaces.tint(theme.colorScheme, color),
-      border: item.checkedToday
-          ? null
-          : BorderSide(color: AppSurfaces.accentBorder(color)),
-      // M3 card left/right padding is 16dp.
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          MorphingShape(
-            from: M3EShapeKind.cookie6Sided,
-            to: M3EShapeKind.cookie9Sided,
-            active: item.checkedToday,
-            size: 38,
-            color: color.withValues(alpha: 0.18),
-            activeColor: color.withValues(alpha: 0.28),
-            childBuilder: (t) => Icon(
-              habitIconForKey(habit.iconKey),
-              size: 19 * (0.96 + 0.04 * t),
-              color: theme.colorScheme.onSurfaceVariant,
+          : () => _confirmSkipToday(context, habit.name, skip),
+      child: M3ECard(
+        variant: M3ECardVariant.filled,
+        // M3 filled cards keep surfaceContainerHighest; a low-alpha accent wash
+        // adds identity without changing the foreground role.
+        color: item.checkedToday
+            ? null
+            : AppSurfaces.tint(theme.colorScheme, color),
+        border: item.checkedToday
+            ? null
+            : BorderSide(color: AppSurfaces.accentBorder(color)),
+        // M3 card left/right padding is 16dp.
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            MorphingShape(
+              from: M3EShapeKind.cookie6Sided,
+              to: M3EShapeKind.cookie9Sided,
+              active: item.checkedToday,
+              size: 38,
+              color: color.withValues(alpha: 0.18),
+              activeColor: color.withValues(alpha: 0.28),
+              childBuilder: (t) => Icon(
+                habitIconForKey(habit.iconKey),
+                size: 19 * (0.96 + 0.04 * t),
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  habit.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.typography.baseline.titleMedium.copyWith(
-                    decoration: item.checkedToday
-                        ? TextDecoration.lineThrough
-                        : null,
-                    color: item.checkedToday
-                        ? theme.colorScheme.onSurfaceVariant
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-                if (measurable) ...[
-                  const SizedBox(height: 4),
-                  _AmountBar(
-                    progress: item.amountProgress,
-                    semanticLabel: l10n.amountProgress(
-                      _formatAmount(item.amountToday ?? 0),
-                      _formatAmount(item.targetAmount ?? 1),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    habit.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.typography.baseline.titleMedium.copyWith(
+                      decoration: item.checkedToday
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color: item.checkedToday
+                          ? theme.colorScheme.onSurfaceVariant
+                          : theme.colorScheme.onSurface,
                     ),
                   ),
+                  if (measurable) ...[
+                    const SizedBox(height: 4),
+                    _AmountBar(
+                      progress: item.amountProgress,
+                      semanticLabel: l10n.amountProgress(
+                        _formatAmount(item.amountToday ?? 0),
+                        _formatAmount(item.targetAmount ?? 1),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          _HabitStreakBadge(habitId: habit.id),
-          const SizedBox(width: 12),
-          if (measurable)
-            _AmountStepper(
-              item: item,
-              color: color,
-              l10n: l10n,
-              onAdd: onAddAmount,
-              onRemove: onRemoveAmount,
-              onComplete: onCompleteGoal,
-            )
-          else
-            CheckPill(
-              checked: item.checkedToday,
-              activeColor: color,
-              onChanged: (_) => onToggle(),
-              semanticLabel: item.checkedToday
-                  ? l10n.undoCheckInHabit(habit.name)
-                  : l10n.checkInHabit(habit.name),
-            ),
-        ],
+            const SizedBox(width: 8),
+            _HabitStreakBadge(habitId: habit.id),
+            const SizedBox(width: 12),
+            if (measurable)
+              _AmountStepper(
+                item: item,
+                color: color,
+                l10n: l10n,
+                onAdd: onAddAmount,
+                onRemove: onRemoveAmount,
+                onComplete: onCompleteGoal,
+              )
+            else
+              CheckPill(
+                checked: item.checkedToday,
+                activeColor: color,
+                onChanged: (_) => onToggle(),
+                semanticLabel: item.checkedToday
+                    ? l10n.undoCheckInHabit(habit.name)
+                    : l10n.checkInHabit(habit.name),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Confirms the explicit Skip from a Today tile's long-press (dialog pattern
+/// mirrors the relapse dialog), then runs [onSkip] which records the skip
+/// and shows the undo snackbar.
+Future<void> _confirmSkipToday(
+  BuildContext context,
+  String habitName,
+  VoidCallback onSkip,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await M3EDialog.show<bool>(
+    context,
+    dialog: M3EDialog(
+      title: l10n.skipToday,
+      content: Text(l10n.skipTodayBody(habitName)),
+      actions: [
+        M3EButton(
+          style: M3EButtonStyle.text,
+          onPressed: () => Navigator.of(context).pop(false),
+          label: Text(l10n.cancel),
+        ),
+        M3EButton(
+          key: const ValueKey('skip-today-confirm'),
+          style: M3EButtonStyle.text,
+          onPressed: () => Navigator.of(context).pop(true),
+          label: Text(l10n.skipToday),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) onSkip();
 }
 
 /// Formats a measurable amount without a trailing ".0".

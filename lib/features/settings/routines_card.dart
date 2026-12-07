@@ -1,10 +1,13 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../domain/time_blocks.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
@@ -46,7 +49,25 @@ class RoutinesCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(routines[i].name)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(routines[i].name),
+                        if (routines[i].startMinute != null &&
+                            routines[i].endMinute != null)
+                          Text(
+                            '${AppFormat.timeOfDay(context, routines[i].startMinute!)}'
+                            ' – '
+                            '${AppFormat.timeOfDay(context, routines[i].endMinute!)}',
+                            style: theme.typography.baseline.labelSmall
+                                .copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                      ],
+                    ),
+                  ),
                   M3EIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.arrow_upward),
@@ -119,6 +140,8 @@ class RoutinesCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final controller = TextEditingController(text: routine?.name ?? '');
     var color = routine?.color ?? kHabitColors.first;
+    var startMinute = routine?.startMinute;
+    var endMinute = routine?.endMinute;
     final saved = await M3EDialog.show<bool>(
       context,
       dialog: StatefulBuilder(
@@ -168,6 +191,92 @@ class RoutinesCard extends ConsumerWidget {
                     ),
                 ],
               ),
+              const SizedBox(height: 16),
+              // Optional same-day time block (no overnight wrap in v1):
+              // both endpoints required, start before end. Clearable.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.routineBlockStart,
+                      style: theme.typography.baseline.titleSmall,
+                    ),
+                  ),
+                  M3EButton(
+                    key: const ValueKey('routine-block-start'),
+                    style: M3EButtonStyle.tonal,
+                    onPressed: () async {
+                      final picked = await M3ETimePicker.show(
+                        context,
+                        initialTime: M3ETime(
+                          hour: (startMinute ?? 9 * 60) ~/ 60,
+                          minute: (startMinute ?? 0) % 60,
+                        ),
+                      );
+                      if (picked != null) {
+                        setState(
+                          () => startMinute = picked.hour * 60 + picked.minute,
+                        );
+                      }
+                    },
+                    label: Text(
+                      startMinute == null
+                          ? l10n.routineBlockUnset
+                          : AppFormat.timeOfDay(context, startMinute!),
+                    ),
+                  ),
+                  if (startMinute != null)
+                    M3EIconButton(
+                      variant: M3EIconButtonVariant.standard,
+                      icon: const Icon(M3EIcons.close),
+                      tooltip: l10n.routineBlockClear,
+                      key: const ValueKey('routine-block-start-clear'),
+                      onPressed: () => setState(() => startMinute = null),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.routineBlockEnd,
+                      style: theme.typography.baseline.titleSmall,
+                    ),
+                  ),
+                  M3EButton(
+                    key: const ValueKey('routine-block-end'),
+                    style: M3EButtonStyle.tonal,
+                    onPressed: () async {
+                      final picked = await M3ETimePicker.show(
+                        context,
+                        initialTime: M3ETime(
+                          hour: (endMinute ?? 17 * 60) ~/ 60,
+                          minute: (endMinute ?? 0) % 60,
+                        ),
+                      );
+                      if (picked != null) {
+                        setState(
+                          () => endMinute = picked.hour * 60 + picked.minute,
+                        );
+                      }
+                    },
+                    label: Text(
+                      endMinute == null
+                          ? l10n.routineBlockUnset
+                          : AppFormat.timeOfDay(context, endMinute!),
+                    ),
+                  ),
+                  if (endMinute != null)
+                    M3EIconButton(
+                      variant: M3EIconButtonVariant.standard,
+                      icon: const Icon(M3EIcons.close),
+                      tooltip: l10n.routineBlockClear,
+                      key: const ValueKey('routine-block-end-clear'),
+                      onPressed: () => setState(() => endMinute = null),
+                    ),
+                ],
+              ),
             ],
           ),
           actions: [
@@ -193,6 +302,14 @@ class RoutinesCard extends ConsumerWidget {
       }
       return;
     }
+    if ((startMinute == null) != (endMinute == null) ||
+        (startMinute != null &&
+            !isValidTimeBlockRange(startMinute!, endMinute!))) {
+      if (context.mounted) {
+        M3ESnackbar.show(context, message: l10n.routineBlockInvalid);
+      }
+      return;
+    }
     final repo = ref.read(habitRepositoryProvider);
     final existing = await repo.getAllRoutines();
     if (existing.any(
@@ -208,9 +325,18 @@ class RoutinesCard extends ConsumerWidget {
         name,
         color,
         sortOrder: existing.isEmpty ? 0 : existing.last.sortOrder + 1,
+        startMinute: startMinute,
+        endMinute: endMinute,
       );
     } else {
-      await repo.updateRoutine(routine.copyWith(name: name, color: color));
+      await repo.updateRoutine(
+        routine.copyWith(
+          name: name,
+          color: color,
+          startMinute: Value(startMinute),
+          endMinute: Value(endMinute),
+        ),
+      );
     }
     if (context.mounted) {
       M3ESnackbar.show(context, message: l10n.routineSaved);

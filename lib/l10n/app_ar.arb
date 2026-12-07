@@ -674,6 +674,17 @@
       }
     }
   },
+  "anyTime": "في أي وقت",
+  "skipToday": "تخطي اليوم",
+  "a11ySkipToday": "تخطي {name} اليوم",
+  "skipTodayBody": "تخطي {name} اليوم؟ لن يُحتسب فشلاً.",
+  "habitSkipped": "تم تخطي {name} اليوم.",
+  "timeBlockNow": "الآن",
+  "routineBlockStart": "يبدأ",
+  "routineBlockEnd": "ينتهي",
+  "routineBlockUnset": "غير محدد",
+  "routineBlockClear": "مسح الوقت",
+  "routineBlockInvalid": "يجب أن يكون وقت البدء قبل وقت الانتهاء، وكلاهما مطلوب.",
   "a11yExpandPaused": "Show habits paused for vacation",
   "a11yResizePanes": "Resize panes",
   "detailEmptyTitle": "Select a habit",

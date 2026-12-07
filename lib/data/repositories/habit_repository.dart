@@ -124,13 +124,14 @@ class HabitRepository {
   Future<int> delete(int id) => _habits.deleteHabit(id);
 
   /// Deletes a habit and returns a snapshot covering its check-ins, freezes,
-  /// relapses and vacation scopes so Undo can bring all of them back.
+  /// relapses, vacation scopes and skips so Undo can bring all of them back.
   Future<HabitUndoSnapshot?> deleteWithUndo(int id) async {
     final habit = await getById(id);
     if (habit == null) return null;
     final checkins = await _habits.getCheckins(id);
     final freezes = await _habits.getFreezes(id);
     final relapses = await _habits.getRelapses(id);
+    final skips = await _habits.getSkips(id);
     final scopes = (await _habits.getAllVacationScopes())
         .where(
           (scope) =>
@@ -145,6 +146,7 @@ class HabitRepository {
       freezes: freezes,
       relapses: relapses,
       scopes: scopes,
+      skips: skips,
     );
   }
 
@@ -296,14 +298,21 @@ class HabitRepository {
 
   Future<List<Routine>> getAllRoutines() => _habits.getAllRoutines();
 
-  Future<int> createRoutine(String name, int color, {int sortOrder = 0}) =>
-      _habits.insertRoutine(
-        RoutinesCompanion.insert(
-          name: name,
-          color: color,
-          sortOrder: Value(sortOrder),
-        ),
-      );
+  Future<int> createRoutine(
+    String name,
+    int color, {
+    int sortOrder = 0,
+    int? startMinute,
+    int? endMinute,
+  }) => _habits.insertRoutine(
+    RoutinesCompanion.insert(
+      name: name,
+      color: color,
+      sortOrder: Value(sortOrder),
+      startMinute: Value(startMinute),
+      endMinute: Value(endMinute),
+    ),
+  );
 
   Future<bool> updateRoutine(Routine routine) => _habits.updateRoutine(routine);
 

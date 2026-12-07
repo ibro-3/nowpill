@@ -22,6 +22,7 @@ class HabitUndoSnapshot extends UndoSnapshot {
     required this.freezes,
     required this.relapses,
     required this.scopes,
+    required this.skips,
   });
 
   final Habit habit;
@@ -29,6 +30,7 @@ class HabitUndoSnapshot extends UndoSnapshot {
   final List<HabitFreeze> freezes;
   final List<HabitRelapse> relapses;
   final List<VacationScope> scopes;
+  final List<HabitSkip> skips;
 
   @override
   List<String> get uuids => [
@@ -37,6 +39,7 @@ class HabitUndoSnapshot extends UndoSnapshot {
     ...freezes.map((f) => f.uuid),
     ...relapses.map((r) => r.uuid),
     ...scopes.map((s) => s.uuid),
+    ...skips.map((s) => s.uuid),
   ];
 }
 
@@ -64,6 +67,7 @@ Future<void> restoreDeleted(AppDatabase db, UndoSnapshot snapshot) async {
         :final freezes,
         :final relapses,
         :final scopes,
+        :final skips,
       ):
         await db
             .into(db.habits)
@@ -100,6 +104,14 @@ Future<void> restoreDeleted(AppDatabase db, UndoSnapshot snapshot) async {
               .into(db.vacationScopes)
               .insert(
                 scope.toCompanion(true).copyWith(updatedAt: Value(now)),
+                mode: InsertMode.insertOrReplace,
+              );
+        }
+        for (final skip in skips) {
+          await db
+              .into(db.habitSkips)
+              .insert(
+                skip.toCompanion(true).copyWith(updatedAt: Value(now)),
                 mode: InsertMode.insertOrReplace,
               );
         }

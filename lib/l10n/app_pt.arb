@@ -674,6 +674,17 @@
       }
     }
   },
+  "anyTime": "A qualquer hora",
+  "skipToday": "Pular hoje",
+  "a11ySkipToday": "Pular {name} hoje",
+  "skipTodayBody": "Pular {name} hoje? Não conta como falha.",
+  "habitSkipped": "{name} pulado por hoje.",
+  "timeBlockNow": "Agora",
+  "routineBlockStart": "Começa",
+  "routineBlockEnd": "Termina",
+  "routineBlockUnset": "Não definido",
+  "routineBlockClear": "Limpar horário",
+  "routineBlockInvalid": "A hora de início deve ser anterior à de término, e ambas são obrigatórias.",
   "a11yExpandPaused": "Show habits paused for vacation",
   "a11yResizePanes": "Resize panes",
   "detailEmptyTitle": "Select a habit",
