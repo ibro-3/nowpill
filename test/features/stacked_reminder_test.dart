@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -14,6 +18,7 @@ import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/reminder_planner.dart';
 import 'package:nowpill/features/habits/habit_editor_sheet.dart';
+import 'package:timezone/timezone.dart' show TZDateTime;
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -24,6 +29,14 @@ class RecordingNotificationService extends NotificationService {
   RecordingNotificationService() : super();
 
   final Map<int, ReminderOccurrence> byId = {};
+
+  /// Number of [scheduleAll] calls entered (used by the interleaving test
+  /// to know the concurrent call has reached the gate).
+  int scheduleEntries = 0;
+
+  /// When set, [scheduleAll] awaits this before recording, simulating a
+  /// slow platform schedule call.
+  Future<void>? scheduleGate;
 
   Iterable<ReminderOccurrence> get scheduled => byId.values;
 
@@ -38,12 +51,66 @@ class RecordingNotificationService extends NotificationService {
     Iterable<ReminderOccurrence> occurrences, {
     required int Function(ReminderOccurrence, int) idFor,
   }) async {
+    scheduleEntries++;
+    final gate = scheduleGate;
+    if (gate != null) await gate;
     var slot = 0;
     for (final occ in occurrences) {
       byId[idFor(occ, slot)] = occ;
       slot++;
     }
   }
+}
+
+/// Records immediate-show vs zoned-schedule calls on the plugin the real
+/// [NotificationService] talks to.
+class RecordingPlugin implements FlutterLocalNotificationsPlugin {
+  final List<(int, String?)> shown = [];
+  final List<int> zonedScheduled = [];
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+    onDidReceiveBackgroundNotificationResponse,
+  }) async => true;
+
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) async {
+    shown.add((id, payload));
+  }
+
+  @override
+  Future<void> zonedSchedule({
+    required int id,
+    required TZDateTime scheduledDate,
+    required NotificationDetails notificationDetails,
+    required AndroidScheduleMode androidScheduleMode,
+    String? title,
+    String? body,
+    String? payload,
+    DateTimeComponents? matchDateTimeComponents,
+  }) async {
+    zonedScheduled.add(id);
+  }
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  T? resolvePlatformSpecificImplementation<
+    T extends FlutterLocalNotificationsPlatform
+  >() => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Task 7: habit-stacking reminders and morning/evening briefings.
@@ -56,11 +123,14 @@ void main() {
   final now = DateTime(2026, 11, 23, 8);
   final todayKey = formatDate(now);
 
-  ReminderCoordinator makeCoordinator({AppSettings? settings}) {
+  ReminderCoordinator makeCoordinator({
+    AppSettings? settings,
+    DateTime Function()? clock,
+  }) {
     return ReminderCoordinator(
       habits: habits,
       notifications: notifications,
-      clock: () => now,
+      clock: clock ?? () => now,
       settings: settings == null ? null : () => settings,
     );
   }
@@ -177,6 +247,175 @@ void main() {
         expect(notifications.byId, hasLength(2));
       },
     );
+
+    test(
+      'zero-delay prompt overdue at reschedule is shown, not dropped',
+      () async {
+        var current = now;
+        final coordinator = makeCoordinator(clock: () => current);
+        addTearDown(coordinator.dispose);
+        final triggerId = await createStacked(name: 'Meditate');
+        await createStacked(name: 'Water', afterId: triggerId, delayMinutes: 0);
+
+        await coordinator.onHabitCheckedIn(triggerId, todayKey);
+        expect(notifications.labelled('Water'), hasLength(1));
+        expect(notifications.labelled('Water').single.when, now);
+
+        // The 0-delay prompt is already due when the debounced reschedule
+        // runs (its cancelAll would have dismissed the immediate show): it
+        // must be shown again, not silently dropped as overdue.
+        current = now.add(const Duration(minutes: 1));
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), hasLength(1));
+
+        // Once shown at reschedule it is delivered, so later reschedules
+        // do not keep re-prompting.
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), isEmpty);
+      },
+    );
+
+    test(
+      'stacked prompt added mid-reschedule survives and re-applies later',
+      () async {
+        final coordinator = makeCoordinator();
+        addTearDown(coordinator.dispose);
+        final waterTriggerId = await createStacked(name: 'Meditate');
+        await createStacked(
+          name: 'Water',
+          afterId: waterTriggerId,
+          delayMinutes: 15,
+        );
+        final readTriggerId = await createStacked(name: 'Stretch');
+        await createStacked(
+          name: 'Read',
+          afterId: readTriggerId,
+          delayMinutes: 15,
+        );
+
+        await coordinator.onHabitCheckedIn(waterTriggerId, todayKey);
+        expect(notifications.labelled('Water'), hasLength(1));
+
+        // Block the reschedule's re-apply of Water inside scheduleAll,
+        // then add Read's stacked prompt concurrently.
+        notifications.scheduleEntries = 0;
+        final gate = Completer<void>();
+        notifications.scheduleGate = gate.future;
+        final reschedule = coordinator.rescheduleAll();
+        // Wait until the reschedule has snapshotted the pending map and
+        // is blocked re-applying Water inside scheduleAll.
+        for (var i = 0; i < 100 && notifications.scheduleEntries < 1; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(notifications.scheduleEntries, greaterThanOrEqualTo(1));
+        final concurrent = coordinator.onHabitCheckedIn(
+          readTriggerId,
+          todayKey,
+        );
+        for (var i = 0; i < 100 && notifications.scheduleEntries < 2; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(notifications.scheduleEntries, greaterThanOrEqualTo(2));
+        notifications.scheduleGate = null;
+        gate.complete();
+        await reschedule;
+        await concurrent;
+        expect(notifications.labelled('Water'), hasLength(1));
+        expect(notifications.labelled('Read'), hasLength(1));
+
+        // Both pending prompts must still be intact for the next
+        // reschedule (which cancels everything first): the mid-reschedule
+        // addition must not be wiped.
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), hasLength(1));
+        expect(notifications.labelled('Read'), hasLength(1));
+      },
+    );
+  });
+
+  group('stream-diff stacking trigger', () {
+    test(
+      'historical check-in added after launch does not fire; today does',
+      () async {
+        final coordinator = makeCoordinator();
+        addTearDown(coordinator.dispose);
+        final triggerId = await createStacked(name: 'Meditate');
+        await createStacked(
+          name: 'Water',
+          afterId: triggerId,
+          delayMinutes: 15,
+        );
+
+        coordinator.start();
+        // Let the first (seeding) check-in emission land.
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        // A backfill/restore-style historical row: diffs as new, but its
+        // day is not today, so no stacked prompt may fire for it.
+        await habits.checkIn(triggerId, '2026-11-22');
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        expect(notifications.labelled('Water'), isEmpty);
+
+        // A genuine today completion still fires.
+        await habits.checkIn(triggerId, todayKey);
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        final occ = notifications.labelled('Water');
+        expect(occ, hasLength(1));
+        expect(occ.single.dayKey, todayKey);
+      },
+    );
+  });
+
+  group('NotificationService due occurrences', () {
+    ReminderOccurrence dueOccurrence() => ReminderOccurrence(
+      when: DateTime.now().subtract(const Duration(minutes: 1)),
+      label: 'Water',
+      itemId: 7,
+      dayKey: todayKey,
+    );
+
+    test('past-due occurrence shows now instead of zoned-scheduling', () async {
+      final plugin = RecordingPlugin();
+      final service = NotificationService(plugin: plugin);
+      final occ = dueOccurrence();
+
+      await service.scheduleAll([occ], idFor: (_, _) => 42);
+
+      expect(plugin.shown, [(42, occ.payload)]);
+      expect(plugin.zonedScheduled, isEmpty);
+    });
+
+    test(
+      'past-due occurrence shows now on the timer-fallback platform',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final plugin = RecordingPlugin();
+        final service = NotificationService(plugin: plugin);
+        final occ = dueOccurrence();
+
+        await service.scheduleAll([occ], idFor: (_, _) => 42);
+
+        expect(plugin.shown, [(42, occ.payload)]);
+        expect(plugin.zonedScheduled, isEmpty);
+      },
+    );
+
+    test('future occurrence still zoned-schedules', () async {
+      final plugin = RecordingPlugin();
+      final service = NotificationService(plugin: plugin);
+      final occ = ReminderOccurrence(
+        when: DateTime.now().add(const Duration(hours: 1)),
+        label: 'Water',
+        itemId: 7,
+        dayKey: todayKey,
+      );
+
+      await service.scheduleAll([occ], idFor: (_, _) => 42);
+
+      expect(plugin.shown, isEmpty);
+      expect(plugin.zonedScheduled, [42]);
+    });
   });
 
   group('briefings', () {

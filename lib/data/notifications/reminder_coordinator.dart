@@ -80,7 +80,13 @@ class ReminderCoordinator {
     } else {
       for (final key in keys.difference(_seenCheckins)) {
         final parts = key.split('|');
-        unawaited(onHabitCheckedIn(int.parse(parts[0]), parts[1]));
+        // Only today's completions fire stacking. Rows added after launch
+        // for past days (replace-all restore, backfills) diff as new but
+        // are not fresh completions — prompting for them would carry a
+        // past dayKey whose Done payload checks in that past day.
+        if (parts[1] == formatDate(_clock())) {
+          unawaited(onHabitCheckedIn(int.parse(parts[0]), parts[1]));
+        }
       }
     }
     _seenCheckins = keys;
@@ -362,8 +368,11 @@ class ReminderCoordinator {
 
   /// Re-applies stacked prompts scheduled since the last full reschedule
   /// (which cancelled every pending notification), dropping those whose
-  /// target has since been checked in, paused, archived, or whose time
-  /// has already passed.
+  /// target has since been checked in, paused, or archived. A prompt
+  /// whose time has just passed — e.g. a 0-delay one cancelled by this
+  /// very reschedule before it could fire — is shown now via
+  /// `scheduleAll`'s due handling instead of being dropped silently,
+  /// and then retired.
   Future<void> _reschedulePendingStacked({
     required DateTime now,
     required List<Habit> habits,
@@ -372,9 +381,16 @@ class ReminderCoordinator {
     required List<vacation_domain.VacationScope> scopes,
   }) async {
     if (_pendingStacked.isEmpty) return;
+    // Swap the pending map out up front: prompts added by a concurrent
+    // onHabitCheckedIn (while the scheduleAll awaits below are in flight)
+    // land in the fresh map and must survive this re-apply. Kept entries
+    // are merged back afterwards only for keys that were not concurrently
+    // re-added, so a fresher prompt for the same target always wins.
+    final snapshot = Map<int, ReminderOccurrence>.from(_pendingStacked);
+    _pendingStacked.clear();
     final byId = {for (final h in habits) h.id: h};
     final kept = <int, ReminderOccurrence>{};
-    for (final entry in _pendingStacked.entries.toList()) {
+    for (final entry in snapshot.entries) {
       final target = byId[entry.key];
       final occ = entry.value;
       final dayKey = occ.dayKey;
@@ -393,15 +409,24 @@ class ReminderCoordinator {
         windowStart: day,
         windowEnd: day,
       );
-      if (paused.contains(dayKey) || !occ.when.isAfter(now)) continue;
+      if (paused.contains(dayKey)) continue;
+      if (!occ.when.isAfter(now)) {
+        // Just-overdue: show it now (scheduleAll shows due occurrences
+        // immediately) rather than dropping it undelivered. Not kept —
+        // it has been delivered.
+        await _notifications.scheduleAll([
+          occ,
+        ], idFor: (_, _) => stackedReminderId(target.id));
+        continue;
+      }
       kept[target.id] = occ;
       await _notifications.scheduleAll([
         occ,
       ], idFor: (_, _) => stackedReminderId(target.id));
     }
-    _pendingStacked
-      ..clear()
-      ..addAll(kept);
+    for (final entry in kept.entries) {
+      _pendingStacked.putIfAbsent(entry.key, () => entry.value);
+    }
   }
 
   /// Stops watching and cancels pending reminders.

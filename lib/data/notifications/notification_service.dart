@@ -229,6 +229,16 @@ class NotificationService {
   ) async {
     final labels = ServiceStrings.current;
     try {
+      // Already due — e.g. a 0-delay stacked prompt, whose time passes
+      // during the awaits before this call. Show it immediately (with
+      // the occurrence's own details/payload) instead of scheduling in
+      // the past: on the timer fallback a negative delay would be
+      // dropped, and on OS platforms a past zoned schedule races the
+      // next cancel-all reschedule.
+      if (!occ.when.isAfter(DateTime.now())) {
+        await _showOccurrence(id, occ);
+        return;
+      }
       if (supportsOsScheduling) {
         final when = tz.TZDateTime.from(occ.when, tz.local);
         await _plugin.zonedSchedule(
@@ -253,6 +263,20 @@ class NotificationService {
     } catch (_) {
       // Guarded: a scheduling failure must not break the UI flow.
     }
+  }
+
+  /// Shows [occ] immediately with its own details and payload (so the
+  /// Done/Snooze actions apply), for occurrences already due when
+  /// scheduling reaches them.
+  Future<void> _showOccurrence(int id, ReminderOccurrence occ) async {
+    final labels = ServiceStrings.current;
+    await _plugin.show(
+      id: id,
+      title: labels.title,
+      body: occ.label,
+      notificationDetails: _details(occ: occ),
+      payload: occ.payload,
+    );
   }
 
   /// Cancels a single reminder by id (OS schedule or in-app timer).
