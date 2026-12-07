@@ -253,6 +253,12 @@ final habitStrengthProvider = Provider.family<StrengthResult, int>((
     intervalDays: habit.intervalDays,
     targetPerMonth: habit.targetPerMonth,
   );
+  // Persisted freeze rows exist only in manual mode; in auto mode the
+  // streak replay derives the bridged dates (and in manual mode replays
+  // the same rows). Union both so token-bridged misses observe the frozen
+  // value instead of 0.0. The streak provider never watches this one, so
+  // there is no dependency cycle.
+  final replayFrozen = ref.watch(habitStreakProvider(habitId)).frozenDates;
 
   return computeHabitStrength(
     schedule: schedule,
@@ -264,7 +270,7 @@ final habitStrengthProvider = Provider.family<StrengthResult, int>((
       for (final c in checkins)
         if (c.amount != null) c.date: c.amount!,
     },
-    frozenDates: freezes.map((f) => f.date).toSet(),
+    frozenDates: {...freezes.map((f) => f.date), ...replayFrozen},
     skippedDates: skips.map((s) => s.date).toSet(),
     pausedDates: paused,
     kind: habit.kind,
