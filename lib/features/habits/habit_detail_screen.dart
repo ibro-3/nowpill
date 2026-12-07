@@ -3,9 +3,11 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/connected_choice_group.dart';
+import '../../data/export/share_card_service.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+import '../../domain/heatmap.dart';
 import '../../domain/insights_engine.dart';
 import '../../domain/streak_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -230,6 +232,71 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Renders the off-screen year card for this habit and opens the platform
+  /// share sheet with the PNG. Any failure (capture, file write, share)
+  /// surfaces as a snackbar instead of an unhandled error.
+  Future<void> _shareYearCard() async {
+    final l10n = AppLocalizations.of(context);
+    final scheme = M3ETheme.of(context).colorScheme;
+    final habit = ref.read(habitProvider(widget.habitId)).value;
+    if (habit == null) return;
+    final checkins =
+        ref.read(habitCheckinsProvider(widget.habitId)).value ?? const [];
+    final relapses =
+        ref.read(habitRelapsesProvider(widget.habitId)).value ?? const [];
+    final skips =
+        ref.read(habitSkipsProvider(widget.habitId)).value ?? const [];
+    final paused = ref.read(
+      pausedDaysProvider((
+        start: habit.createdAt.toLocal(),
+        habitUuid: habit.uuid,
+        routineUuid: habit.routineUuid,
+      )),
+    );
+    final schedule = ref.read(habitScheduleProvider(widget.habitId));
+    final streak = ref.read(habitStreakProvider(widget.habitId));
+    final now = DateTime.now();
+    final weeks = yearHeatmapWeeks(
+      today: now,
+      startDate: habit.createdAt.toLocal(),
+      schedule: schedule,
+      checkins: checkins.map((c) => c.date).toSet(),
+      frozenDates: streak.frozenDates,
+      targetAmount: habit.targetAmount,
+      amounts: {
+        for (final c in checkins)
+          if (c.amount != null) c.date: c.amount!,
+      },
+      kind: habit.kind,
+      relapses: relapses.map((r) => r.date).toSet(),
+      pausedDates: paused,
+      skippedDates: skips.map((s) => s.date).toSet(),
+    );
+    final days = [for (final week in weeks) ...week.states];
+    final firstYear = weeks.first.monday.year;
+    final yearLabel = firstYear == now.year
+        ? '${now.year}'
+        : '$firstYear–${now.year}';
+    final service = ShareCardService(context: context);
+    try {
+      final file = await service.renderYearCard(
+        habit: habit,
+        days: days,
+        yearLabel: yearLabel,
+        brightness: scheme.brightness,
+        scheme: scheme,
+        currentStreak: streak.currentStreak,
+        bestStreak: streak.bestStreak,
+      );
+      if (!mounted) return;
+      await service.shareYearCard(file, subject: habit.name);
+    } catch (_) {
+      if (mounted) {
+        M3ESnackbar.show(context, message: l10n.shareYearCardFailed);
+      }
+    }
+  }
+
   Future<void> _confirmDelete() async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await M3EDialog.show<bool>(
@@ -320,6 +387,32 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
             icon: const Icon(M3EIcons.edit),
             tooltip: l10n.editHabit,
             onPressed: () => showHabitEditor(context, habit: habit),
+          ),
+          PopupMenuButton<String>(
+            key: const ValueKey('habit-share-menu'),
+            tooltip: l10n.shareYearCard,
+            icon: Icon(
+              M3EIcons.more_vert,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            onSelected: (_) => _shareYearCard(),
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'share-year-card',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      M3EIcons.share,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(AppLocalizations.of(context).shareYearCard),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

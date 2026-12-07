@@ -982,5 +982,29 @@
   },
   "@languageArabic": {
     "description": "Endonym for Arabic in the language picker"
-  }
+  },
+  "templateCategoryHealth": "الصحة",
+  "templateCategoryMind": "الذهن",
+  "templateCategoryWork": "العمل",
+  "templateCategoryHome": "المنزل",
+  "templateCategoryQuit": "الإقلاع",
+  "templateStretch": "التمدد لخمس دقائق",
+  "templateWalk": "المشي لفترة قصيرة",
+  "templateMeditate": "الجلوس بهدوء لبضع دقائق",
+  "templateJournal": "كتابة ثلاثة أسطر في دفتر يوميات",
+  "templateScreenFree": "إبقاء الساعة الأخيرة خالية من الشاشات",
+  "templateStudy": "دراسة موضوع صغير",
+  "templateFocus": "إنجاز كتلة عمل مركزة",
+  "templatePlanWeek": "تخطيط الأسبوع المقبل",
+  "templateShutdown": "إنهاء اليوم بطقوس إغلاق",
+  "templateTidy": "ترتيب سطح واحد",
+  "templateWashUp": "غسل الصحون بعد الوجبات",
+  "templateHouseplants": "ري نباتات المنزل",
+  "templateNoSugar": "بدون سكر مضاف",
+  "templateNoScrolling": "بدون تمرير لا نهائي",
+  "startFromTemplate": "البدء من قالب",
+  "templateMoreTitle": "أفكار أخرى لتجرّبها",
+  "onboardingTemplateHint": "انقر قالبًا لتعديله قبل إنشائه.",
+  "shareYearCard": "مشاركة بطاقة العام",
+  "shareYearCardFailed": "تعذر إنشاء بطاقة العام. حاول مرة أخرى."
 }

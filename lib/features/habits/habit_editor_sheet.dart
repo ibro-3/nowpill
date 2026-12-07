@@ -12,26 +12,37 @@ import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+import '../../domain/habit_templates.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'habit_icons.dart';
 import 'habit_providers.dart';
+import 'widgets/template_picker.dart';
 
 /// Opens the habit editor sheet. Pass [habit] to edit, or null to create.
-Future<void> showHabitEditor(BuildContext context, {Habit? habit}) {
+/// A [template] pre-fills a *new* habit; nothing is saved until the user
+/// confirms with the editor's save button.
+Future<void> showHabitEditor(
+  BuildContext context, {
+  Habit? habit,
+  HabitTemplate? template,
+}) {
   final l10n = AppLocalizations.of(context);
   return M3EBottomSheet.showAdaptive<void>(
     context,
     title: habit == null ? l10n.newHabit : l10n.editHabit,
     initialValue: M3EBottomSheetValue.expanded,
     expandToFullScreen: true,
-    builder: (context) => HabitEditorForm(habit: habit),
+    builder: (context) => HabitEditorForm(habit: habit, template: template),
   );
 }
 
 class HabitEditorForm extends ConsumerStatefulWidget {
-  const HabitEditorForm({this.habit, super.key});
+  const HabitEditorForm({this.habit, this.template, super.key});
 
   final Habit? habit;
+
+  /// Catalogue template to pre-fill a new habit from (ignored when editing).
+  final HabitTemplate? template;
 
   @override
   ConsumerState<HabitEditorForm> createState() => HabitEditorFormState();
@@ -85,6 +96,69 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         ? (h?.createdAt.toLocal() ?? DateTime.now())
         : null;
     _routineId = h?.routineId;
+  }
+
+  bool _templateApplied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Applying a template needs the localizations, which may only be read
+    // from a dependency ancestor after initState has completed.
+    final template = widget.template;
+    if (!_templateApplied && widget.habit == null && template != null) {
+      _templateApplied = true;
+      _applyTemplateFields(template, AppLocalizations.of(context));
+    }
+  }
+
+  /// Copies a template's fields into the form state. Pure pre-fill: the
+  /// habit is only created once the user taps the editor's save button.
+  void _applyTemplateFields(HabitTemplate template, AppLocalizations l10n) {
+    _name.text = templateNameFor(l10n, template);
+    final amount = template.targetAmount;
+    _targetAmount.text = amount == null
+        ? ''
+        : (amount == amount.roundToDouble()
+              ? amount.toInt().toString()
+              : amount.toString());
+    _iconKey = kHabitIcons.any((h) => h.key == template.iconKey)
+        ? template.iconKey
+        : 'spark';
+    _color = kHabitColors[template.colorRole];
+    _scheduleType = template.scheduleType;
+    _weekdays = (template.weekdays ?? const []).toSet();
+    _targetPerWeek = template.targetPerWeek ?? 3;
+    _kind = template.kind;
+    _quitDate = _kind == HabitKind.quit ? DateTime.now() : null;
+  }
+
+  Future<void> _pickTemplate() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await M3EDialog.show<HabitTemplate>(
+      context,
+      dialog: M3EDialog(
+        title: l10n.startFromTemplate,
+        content: SizedBox(
+          height: 440,
+          child: SingleChildScrollView(
+            child: TemplatePicker(
+              onPick: (template) => Navigator.of(context).pop(template),
+            ),
+          ),
+        ),
+        actions: [
+          M3EButton(
+            style: M3EButtonStyle.text,
+            label: Text(l10n.cancel),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _applyTemplateFields(picked, l10n));
+    }
   }
 
   Future<void> _createRoutine() async {
@@ -288,6 +362,19 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
       child: ListView(
         shrinkWrap: true,
         children: [
+          if (!_isEdit) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: M3EButton.icon(
+                key: const ValueKey('editor-start-from-template'),
+                onPressed: _pickTemplate,
+                style: M3EButtonStyle.tonal,
+                icon: const Icon(M3EIcons.auto_awesome),
+                label: Text(l10n.startFromTemplate),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           M3ETextField(
             controller: _name,
             label: l10n.habitName,

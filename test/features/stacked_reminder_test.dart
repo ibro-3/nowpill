@@ -509,6 +509,17 @@ void main() {
       final verticalScroll = find
           .descendant(of: form, matching: find.byType(Scrollable))
           .first;
+      // The editor's "Start from template" entry pushed the stacking
+      // section just below the lazy-build threshold at this height, so
+      // scroll to it first (same pattern as the Delay section below).
+      await tester.scrollUntilVisible(
+        find.text('After habit'),
+        300,
+        scrollable: verticalScroll,
+      );
+      final scrollState = tester.state<ScrollableState>(verticalScroll);
+      scrollState.position.jumpTo(scrollState.position.pixels);
+      await tester.pump();
       expect(find.text('After habit'), findsOneWidget);
       final triggerChip = find.descendant(
         of: form,
@@ -521,7 +532,6 @@ void main() {
       );
       // Stop any ballistic fling left by scrollUntilVisible — otherwise the
       // list keeps moving and taps land where the chip used to be.
-      final scrollState = tester.state<ScrollableState>(verticalScroll);
       scrollState.position.jumpTo(scrollState.position.pixels);
       await tester.pump();
       final chipHitArea = find.ancestor(

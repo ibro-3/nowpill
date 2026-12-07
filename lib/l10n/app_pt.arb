@@ -982,5 +982,29 @@
   },
   "@languageArabic": {
     "description": "Endonym for Arabic in the language picker"
-  }
+  },
+  "templateCategoryHealth": "Saúde",
+  "templateCategoryMind": "Mente",
+  "templateCategoryWork": "Trabalho",
+  "templateCategoryHome": "Casa",
+  "templateCategoryQuit": "Parar",
+  "templateStretch": "Alongar-se por cinco minutos",
+  "templateWalk": "Fazer uma caminhada curta",
+  "templateMeditate": "Sentar em silêncio por alguns minutos",
+  "templateJournal": "Escrever três linhas num diário",
+  "templateScreenFree": "Manter a última hora sem telas",
+  "templateStudy": "Estudar um tema pequeno",
+  "templateFocus": "Fazer um bloco de trabalho concentrado",
+  "templatePlanWeek": "Planear a semana seguinte",
+  "templateShutdown": "Fechar o dia com um ritual de encerramento",
+  "templateTidy": "Arrumar uma superfície",
+  "templateWashUp": "Lavar a louça após as refeições",
+  "templateHouseplants": "Regar as plantas da casa",
+  "templateNoSugar": "Sem açúcar adicionado",
+  "templateNoScrolling": "Sem rolagem infinita",
+  "startFromTemplate": "Começar a partir de um modelo",
+  "templateMoreTitle": "Mais ideias para experimentar",
+  "onboardingTemplateHint": "Toque num modelo para o editar antes de o criar.",
+  "shareYearCard": "Partilhar cartão anual",
+  "shareYearCardFailed": "Não foi possível criar o cartão anual. Tente novamente."
 }
