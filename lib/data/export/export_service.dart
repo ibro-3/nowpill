@@ -10,6 +10,10 @@ import '../db/app_database.dart';
 /// Current export envelope schema version. Bump when the payload shape changes
 /// and add a migration path in `ExportService.importFromString`.
 ///
+/// v10 (schema v10) adds interval/monthly schedule fields (`intervalDays`,
+/// `targetPerMonth`), stacking fields (`stackAfterHabitId`,
+/// `stackDelayMinutes`), routine time blocks (`startMinute` / `endMinute`),
+/// and a `skips` list (older payloads import with nulls/0 and no skips).
 /// v9 drops tasks entirely (habit-only app): the `tasks`, `subtasks`,
 /// `taskLists`, `tags`, and `taskTags` lists are no longer written. Older
 /// payloads (≤v8) still import — their task keys are ignored.
@@ -30,7 +34,7 @@ import '../db/app_database.dart';
 /// v2 adds the `freezes` list and per-habit `freezeMode`.
 /// v1 payloads still import: habits default to auto mode with no freezes;
 /// pre-v3 rows receive fresh uuids and derived timestamps.
-const int kExportSchemaVersion = 9;
+const int kExportSchemaVersion = 10;
 
 /// Oldest envelope version this build can import.
 const int kMinImportSchemaVersion = 1;
@@ -56,6 +60,7 @@ class ExportEnvelope {
     required this.vacationScopes,
     this.chatNotes = const [],
     this.freezes = const [],
+    this.skips = const [],
     this.tombstones = const [],
     this.deviceId = '',
   });
@@ -125,6 +130,11 @@ class ExportEnvelope {
       // v8 payloads carry personal chat notes; earlier ones have none.
       final chatNoteRows = version >= 8 && data['chatNotes'] is List
           ? (data['chatNotes'] as List).cast<Map<String, dynamic>>()
+          : <Map<String, dynamic>>[];
+
+      // v10 payloads carry explicit habit skips; earlier ones have none.
+      final skipRows = version >= 10 && data['skips'] is List
+          ? (data['skips'] as List).cast<Map<String, dynamic>>()
           : <Map<String, dynamic>>[];
 
       if (version < 7) {
@@ -224,6 +234,20 @@ class ExportEnvelope {
         }).toList();
       }
 
+      if (version < 10) {
+        // Pre-v10 payloads have no stacking delay. The nullable v10 schedule
+        // fields (intervalDays / targetPerMonth / stackAfterHabitId and the
+        // routine time block) default to null via their missing keys; the
+        // delay defaults to 0 (its schema default).
+        habitRows = habitRows
+            .map(
+              (h) => h.containsKey('stackDelayMinutes')
+                  ? h
+                  : {...h, 'stackDelayMinutes': 0},
+            )
+            .toList();
+      }
+
       if (version < 4) {
         // Pre-v4 payloads have no measurable-habit fields. Null target =
         // classic habit; null amount = full completion (streaks unchanged).
@@ -254,6 +278,7 @@ class ExportEnvelope {
         vacationScopes: scopeRows.map(VacationScope.fromJson).toList(),
         chatNotes: chatNoteRows.map(ChatNote.fromJson).toList(),
         freezes: freezeRowsTyped.map(HabitFreeze.fromJson).toList(),
+        skips: skipRows.map(HabitSkip.fromJson).toList(),
         tombstones: tombstoneRows.map(Tombstone.fromJson).toList(),
       );
     } on ImportFormatException {
@@ -277,6 +302,7 @@ class ExportEnvelope {
   final List<VacationScope> vacationScopes;
   final List<ChatNote> chatNotes;
   final List<HabitFreeze> freezes;
+  final List<HabitSkip> skips;
   final List<Tombstone> tombstones;
 
   Map<String, Object?> toJson() => {
@@ -292,6 +318,7 @@ class ExportEnvelope {
       'vacationScopes': vacationScopes.map((s) => s.toJson()).toList(),
       'chatNotes': chatNotes.map((n) => n.toJson()).toList(),
       'freezes': freezes.map((f) => f.toJson()).toList(),
+      'skips': skips.map((s) => s.toJson()).toList(),
       'tombstones': tombstones.map((t) => t.toJson()).toList(),
     },
   };
@@ -326,6 +353,7 @@ class ExportService {
       vacationScopes: await _db.select(_db.vacationScopes).get(),
       chatNotes: await _db.select(_db.chatNotes).get(),
       freezes: await _db.select(_db.habitFreezes).get(),
+      skips: await _db.select(_db.habitSkips).get(),
       tombstones: await _db.select(_db.tombstones).get(),
     );
   }
@@ -549,6 +577,7 @@ class ExportService {
       // Delete children before parents (FK-safe even with cascades enabled).
       await _db.delete(_db.tombstones).go();
       await _db.delete(_db.habitFreezes).go();
+      await _db.delete(_db.habitSkips).go();
       await _db.delete(_db.habitCheckins).go();
       await _db.delete(_db.habitRelapses).go();
       await _db.delete(_db.vacationScopes).go();
@@ -568,6 +597,7 @@ class ExportService {
         b.insertAll(_db.vacationScopes, e.vacationScopes);
         b.insertAll(_db.chatNotes, e.chatNotes);
         b.insertAll(_db.habitFreezes, e.freezes);
+        b.insertAll(_db.habitSkips, e.skips);
         b.insertAll(_db.tombstones, e.tombstones);
       });
     });

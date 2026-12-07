@@ -29,6 +29,9 @@ class HabitRepository {
   Stream<List<HabitRelapse>> watchRelapses(int habitId) =>
       _habits.watchRelapses(habitId);
   Stream<List<HabitRelapse>> watchAllRelapses() => _habits.watchAllRelapses();
+  Stream<List<HabitSkip>> watchSkips(int habitId) =>
+      _habits.watchSkips(habitId);
+  Stream<List<HabitSkip>> watchAllSkips() => _habits.watchAllSkips();
   Stream<List<VacationPeriod>> watchVacationPeriods() =>
       _habits.watchVacationPeriods();
   Stream<List<Routine>> watchRoutines() => _habits.watchRoutines();
@@ -53,6 +56,10 @@ class HabitRepository {
     int sortOrder = 0,
     HabitKind kind = HabitKind.build,
     DateTime? createdAt,
+    int? intervalDays,
+    int? targetPerMonth,
+    int? stackAfterHabitId,
+    int stackDelayMinutes = 0,
   }) {
     return _habits.insertHabit(
       HabitsCompanion.insert(
@@ -63,6 +70,10 @@ class HabitRepository {
         scheduleType: scheduleType,
         weekdays: Value(weekdays),
         targetPerWeek: Value(targetPerWeek),
+        intervalDays: Value(intervalDays),
+        targetPerMonth: Value(targetPerMonth),
+        stackAfterHabitId: Value(stackAfterHabitId),
+        stackDelayMinutes: Value(stackDelayMinutes),
         reminderTime: Value(reminderTime),
         freezeMode: Value(freezeMode),
         targetAmount: Value(targetAmount),
@@ -209,6 +220,27 @@ class HabitRepository {
   /// Removes an explicit freeze (refund). Returns rows removed.
   Future<int> removeFreeze(int habitId, String date) =>
       _habits.removeFreeze(habitId, date);
+
+  // ---------------------------------------------------------------------------
+  // Habit skips (schema v10)
+  // ---------------------------------------------------------------------------
+
+  /// Records an explicit skip for a local day (`yyyy-MM-dd`). Idempotent:
+  /// skipping an already-skipped day is a no-op.
+  Future<void> skipHabitDay(int habitId, String date) async {
+    await _habits.skipHabitDay(
+      HabitSkipsCompanion(
+        habitId: Value(habitId),
+        date: Value(date),
+        createdAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  /// Removes an explicit skip for a local day. No-op when not skipped.
+  Future<void> unskipHabitDay(int habitId, String date) async {
+    await _habits.unskipHabitDay(habitId, date);
+  }
 
   // ---------------------------------------------------------------------------
   // Quit habits (schema v6)

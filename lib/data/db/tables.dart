@@ -25,6 +25,14 @@ class Routines extends Table {
   IntColumn get color => integer()();
 
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// Optional time block (schema v10): minutes since midnight bounding when
+  /// the routine's habits are presented. Null = unblocked.
+  IntColumn get startMinute => integer().nullable()();
+
+  /// End of the time block in minutes since midnight (schema v10). Null =
+  /// unblocked.
+  IntColumn get endMinute => integer().nullable()();
 }
 
 /// Habits with schedules, streaks, and freeze tokens (derived by the domain
@@ -58,6 +66,13 @@ class Habits extends Table {
   /// Target completions per week for [HabitScheduleType.weeklyTarget].
   IntColumn get targetPerWeek => integer().nullable()();
 
+  /// Every-N-days interval (schema v10). Null = not an interval habit.
+  IntColumn get intervalDays => integer().nullable()();
+
+  /// Target completions per calendar month (schema v10, monthly-target
+  /// habits). Null = not a monthly-target habit.
+  IntColumn get targetPerMonth => integer().nullable()();
+
   /// Optional daily reminder time (stored as UTC millis; the time-of-day is
   /// what matters, interpreted in the device's local zone when scheduling).
   IntColumn get reminderTime =>
@@ -82,6 +97,18 @@ class Habits extends Table {
 
   /// Stable routine identity across merges (schema v7).
   TextColumn get routineUuid => text().nullable()();
+
+  /// Optional stacking parent (schema v10): local id of the habit whose
+  /// completion prompts this habit. Plain integer (no FK) — the link is a
+  /// presentation prompt, not data ownership, so deleting the parent habit
+  /// must not delete or null this habit's history (mirrors routine_id's soft
+  /// link, minus the FK).
+  IntColumn get stackAfterHabitId => integer().nullable()();
+
+  /// Delay after the stacking parent's completion before this habit is
+  /// prompted, in minutes (schema v10). Defaults to 0 (prompt immediately).
+  IntColumn get stackDelayMinutes =>
+      integer().nullable().withDefault(const Constant(0))();
 
   /// Optional numeric daily goal (schema v4, measurable habits). When set, a
   /// check-in only counts toward the streak at 100% of this amount; partial
@@ -153,6 +180,38 @@ class HabitFreezes extends Table {
 
   /// Local calendar day (`yyyy-MM-dd`) — the missed day, or the week's Monday
   /// for weekly-target habits.
+  TextColumn get date => text().withLength(min: 10, max: 10)();
+
+  IntColumn get createdAt => integer().map(const UtcMillisConverter())();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {habitId, date},
+  ];
+}
+
+/// Explicit user skips for a local calendar day (schema v10). A skipped day
+/// is neutral: not a miss, no token spent or earned. Exactly mirrors
+/// [HabitFreezes] shape; the streak engine treats skips like paused dates.
+class HabitSkips extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Cross-device identity (schema v3 pattern).
+  TextColumn get uuid => text().unique().clientDefault(syncUuid.v4)();
+
+  /// Last modification time (UTC millis) for sync merge (schema v3 pattern).
+  IntColumn get updatedAt => integer()
+      .map(const UtcMillisConverter())
+      .clientDefault(() => DateTime.now().toUtc().millisecondsSinceEpoch)();
+
+  IntColumn get habitId =>
+      integer().references(Habits, #id, onDelete: KeyAction.cascade)();
+
+  /// Parent habit uuid (schema v3 pattern) — survives merges that remap
+  /// local ids.
+  TextColumn get habitUuid => text()();
+
+  /// Local calendar day (`yyyy-MM-dd`) the user explicitly skipped.
   TextColumn get date => text().withLength(min: 10, max: 10)();
 
   IntColumn get createdAt => integer().map(const UtcMillisConverter())();
