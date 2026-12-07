@@ -6,10 +6,19 @@ import '../habits/habit_providers.dart';
 import 'selected_day.dart';
 import 'today_view_model.dart';
 
-/// Wall clock for Today time-of-day decisions (which time block is current).
-/// Overridable in tests to pin a fixed time of day; production follows the
-/// real clock. Distinct from the selected day, which is date-only.
-final todayNowProvider = Provider<DateTime>((ref) => DateTime.now());
+/// Ticking wall clock for Today time-of-day decisions (which time block is
+/// current). Emits immediately, then once a minute (time blocks are
+/// minute-granular), so the current-block badge and greeting keep moving
+/// while the app stays open across a block boundary. Overridable in tests
+/// with a fake clock stream. Distinct from the selected day, which is
+/// date-only.
+final todayNowProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream<DateTime>.periodic(
+    const Duration(minutes: 1),
+    (_) => DateTime.now(),
+  );
+});
 
 /// The Today dashboard's derived view model: habits due on the selected day
 /// and their check-in state — all reactive.

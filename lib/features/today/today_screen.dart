@@ -264,7 +264,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
     _wasAllDone = vm.allDone;
 
-    final now = ref.watch(todayNowProvider);
+    // Falls back to the real clock only until the ticking clock's first
+    // emission lands (it yields immediately on subscription).
+    final now = ref.watch(todayNowProvider).value ?? DateTime.now();
     final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
     final routineById = {for (final r in routines) r.id: r};
     final currentBlock = timeBlockAt([

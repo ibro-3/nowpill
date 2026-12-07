@@ -6,6 +6,7 @@ import '../../../core/motion/shape_morph.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/check_pill.dart';
 import '../../../data/db/app_database.dart';
+import '../../../domain/date_utils.dart';
 import '../../../domain/enums.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../habit_icons.dart';
@@ -34,6 +35,10 @@ class HabitCard extends ConsumerWidget {
   /// When supplied (non-quit habits only), shows an overflow menu with the
   /// explicit "Skip today" action. An overflow button rather than long-press
   /// so it never conflicts with the Habits tab's long-press multi-select.
+  /// Suppressed entirely when the habit is already checked in or skipped
+  /// for today: skipping a checked habit would hide the completed check-in
+  /// from Today's due list, and re-skipping would make Undo unskip the
+  /// original skip.
   final VoidCallback? onSkipToday;
 
   /// Multi-select state supplied by the Habits screen.
@@ -45,6 +50,9 @@ class HabitCard extends ConsumerWidget {
     final theme = M3ETheme.of(context);
     final streak = ref.watch(habitStreakProvider(habit.id));
     final checkedToday = ref.watch(habitCheckedTodayProvider(habit.id));
+    final skippedToday =
+        (ref.watch(habitSkipsProvider(habit.id)).value ?? const <HabitSkip>[])
+            .any((s) => s.date == formatDate(DateTime.now()));
     final color = Color(habit.color);
     final isQuit = habit.kind == HabitKind.quit;
 
@@ -140,7 +148,7 @@ class HabitCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(width: 12),
-          if (onSkipToday != null && !isQuit)
+          if (onSkipToday != null && !isQuit && !checkedToday && !skippedToday)
             PopupMenuButton<String>(
               key: ValueKey('habit-skip-menu-${habit.id}'),
               tooltip: AppLocalizations.of(context).a11ySkipToday(habit.name),

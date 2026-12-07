@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -105,7 +107,9 @@ void main() {
       await pumpScreen(
         tester,
         overrides: [
-          todayNowProvider.overrideWithValue(DateTime(2026, 12, 7, 7, 30)),
+          todayNowProvider.overrideWith(
+            (ref) => Stream.value(DateTime(2026, 12, 7, 7, 30)),
+          ),
         ],
       );
 
@@ -127,6 +131,53 @@ void main() {
       expect(eveningY, lessThan(anyTimeY));
 
       await cleanup(tester);
+    },
+  );
+
+  testWidgets(
+    'Today badge follows the ticking clock in one scope (07:30 -> 10:30 -> 18:30)',
+    (tester) async {
+      final morning = await blockedRoutine('Morning', 6 * 60, 10 * 60);
+      final evening = await blockedRoutine('Evening', 18 * 60, 22 * 60);
+      final meditate = await habits.create(name: 'Meditate', color: 1);
+      await habits.setHabitRoutine(meditate, morning);
+      final stretch = await habits.create(name: 'Stretch', color: 2);
+      await habits.setHabitRoutine(stretch, evening);
+
+      // One ProviderScope, one advancing fake clock: the badge must move
+      // without recreating the scope.
+      final clock = StreamController<DateTime>.broadcast();
+      await pumpScreen(
+        tester,
+        overrides: [todayNowProvider.overrideWith((ref) => clock.stream)],
+      );
+
+      clock.add(DateTime(2026, 12, 7, 7, 30));
+      await settle(tester);
+      expect(find.text('Morning'), findsOneWidget);
+      expect(find.text('Evening'), findsOneWidget);
+      expect(find.text('Now'), findsOneWidget);
+      final morningY = tester.getTopLeft(find.text('Morning')).dy;
+      final eveningY = tester.getTopLeft(find.text('Evening')).dy;
+      final morningBadgeY = tester.getTopLeft(find.text('Now')).dy;
+      expect(morningBadgeY, greaterThan(morningY - 4));
+      expect(morningBadgeY, lessThan(eveningY));
+
+      // Past the Morning block's end (10:00): no block is current.
+      clock.add(DateTime(2026, 12, 7, 10, 30));
+      await settle(tester);
+      expect(find.text('Now'), findsNothing);
+
+      // Inside the Evening block: the badge has moved to that section.
+      clock.add(DateTime(2026, 12, 7, 18, 30));
+      await settle(tester);
+      expect(find.text('Now'), findsOneWidget);
+      final eveningBadgeY = tester.getTopLeft(find.text('Now')).dy;
+      expect(eveningBadgeY, greaterThan(eveningY - 4));
+      expect(eveningBadgeY, greaterThan(morningBadgeY));
+
+      await cleanup(tester);
+      await clock.close();
     },
   );
 
@@ -185,7 +236,9 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          todayNowProvider.overrideWithValue(DateTime(2026, 12, 7, 7, 30)),
+          todayNowProvider.overrideWith(
+            (ref) => Stream.value(DateTime(2026, 12, 7, 7, 30)),
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('ar'),
@@ -245,6 +298,49 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 300));
     expect(await habits.getSkips(meditate), isEmpty);
+
+    await cleanup(tester);
+  });
+
+  testWidgets('Habits tab checked-today habit exposes no Skip item', (
+    tester,
+  ) async {
+    final meditate = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    await habits.checkIn(meditate, formatDate(DateTime.now()));
+
+    await tester.pumpWidget(wrap(const HabitsScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle(tester);
+
+    expect(find.text('Meditate'), findsOneWidget);
+    // Already checked in today: no overflow Skip is offered, so no skip
+    // row can hide the completed check-in from Today's due list.
+    expect(find.byKey(ValueKey('habit-skip-menu-$meditate')), findsNothing);
+    expect(find.text('Skip today'), findsNothing);
+    expect(await habits.getSkips(meditate), isEmpty);
+
+    await cleanup(tester);
+  });
+
+  testWidgets('Habits tab already-skipped habit exposes no Skip item', (
+    tester,
+  ) async {
+    final meditate = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    final today = formatDate(DateTime.now());
+    await habits.skipHabitDay(meditate, today);
+
+    await tester.pumpWidget(wrap(const HabitsScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle(tester);
+
+    expect(find.text('Meditate'), findsOneWidget);
+    // Already skipped today: no second Skip (whose Undo would unskip the
+    // original skip); the single original skip row is untouched.
+    expect(find.byKey(ValueKey('habit-skip-menu-$meditate')), findsNothing);
+    expect(find.text('Skip today'), findsNothing);
+    expect((await habits.getSkips(meditate)).map((s) => s.date), [today]);
 
     await cleanup(tester);
   });
