@@ -299,18 +299,12 @@ void main() {
       await tester.tap(find.byIcon(M3EIcons.chevron_left));
       await tester.pump(const Duration(milliseconds: 400));
     }
-    var visibleFrozenDays = 0;
-    for (var i = 0; i < 7; i++) {
-      final day = frozenWeekMonday.add(Duration(days: i));
-      if (find
-          .byKey(ValueKey('heatmap-${formatDate(day)}'))
-          .evaluate()
-          .isNotEmpty) {
-        visibleFrozenDays++;
-      }
-    }
-    expect(visibleFrozenDays, greaterThan(0));
-    expect(find.byIcon(M3EIcons.ac_unit), findsNWidgets(3 + visibleFrozenDays));
+    // The frozen week is always fully in the past, so all seven days render
+    // a freeze icon (plus the 3 wallet slots). Counting via heatmap keys
+    // would undercount when the week straddles a month boundary: leading
+    // previous-month cells render the icon but carry no key (keys are only
+    // on backfillable in-month cells).
+    expect(find.byIcon(M3EIcons.ac_unit), findsNWidgets(3 + 7));
     await cleanup(tester);
   });
   testWidgets('long press enters multi-select and bulk checks in habits', (

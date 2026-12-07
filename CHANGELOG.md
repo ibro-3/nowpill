@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased — habit-only
+## v0.16.0 — 2026-12-07
 
 NowPill is now a habit tracker only: the Tasks feature is removed end to end
 (UI, navigation, reminders, stats, search, sync, and storage).
+
+### Features
+- **Streak milestones** — crossing 7, 30 or 100 days now fires a one-shot
+  banner with confetti and a medium haptic. The milestone is remembered per
+  habit, so it never repeats; undoing the check-in clears the banner.
 
 ### Changed
 - **Database schema v9** — the task tables (`tasks`, `subtasks`, `task_lists`,
@@ -14,36 +19,18 @@ NowPill is now a habit tracker only: the Tasks feature is removed end to end
   carries a create-task FAB; creation lives on the Habits tab.
 - **Stats/Search/Planner** drop their task series, tag donut, and task
   results; the navigation bar and rail now have four destinations.
-
-
-## Unreleased — adaptive, M3 Expressive and i18n pass
-
-(Superseded by the habit-only schema v9 above.)
-
-### Features
-- **Streak milestones** — crossing 7, 30 or 100 days now fires a one-shot
-  banner with confetti and a medium haptic. The milestone is remembered per
-  habit, so it never repeats; undoing the check-in clears the banner.
-
-### Changed
-- **Quick add** — the natural-language parser now normalizes Portuguese and
-  Arabic aliases into its built-in EN/ES tokens, so "amanhã", "segunda-feira"
-  and "غدا" parse into the same due dates, recurrence and priorities. Titles
-  keep the user's original words.
+- **Bubbly motion** — presses squish and spring back with a bounded
+  overshoot (deeper on the Habits FAB), every habit check-off pops a small
+  bubble burst, the compact nav bar icons wiggle like the rail's, and habit
+  rows spring into the list. The Today hero and all-done banner move to the
+  32dp extra-large-increased corner. All of it flattens under reduced motion.
 - **Locales** — Portuguese and Arabic are selectable alongside English and
   Spanish. Both ship as scaffolds with a translated core set of navigation and
   action labels; the remaining English fallbacks are tracked in
   `test/fixtures/pending_translations.json` and may only shrink. The core
-  navigation, Today, Tasks, Habits and Stats labels are translated (145 keys
-  each); the remaining backlog is in `doc/translations/pending.csv`. Arabic
-  also exercises the RTL layout of the navigation shell and two-pane views.
-- **Task ordering** — the unfiltered Tasks feed on compact windows can be
-  dragged into a new order; `sortOrder` is persisted and synced like any other
-  task field. Filtered and wide-window feeds stay read-only for ordering.
-- **Create menu** — Today now uses one `M3EFabMenu` for New task, New habit and
-  New note. New note opens the chat composer with an M3 container transform
-  from the FAB; task and habit keep their sheet flows. `/chat?compose=1` opens
-  the same composer directly for deep links.
+  navigation, Today, Habits and Stats labels are translated; the remaining
+  backlog is in `doc/translations/pending.csv`. Arabic also exercises the RTL
+  layout of the navigation shell and two-pane views.
 - **Vacation dates** — the editor uses M3's date-range picker for start and
   end together instead of two separate pickers.
 - **Navigation rail** — an expanded rail is used from the large breakpoint
@@ -56,19 +43,19 @@ NowPill is now a habit tracker only: the Tasks feature is removed end to end
 - **Resizable panes** — the two-pane Settings, Stats and Habits layouts carry
   a draggable divider in M3's 24dp pane spacer. The width is session-only and
   clamped to a readable minimum.
-- **Keyboard** — `Ctrl/Cmd+1…5` switch between the five primary tabs, `g`
-  followed by `d/t/h/s/c` jumps to a tab, and `Ctrl/Cmd+/` opens a localized
-  shortcuts help dialog. Task and habit cards now show an M3 focus ring and
-  respond to Enter/Space. The shortcut host holds the router explicitly (it
-  sits above the router's context scope), which also fixes the existing
-  search/Today shortcuts.
-- **Shareable filters** — task view/list/tag, habit routine, Stats range and
-  planner week now live in the URL query string. Reloads, Back/Forward and
-  deep links restore the same view; changing a filter uses `replace` so it
-  does not add a history entry.
-- **Navigation** — habit and task detail pages are now children of their tab
-  branch, so opening one keeps the navigation shell on wide windows and Back
-  returns to the list. `/habits/archived` remains a separate top-level route.
+- **Keyboard** — `Ctrl/Cmd+1…4` switch between the four primary tabs, `g`
+  followed by `d/h/s/c` jumps to a tab, and `Ctrl/Cmd+/` opens a localized
+  shortcuts help dialog. Habit cards now show an M3 focus ring and respond to
+  Enter/Space. The shortcut host holds the router explicitly (it sits above
+  the router's context scope), which also fixes the existing search/Today
+  shortcuts.
+- **Shareable filters** — habit routine, Stats range and planner week now
+  live in the URL query string. Reloads, Back/Forward and deep links restore
+  the same view; changing a filter uses `replace` so it does not add a
+  history entry.
+- **Navigation** — habit detail pages are now children of their tab branch,
+  so opening one keeps the navigation shell on wide windows and Back returns
+  to the list. `/habits/archived` remains a separate top-level route.
 - **Settings two-pane** — medium windows now use M3's 50/50 panes instead of a
   custom 220dp category pane; the narrower pane is kept at expanded widths.
 - **Week start** — the existing preference now drives the week planner. It is
@@ -77,7 +64,7 @@ NowPill is now a habit tracker only: the Tasks feature is removed end to end
 - **Dates and times** — the Today subtitle, chat day headings and planner dates
   now use intl locale skeletons instead of hardcoded patterns. The default
   reminder time follows the locale's 12/24-hour convention.
-- **Adaptive screens** — Tasks, Habits, Chat, Stats and Today derive their
+- **Adaptive screens** — Habits, Chat, Stats and Today derive their
   breakpoint from the parent's constraints (via the new `AppWindowBuilder`)
   rather than the app window, so they stay correct inside a pane.
 
@@ -88,8 +75,6 @@ NowPill is now a habit tracker only: the Tasks feature is removed end to end
   A regression test checks every core role pair in both light and dark.
 - The web PWA no longer locks portrait orientation, which broke tablet and
   resizable-window layouts.
-- Task cards in the multi-column feed grow their grid cells with system text,
-  avoiding clipped titles at 2× scale.
 
 ### Under the hood
 - New `core/l10n/locale_week_start.dart` and `core/layout/window_size_builder.dart`
@@ -100,6 +85,9 @@ NowPill is now a habit tracker only: the Tasks feature is removed end to end
   RTL two-pane layout test guards the mirrored navigation shell.
 - `tool/translation_report.py` generates `doc/translations/pending.csv` — a
   translator-ready backlog with source text, context and placeholders.
+- `screen_guard` is vendored under `third_party/` with its Gradle migrated to
+  Built-in Kotlin (upstream 0.0.5 applies the Kotlin Gradle Plugin itself,
+  which future Flutter versions reject); behavior is unchanged.
 
 ## v0.15.0 — 2026-11-29
 

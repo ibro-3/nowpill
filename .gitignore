@@ -67,7 +67,7 @@ android/keystore/
 # Android build artifacts
 android/build/
 android/.kotlin/
-android/.gradle/
+.gradle/
 android/app/build/
 
 # Local environment overrides (e.g. CHROME_EXECUTABLE)
