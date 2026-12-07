@@ -409,6 +409,42 @@ void main() {
     });
   });
 
+  group('explicit skips (schema v10)', () {
+    test('a skipped day is neutral: streak survives with no freeze spent', () {
+      // Mon–Wed checked, Thu skipped, Fri–Sun checked.
+      final r = replayStreak(
+        schedule: const HabitSchedule.daily(),
+        checkins: {
+          '2026-11-16',
+          '2026-11-17',
+          '2026-11-18',
+          '2026-11-20',
+          '2026-11-21',
+          '2026-11-22',
+        },
+        today: today,
+        startDate: DateTime(2026, 11, 16),
+        skippedDates: {'2026-11-19'},
+      );
+      expect(r.currentStreak, 6);
+      expect(r.frozenDates, isEmpty);
+      expect(r.tokens, 0);
+      expect(r.completedDays, 6);
+    });
+
+    test('a real check-in on a skipped day still counts', () {
+      final r = replayStreak(
+        schedule: const HabitSchedule.daily(),
+        checkins: {'2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'},
+        today: DateTime(2026, 11, 19),
+        startDate: DateTime(2026, 11, 16),
+        skippedDates: {'2026-11-19'},
+      );
+      expect(r.currentStreak, 4);
+      expect(r.completedDays, 4);
+    });
+  });
+
   group('archived / boundary', () {
     test('check-ins before startDate are ignored', () {
       final r = replay({

@@ -74,6 +74,19 @@ final allRelapsesProvider = StreamProvider<List<HabitRelapse>>((ref) {
   return ref.watch(habitRepositoryProvider).watchAllRelapses();
 });
 
+/// Explicit user skips for a habit, reactive (schema v10).
+final habitSkipsProvider = StreamProvider.family<List<HabitSkip>, int>((
+  ref,
+  habitId,
+) {
+  return ref.watch(habitRepositoryProvider).watchSkips(habitId);
+});
+
+/// All explicit skips across habits, reactive.
+final allSkipsProvider = StreamProvider<List<HabitSkip>>((ref) {
+  return ref.watch(habitRepositoryProvider).watchAllSkips();
+});
+
 /// Planned vacation ranges, reactive (now scoped in v7).
 final vacationPeriodsProvider = StreamProvider<List<VacationPeriod>>((ref) {
   return ref.watch(habitRepositoryProvider).watchVacationPeriods();
@@ -170,6 +183,8 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
       ref.watch(habitFreezesProvider(habitId)).value ?? const <HabitFreeze>[];
   final relapses =
       ref.watch(habitRelapsesProvider(habitId)).value ?? const <HabitRelapse>[];
+  final skips =
+      ref.watch(habitSkipsProvider(habitId)).value ?? const <HabitSkip>[];
   final start = habit.createdAt.toLocal();
   final paused = ref.watch(
     pausedDaysProvider((
@@ -182,6 +197,8 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
   );
 
   return replayStreak(
@@ -199,6 +216,7 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     kind: habit.kind,
     relapses: relapses.map((r) => r.date).toSet(),
     pausedDates: paused,
+    skippedDates: skips.map((s) => s.date).toSet(),
   );
 });
 
@@ -228,6 +246,8 @@ final habitScheduleProvider = Provider.family<HabitSchedule, int>((
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
   );
 });
 
@@ -247,6 +267,8 @@ final habitInsightProvider =
           ref.watch(habitFreezesProvider(key.habitId)).value ?? const [];
       final relapses =
           ref.watch(habitRelapsesProvider(key.habitId)).value ?? const [];
+      final skips =
+          ref.watch(habitSkipsProvider(key.habitId)).value ?? const [];
       final paused = ref.watch(
         pausedDaysProvider((
           start: habit.createdAt.toLocal(),
@@ -262,6 +284,7 @@ final habitInsightProvider =
         today: DateTime.now(),
         checkins: checkins.map((c) => c.date).toSet(),
         pausedDates: paused,
+        skippedDates: skips.map((s) => s.date).toSet(),
         frozenDates: freezes.map((f) => f.date).toSet(),
         relapseDates: relapses.map((r) => r.date).toSet(),
         targetAmount: habit.targetAmount,

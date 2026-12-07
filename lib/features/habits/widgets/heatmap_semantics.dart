@@ -11,5 +11,6 @@ String heatmapStateLabel(AppLocalizations l10n, HeatmapDayState state) =>
       HeatmapDayState.todayPending => l10n.a11yHeatmapPending,
       HeatmapDayState.relapsed => l10n.a11yHeatmapRelapsed,
       HeatmapDayState.paused => l10n.a11yHeatmapPaused,
+      HeatmapDayState.skipped => l10n.a11yHeatmapSkipped,
       HeatmapDayState.unscheduled || HeatmapDayState.inactive => '',
     };

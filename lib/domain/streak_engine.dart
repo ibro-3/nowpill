@@ -21,7 +21,8 @@ class StreakResult {
   ///
   /// Day-based habits: consecutive satisfied scheduled days ending today (or
   /// the most recent scheduled day). Weekly-target habits: consecutive
-  /// completed weeks ending with the current week.
+  /// completed weeks ending with the current week. Monthly-target habits:
+  /// consecutive completed calendar months ending with the current month.
   final int currentStreak;
 
   /// The longest streak ever reached.
@@ -60,6 +61,10 @@ const int daysPerToken = 7;
 /// Completed weeks needed to earn one freeze token (weekly-target habits).
 const int weeksPerToken = 4;
 
+/// Completed calendar months needed to earn one freeze token (monthly-target
+/// habits). Local decision: weekly stays at one token per 4 weeks.
+const int monthsPerToken = 2;
+
 /// Replays a habit's check-in history to derive its streak state.
 ///
 /// [schedule] determines which days are scheduled. [checkins] is the set of
@@ -71,8 +76,10 @@ const int weeksPerToken = 4;
 /// * Strict: a missed scheduled day resets the streak unless a freeze token is
 ///   auto-consumed to bridge it.
 /// * Today counts immediately if checked; today is never "missed".
-/// * Earn 1 token per [daysPerToken] streak days (day-based) or per
-///   [weeksPerToken] completed weeks (weekly-target); wallet caps at [maxTokens].
+/// * Earn 1 token per [daysPerToken] streak days (day-based), per
+///   [weeksPerToken] completed weeks (weekly-target), or per
+///   [monthsPerToken] completed months (monthly-target); wallet caps at
+///   [maxTokens].
 /// * A freeze bridges exactly one missed scheduled day and keeps the streak
 ///   alive (the frozen day counts toward the streak length).
 ///
@@ -103,6 +110,12 @@ const int weeksPerToken = 4;
 /// * [pausedDates] (`yyyy-MM-dd`) marks planned vacation days. They are
 ///   neutral: no check-in needed, no miss, no token spent, no streak gained.
 ///   A real check-in on a paused day still counts.
+/// * [skippedDates] (`yyyy-MM-dd`, schema v10) marks days the user explicitly
+///   skipped. For streak purposes a skip is *exactly* a pause — neutral: no
+///   miss, no token spent or earned, no streak gained; a real check-in that
+///   day still counts. The two are merged before replay in every path
+///   (day-based, weekly, monthly, quit) because the distinction is
+///   presentational only (heatmap rendering), never streak semantics.
 /// * [kind] = [HabitKind.quit] switches to the relapse model: every day from
 ///   [startDate] (the quit date) is clean by default, and only [relapses]
 ///   reset the streak. Freeze tokens are unused for quit habits.
@@ -118,17 +131,22 @@ StreakResult replayStreak({
   HabitKind kind = HabitKind.build,
   Set<String> relapses = const {},
   Set<String> pausedDates = const {},
+  Set<String> skippedDates = const {},
 }) {
   // startDate is a calendar day ("the first day the habit existed"), not an
   // instant. Normalize to date-only local so a creation time later in the day
   // does not exclude same-day check-ins (parsed as local midnight).
   final startDay = DateTime(startDate.year, startDate.month, startDate.day);
+  // Skips are neutral exactly like pauses for every replay path (see the
+  // [skippedDates] doc above): merge once here so day-based, weekly,
+  // monthly, and quit replay all share the identical semantics.
+  final neutralDates = {...pausedDates, ...skippedDates};
   if (kind == HabitKind.quit) {
     return _replayQuit(
       today: DateTime(today.year, today.month, today.day),
       startDate: startDay,
       relapses: relapses,
-      pausedDates: pausedDates,
+      pausedDates: neutralDates,
     );
   }
   if (schedule.isDayBased) {
@@ -141,7 +159,20 @@ StreakResult replayStreak({
       manualFreezes: manualFreezes,
       targetAmount: targetAmount,
       amounts: amounts,
-      pausedDates: pausedDates,
+      pausedDates: neutralDates,
+    );
+  }
+  if (schedule.type == HabitScheduleType.monthlyTarget) {
+    return _replayMonthlyTarget(
+      schedule: schedule,
+      checkins: checkins,
+      today: today,
+      startDate: startDay,
+      freezeMode: freezeMode,
+      manualFreezes: manualFreezes,
+      targetAmount: targetAmount,
+      amounts: amounts,
+      pausedDates: neutralDates,
     );
   }
   return _replayWeeklyTarget(
@@ -153,7 +184,7 @@ StreakResult replayStreak({
     manualFreezes: manualFreezes,
     targetAmount: targetAmount,
     amounts: amounts,
-    pausedDates: pausedDates,
+    pausedDates: neutralDates,
   );
 }
 
@@ -197,7 +228,8 @@ StreakResult _replayDayBased({
     final isToday = daysBetween(day, end) == 0;
     final checked = checkins.contains(key);
     final metGoal = checked && dayMeetsGoal(key, targetAmount, amounts);
-    final due = schedule.isDueOn(day);
+    // Every-N-days schedules anchor on the habit's start date.
+    final due = schedule.isDueOn(day, anchor: startDate);
     final paused = pausedDates.contains(key);
 
     if (metGoal) {
@@ -318,6 +350,101 @@ StreakResult _replayWeeklyTarget({
 
     week = nextDay(week).add(const Duration(days: 6));
     week = startOfWeek(week);
+  }
+
+  return StreakResult(
+    currentStreak: current,
+    bestStreak: best,
+    tokens: tokens,
+    frozenDates: frozen,
+    earnEvents: earns,
+    completedDays: completedDays,
+  );
+}
+
+/// Monthly-target replay (schema v10), mirroring [_replayWeeklyTarget] with
+/// the calendar month as the period: a month is complete when it has ≥
+/// `targetPerMonth` check-ins. The period boundary is the locale-independent
+/// calendar month (streaks always use ISO weeks/months, never locale week
+/// starts). The frozen/earn key is the first day of the month, and one token
+/// is earned per [monthsPerToken] completed months. The current month counts
+/// as soon as its target is met and is never penalized while in progress; a
+/// fully elapsed month is neutral only when every active day is paused or
+/// skipped (the merged neutral set arrives as [pausedDates]).
+StreakResult _replayMonthlyTarget({
+  required HabitSchedule schedule,
+  required Set<String> checkins,
+  required DateTime today,
+  required DateTime startDate,
+  required FreezeMode freezeMode,
+  required Set<String> manualFreezes,
+  required double? targetAmount,
+  required Map<String, double> amounts,
+  required Set<String> pausedDates,
+}) {
+  final target = schedule.targetPerMonth ?? 1;
+  var current = 0;
+  var best = 0;
+  var tokens = 0;
+  var completedDays = 0;
+  final frozen = <String>{};
+  final earns = <String>{};
+
+  // Count goal-met check-ins per calendar month. For measurable habits a
+  // partial day does not count toward the monthly target.
+  final perMonth = <DateTime, int>{};
+  final startDay = DateTime(startDate.year, startDate.month, startDate.day);
+  for (final key in checkins) {
+    final day = parseDate(key);
+    if (day.isBefore(startDay)) continue;
+    if (day.isAfter(today)) continue;
+    if (!dayMeetsGoal(key, targetAmount, amounts)) continue;
+    completedDays++;
+    final month = DateTime(day.year, day.month, 1);
+    perMonth[month] = (perMonth[month] ?? 0) + 1;
+  }
+
+  var month = DateTime(startDate.year, startDate.month, 1);
+  final currentMonth = DateTime(today.year, today.month, 1);
+
+  while (!month.isAfter(currentMonth)) {
+    final count = perMonth[month] ?? 0;
+    final isCurrentMonth = month == currentMonth;
+    final met = count >= target;
+
+    if (met) {
+      current++;
+      if (current > best) best = current;
+      if (current % monthsPerToken == 0 && tokens < maxTokens) {
+        tokens++;
+        earns.add(formatDate(month));
+      }
+    } else if (!isCurrentMonth &&
+        !isMonthFullyPaused(
+          monthStart: month,
+          habitStart: startDate,
+          today: today,
+          pausedDates: pausedDates,
+        )) {
+      // A fully-elapsed month that missed its target. Only a *fully*
+      // neutral month is excused. Auto mode bridges with any available
+      // token; manual mode requires an explicit freeze on the 1st.
+      final monthKey = formatDate(month);
+      final bridged =
+          freezeMode == FreezeMode.auto || manualFreezes.contains(monthKey);
+      if (bridged && tokens > 0) {
+        tokens--;
+        frozen.add(monthKey);
+        current++;
+        if (current > best) best = current;
+      } else {
+        current = 0;
+      }
+    }
+    // The current month, if not yet met, is still in progress — no penalty.
+    // Fully neutral months are neutral in the same way.
+
+    month = DateTime(month.year, month.month + 1, 1);
   }
 
   return StreakResult(

@@ -135,6 +135,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final checkins = await repo.getCheckins(habit.id);
     final freezes = await repo.getFreezes(habit.id);
     final relapses = await repo.getRelapses(habit.id);
+    final skips = await repo.getSkips(habit.id);
     final paused = ref.read(
       pausedDaysProvider((
         start: habit.createdAt.toLocal(),
@@ -147,6 +148,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         type: habit.scheduleType,
         weekdays: habit.weekdays,
         targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        targetPerMonth: habit.targetPerMonth,
       ),
       checkins: checkins.map((c) => c.date).toSet(),
       today: _selectedDay,
@@ -161,6 +164,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       kind: habit.kind,
       relapses: relapses.map((r) => r.date).toSet(),
       pausedDates: paused,
+      skippedDates: skips.map((s) => s.date).toSet(),
     ).currentStreak;
     final milestone = await MilestoneService.consume(habit.uuid, streak);
     if (milestone == null || !mounted) return;

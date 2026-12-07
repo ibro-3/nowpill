@@ -138,6 +138,24 @@
   "scheduleWeekly": "Weekly",
   "everyDay": "Every day",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perMonth": "{value, plural, =1{1× per month} other{{value}× per month}}",
+  "@perMonth": {
+    "description": "Schedule label for a monthly-target habit: how many completions per calendar month.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "everyNDays": "{value, plural, =1{Every day} other{Every {value} days}}",
+  "@everyNDays": {
+    "description": "Schedule label for an every-N-days habit: one completion every N days.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -213,6 +231,10 @@
   },
   "unitDay": "day",
   "unitWeek": "week",
+  "unitMonth": "month",
+  "@unitMonth": {
+    "description": "Singular month unit used in token-earn hints (e.g. 'earn a token every 2 months')."
+  },
   "heatmapHintAuto": "Tap a day within the last 30 days to backfill a check-in.",
   "heatmapHintManual": "Tap a day within the last 30 days to backfill or freeze it.",
   "archive": "Archive",
@@ -639,6 +661,10 @@
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
+  "a11yHeatmapSkipped": "Skipped",
+  "@a11yHeatmapSkipped": {
+    "description": "Screen-reader label for a heatmap day the user explicitly skipped."
+  },
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
@@ -733,6 +759,18 @@
     }
   },
   "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightMonths": "{tracked, plural, =1{{completed} of 1 month} other{{completed} of {tracked} months}}",
+  "@insightMonths": {
+    "description": "Monthly-target insight detail: completed months out of tracked months in the window.",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "tracked": {
+        "type": "int"
+      }
+    }
+  },
   "@insightWeeks": {
     "placeholders": {
       "completed": {

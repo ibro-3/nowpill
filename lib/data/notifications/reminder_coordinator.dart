@@ -100,6 +100,8 @@ class ReminderCoordinator {
         type: habit.scheduleType,
         weekdays: habit.weekdays,
         targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        targetPerMonth: habit.targetPerMonth,
       );
       final occurrences = planHabitReminders(
         habitName: habit.name,
@@ -117,6 +119,7 @@ class ReminderCoordinator {
         ),
         count: kHabitReminderHorizon,
         habitId: habit.id,
+        anchor: habit.createdAt.toLocal(),
       );
       await _notifications.scheduleAll(
         occurrences,

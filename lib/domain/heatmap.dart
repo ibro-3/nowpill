@@ -31,6 +31,10 @@ enum HeatmapDayState {
 
   /// Inside a planned vacation. Neutral: neither success nor miss.
   paused,
+
+  /// The user explicitly skipped this day (schema v10). Neutral like
+  /// [paused], but rendered distinctly so an intentional skip wins visually.
+  skipped,
 }
 
 /// Pure day-state classification for heatmaps. Identical rules for the month
@@ -47,6 +51,7 @@ HeatmapDayState heatmapDayState({
   HabitKind kind = HabitKind.build,
   Set<String> relapses = const {},
   Set<String> pausedDates = const {},
+  Set<String> skippedDates = const {},
 }) {
   final d = DateTime(day.year, day.month, day.day);
   final t = DateTime(today.year, today.month, today.day);
@@ -60,6 +65,7 @@ HeatmapDayState heatmapDayState({
   // other day — the user can still log a relapse for it.
   if (kind == HabitKind.quit) {
     if (relapses.contains(key)) return HeatmapDayState.relapsed;
+    if (skippedDates.contains(key)) return HeatmapDayState.skipped;
     if (pausedDates.contains(key)) return HeatmapDayState.paused;
     return HeatmapDayState.done;
   }
@@ -74,18 +80,29 @@ HeatmapDayState heatmapDayState({
     }
     return HeatmapDayState.done;
   }
-  // A check-in during a vacation still counts; only an unchecked paused day
-  // is neutral.
-  if (pausedDates.contains(key)) return HeatmapDayState.paused;
-  // Weekly-target freezes are stored under the week's Monday; render frozen
-  // on every unchecked day of a frozen week.
-  final frozenKey = schedule.isDayBased ? key : formatDate(startOfWeek(d));
+  // An explicit skip wins visually over a vacation pause: the user chose to
+  // skip this day, so that intent is what the heatmap shows. A check-in
+  // during a vacation still counts (handled above); only an unchecked
+  // skipped/paused day is neutral.
+  if (skippedDates.contains(key)) return HeatmapDayState.skipped;
+  // Weekly-target freezes are stored under the week's Monday and
+  // monthly-target freezes under the month's first day; render frozen on
+  // every unchecked day of a frozen period.
+  final frozenKey = switch (schedule.type) {
+    HabitScheduleType.weeklyTarget => formatDate(startOfWeek(d)),
+    HabitScheduleType.monthlyTarget => formatDate(DateTime(d.year, d.month, 1)),
+    HabitScheduleType.daily ||
+    HabitScheduleType.weekdays ||
+    HabitScheduleType.everyNDays => key,
+  };
   if (frozenDates.contains(frozenKey)) return HeatmapDayState.frozen;
+  if (pausedDates.contains(key)) return HeatmapDayState.paused;
   if (daysBetween(d, t) == 0) return HeatmapDayState.todayPending;
-  // Weekly-target habits never miss individual days — only whole weeks
-  // count, so unchecked days stay neutral.
+  // Weekly/monthly-target habits never miss individual days — only whole
+  // periods count, so unchecked days stay neutral.
   if (!schedule.isDayBased) return HeatmapDayState.unscheduled;
-  if (schedule.isDueOn(d)) return HeatmapDayState.missed;
+  // Every-N-days schedules anchor on the habit's start date.
+  if (schedule.isDueOn(d, anchor: start)) return HeatmapDayState.missed;
   return HeatmapDayState.unscheduled;
 }
 
@@ -113,6 +130,7 @@ List<YearHeatmapWeek> yearHeatmapWeeks({
   HabitKind kind = HabitKind.build,
   Set<String> relapses = const {},
   Set<String> pausedDates = const {},
+  Set<String> skippedDates = const {},
 }) {
   final t = DateTime(today.year, today.month, today.day);
   final lastMonday = startOfWeek(t);
@@ -135,6 +153,7 @@ List<YearHeatmapWeek> yearHeatmapWeeks({
           kind: kind,
           relapses: relapses,
           pausedDates: pausedDates,
+          skippedDates: skippedDates,
         );
       }),
     );

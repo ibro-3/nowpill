@@ -104,8 +104,17 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     final freezes =
         ref.read(habitFreezesProvider(widget.habitId)).value ?? const [];
     final schedule = ref.read(habitScheduleProvider(widget.habitId));
-    // Weekly-target freezes are stored under the week's Monday.
-    final freezeKey = schedule.isDayBased ? key : formatDate(startOfWeek(day));
+    // Period-target freezes are stored under the period key: the week's
+    // Monday (weekly) or the month's first day (monthly).
+    final freezeKey = switch (schedule.type) {
+      HabitScheduleType.weeklyTarget => formatDate(startOfWeek(day)),
+      HabitScheduleType.monthlyTarget => formatDate(
+        DateTime(day.year, day.month, 1),
+      ),
+      HabitScheduleType.daily ||
+      HabitScheduleType.weekdays ||
+      HabitScheduleType.everyNDays => key,
+    };
 
     // A real check-in always wins: tapping a checked day removes it.
     if (checkins.any((c) => c.date == key)) {
@@ -269,6 +278,8 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
         ref.watch(habitCheckinsProvider(widget.habitId)).value ?? const [];
     final relapses =
         ref.watch(habitRelapsesProvider(widget.habitId)).value ?? const [];
+    final skips =
+        ref.watch(habitSkipsProvider(widget.habitId)).value ?? const [];
     final paused = ref.watch(
       pausedDaysProvider((
         start: habit.createdAt.toLocal(),
@@ -279,8 +290,16 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     final schedule = ref.watch(habitScheduleProvider(widget.habitId));
     final isQuit = habit.kind == HabitKind.quit;
     final color = Color(habit.color);
-    final unit = schedule.isDayBased ? daysPerToken : weeksPerToken;
-    final unitLabel = schedule.isDayBased ? l10n.unitDay : l10n.unitWeek;
+    final unit = schedule.isDayBased
+        ? daysPerToken
+        : schedule.type == HabitScheduleType.monthlyTarget
+        ? monthsPerToken
+        : weeksPerToken;
+    final unitLabel = schedule.isDayBased
+        ? l10n.unitDay
+        : schedule.type == HabitScheduleType.monthlyTarget
+        ? l10n.unitMonth
+        : l10n.unitWeek;
     final toNext = unit - (streak.currentStreak % unit);
 
     return Scaffold(
@@ -466,6 +485,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                   kind: habit.kind,
                   relapses: relapses.map((r) => r.date).toSet(),
                   pausedDates: paused,
+                  skippedDates: skips.map((s) => s.date).toSet(),
                   targetAmount: habit.targetAmount,
                   amounts: {
                     for (final c in checkins)
@@ -490,6 +510,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                   kind: habit.kind,
                   relapses: relapses.map((r) => r.date).toSet(),
                   pausedDates: paused,
+                  skippedDates: skips.map((s) => s.date).toSet(),
                   targetAmount: habit.targetAmount,
                   amounts: {
                     for (final c in checkins)

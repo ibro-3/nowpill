@@ -120,6 +120,8 @@
   "scheduleWeekly": "Semanal",
   "everyDay": "Todos os dias",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perMonth": "{value, plural, =1{1× por mês} other{{value}× por mês}}",
+  "everyNDays": "{value, plural, =1{Todos os dias} other{A cada {value} dias}}",
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -195,6 +197,7 @@
   },
   "unitDay": "dia",
   "unitWeek": "semana",
+  "unitMonth": "mês",
   "heatmapHintAuto": "Toque em um dia dos últimos 30 para registrar retroativamente.",
   "heatmapHintManual": "Toque em um dia dos últimos 30 para registrar ou proteger.",
   "archive": "Arquivar",
@@ -615,6 +618,7 @@
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
+  "a11yHeatmapSkipped": "Ignorado",
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
@@ -709,6 +713,7 @@
     }
   },
   "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightMonths": "{tracked, plural, =1{{completed} de 1 mês} other{{completed} de {tracked} meses}}",
   "@insightWeeks": {
     "placeholders": {
       "completed": {

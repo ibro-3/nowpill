@@ -36,6 +36,7 @@ class WidgetSnapshotController {
     _started = true;
     _subs.add(_habits.watchAll().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchAllCheckins().listen((_) => _scheduleRefresh()));
+    _subs.add(_habits.watchAllSkips().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchVacationPeriods().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchVacationScopes().listen((_) => _scheduleRefresh()));
     _subs.add(_habits.watchRoutines().listen((_) => _scheduleRefresh()));
@@ -123,6 +124,11 @@ class WidgetSnapshotController {
     for (final r in relapses) {
       (relapsesByHabit[r.habitId] ??= <String>{}).add(r.date);
     }
+    final skips = await _habits.getAllSkips();
+    final skipsByHabit = <int, Set<String>>{};
+    for (final s in skips) {
+      (skipsByHabit[s.habitId] ??= <String>{}).add(s.date);
+    }
     final streaks = <String, int>{};
     for (final habit in active) {
       final result = replayStreak(
@@ -130,6 +136,8 @@ class WidgetSnapshotController {
           type: habit.scheduleType,
           weekdays: habit.weekdays,
           targetPerWeek: habit.targetPerWeek,
+          intervalDays: habit.intervalDays,
+          targetPerMonth: habit.targetPerMonth,
         ),
         checkins: checkedByHabit[habit.id] ?? const <String>{},
         today: now,
@@ -141,6 +149,7 @@ class WidgetSnapshotController {
         kind: habit.kind,
         relapses: relapsesByHabit[habit.id] ?? const <String>{},
         pausedDates: pausedByHabit[habit.id] ?? const <String>{},
+        skippedDates: skipsByHabit[habit.id] ?? const <String>{},
       );
       streaks[habit.name] = result.currentStreak;
     }

@@ -11,6 +11,9 @@ String insightDetail(AppLocalizations l10n, HabitInsight insight) {
   if (insight.isWeekly) {
     return l10n.insightWeeks(insight.completed, insight.tracked);
   }
+  if (insight.isMonthly) {
+    return l10n.insightMonths(insight.completed, insight.tracked);
+  }
   if (insight.isQuit) {
     return l10n.insightCleanDays(insight.completed, insight.tracked);
   }
@@ -110,7 +113,7 @@ class HabitInsightsCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      insight.isWeekly
+                      insight.isPeriodBased
                           ? l10n.insightMostActiveDay(
                               weekdayName(l10n, insight.bestWeekday!),
                             )

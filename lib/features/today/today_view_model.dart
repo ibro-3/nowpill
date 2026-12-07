@@ -91,8 +91,10 @@ TodayViewModel computeTodayViewModel({
       type: habit.scheduleType,
       weekdays: habit.weekdays,
       targetPerWeek: habit.targetPerWeek,
+      intervalDays: habit.intervalDays,
+      targetPerMonth: habit.targetPerMonth,
     );
-    if (!schedule.isDueOn(now)) continue;
+    if (!schedule.isDueOn(now, anchor: habit.createdAt.toLocal())) continue;
     final row = todayCheckins[habit.id];
     final amount = row?.amount;
     // Measurable habits count as done only at 100% of the goal; a check-in

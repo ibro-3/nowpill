@@ -404,7 +404,14 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             _SectionLabel(l10n.schedule, theme),
             const SizedBox(height: 8),
             ConnectedChoiceGroup<HabitScheduleType>(
-              values: HabitScheduleType.values,
+              // Task 9 extends this picker with the interval/monthly options;
+              // until then only the three fully-supported types are offered
+              // (values/labels must stay index-aligned).
+              values: const [
+                HabitScheduleType.daily,
+                HabitScheduleType.weekdays,
+                HabitScheduleType.weeklyTarget,
+              ],
               labels: [
                 l10n.scheduleDaily,
                 l10n.scheduleWeekdays,

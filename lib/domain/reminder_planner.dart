@@ -41,8 +41,10 @@ class ReminderOccurrence {
 /// silent. A real check-in on a paused day still removes its reminder via
 /// [checkedDays].
 ///
-/// * daily / weeklyTarget — every day is eligible.
+/// * daily / weeklyTarget / monthlyTarget — every day is eligible.
 /// * weekdays — only the listed ISO weekdays.
+/// * everyNDays — only due days counted from [anchor] (the habit's start
+///   date; without an anchor the habit is never due, never silently daily).
 ///
 /// Returns at most [count] occurrences, soonest first. If [reminderTime] is
 /// null the result is empty (no reminder configured).
@@ -55,6 +57,7 @@ List<ReminderOccurrence> planHabitReminders({
   Set<String> pausedDays = const {},
   int count = 7,
   int habitId = 0,
+  DateTime? anchor,
 }) {
   if (reminderTime == null || count <= 0) return const [];
   final local = reminderTime.toLocal();
@@ -66,7 +69,7 @@ List<ReminderOccurrence> planHabitReminders({
   for (var i = 0; i < 366 && result.length < count; i++) {
     final key = formatDate(day);
     final eligible =
-        schedule.isDueOn(day) &&
+        schedule.isDueOn(day, anchor: anchor) &&
         !checkedDays.contains(key) &&
         !pausedDays.contains(key);
     if (eligible) {

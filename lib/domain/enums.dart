@@ -11,6 +11,14 @@ enum HabitScheduleType {
 
   /// Due any day, but must be completed `targetPerWeek` times per week.
   weeklyTarget,
+
+  /// Due every `intervalDays` days, counted from the habit's start date
+  /// (the anchor). Added in schema v10.
+  everyNDays,
+
+  /// Due any day, but must be completed `targetPerMonth` times per calendar
+  /// month. Added in schema v10.
+  monthlyTarget,
 }
 
 /// What a habit measures.

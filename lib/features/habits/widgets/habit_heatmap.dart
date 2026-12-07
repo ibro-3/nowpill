@@ -31,6 +31,7 @@ class HabitHeatmap extends StatefulWidget {
     this.kind = HabitKind.build,
     this.relapses = const {},
     this.pausedDates = const {},
+    this.skippedDates = const {},
     super.key,
   });
 
@@ -66,6 +67,9 @@ class HabitHeatmap extends StatefulWidget {
 
   /// Days inside a planned vacation (`yyyy-MM-dd`).
   final Set<String> pausedDates;
+
+  /// Days the user explicitly skipped (`yyyy-MM-dd`, schema v10).
+  final Set<String> skippedDates;
 
   @override
   State<HabitHeatmap> createState() => _HabitHeatmapState();
@@ -137,6 +141,7 @@ class _HabitHeatmapState extends State<HabitHeatmap>
       kind: widget.kind,
       relapses: widget.relapses,
       pausedDates: widget.pausedDates,
+      skippedDates: widget.skippedDates,
     );
   }
 
@@ -381,6 +386,16 @@ class _HeatmapCellState extends State<_HeatmapCell>
           fill: theme.colorScheme.surfaceContainerHigh,
           border: theme.colorScheme.outline.withValues(alpha: 0.7),
           child: null,
+        );
+      case HeatmapDayState.skipped:
+        return (
+          fill: theme.colorScheme.surfaceContainerHigh,
+          border: theme.colorScheme.outline,
+          child: Icon(
+            M3EIcons.skip_next,
+            size: 14,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         );
     }
   }

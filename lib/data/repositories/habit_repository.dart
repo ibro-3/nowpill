@@ -242,6 +242,10 @@ class HabitRepository {
     await _habits.unskipHabitDay(habitId, date);
   }
 
+  Future<List<HabitSkip>> getSkips(int habitId) => _habits.getSkips(habitId);
+
+  Future<List<HabitSkip>> getAllSkips() => _habits.getAllSkips();
+
   // ---------------------------------------------------------------------------
   // Quit habits (schema v6)
   // ---------------------------------------------------------------------------

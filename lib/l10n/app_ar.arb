@@ -120,6 +120,8 @@
   "scheduleWeekly": "أسبوعي",
   "everyDay": "كل يوم",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perMonth": "{value, plural, =1{مرة واحدة شهريًا} other{{value} مرات شهريًا}}",
+  "everyNDays": "{value, plural, =1{كل يوم} other{كل {value} أيام}}",
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -195,6 +197,7 @@
   },
   "unitDay": "يوم",
   "unitWeek": "أسبوع",
+  "unitMonth": "شهر",
   "heatmapHintAuto": "اضغط يومًا من آخر 30 يومًا لتسجيل حضور سابق.",
   "heatmapHintManual": "اضغط يومًا من آخر 30 يومًا للتسجيل أو الحماية.",
   "archive": "أرشفة",
@@ -615,6 +618,7 @@
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
+  "a11yHeatmapSkipped": "تم التخطي",
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
@@ -709,6 +713,7 @@
     }
   },
   "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightMonths": "{tracked, plural, =1{{completed} من شهر واحد} other{{completed} من {tracked} أشهر}}",
   "@insightWeeks": {
     "placeholders": {
       "completed": {
