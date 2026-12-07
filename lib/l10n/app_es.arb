@@ -426,6 +426,7 @@
   "a11yHeatmapRelapsed": "Recaída",
   "a11yHeatmapPaused": "En pausa (vacaciones)",
   "a11yHeatmapSkipped": "Omitido",
+  "a11yTileStripSummary": "{name}: {completed} de los últimos {total, plural, =1{1 día} other{{total} días}}",
   "settingsRoutines": "Rutinas",
   "routinesDescription": "Agrupa hábitos en rutinas. Las rutinas también permiten que unas vacaciones pausen solo parte de tu día.",
   "routineNew": "Nueva rutina",

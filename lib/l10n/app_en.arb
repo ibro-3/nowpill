@@ -665,6 +665,21 @@
   "@a11yHeatmapSkipped": {
     "description": "Screen-reader label for a heatmap day the user explicitly skipped."
   },
+  "a11yTileStripSummary": "{name}: {completed} of last {total, plural, =1{1 day} other{{total} days}}",
+  "@a11yTileStripSummary": {
+    "description": "Screen-reader summary for a habit card's tile strip: how many of the tracked days in the strip window are fully done. {total} is the elapsed tracked days shown (up to 35).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",

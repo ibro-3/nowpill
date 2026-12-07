@@ -619,6 +619,7 @@
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
   "a11yHeatmapSkipped": "Ignorado",
+  "a11yTileStripSummary": "{name}: {completed} dos últimos {total, plural, =1{1 dia} other{{total} dias}}",
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",

@@ -619,6 +619,7 @@
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
   "a11yHeatmapSkipped": "تم التخطي",
+  "a11yTileStripSummary": "{name}: {completed} من آخر {total, plural, =1{يوم واحد} other{{total} يوم}}",
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
