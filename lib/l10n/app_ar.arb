@@ -93,6 +93,17 @@
   "time": "الوقت",
   "setReminder": "تحديد تذكير",
   "clearReminder": "مسح التذكير",
+  "stackAfterHabit": "بعد عادة",
+  "stackNone": "لا شيء",
+  "stackDelay": "تأخير",
+  "stackDelayPreset": "{minutes} دقيقة",
+  "@stackDelayPreset": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "عادة جديدة",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -262,7 +273,23 @@
   "motionStandard": "Standard",
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
-  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
+  "defaultReminderDesc": "يُملأ مسبقًا عند إضافة تذكير إلى عادة.",
+  "briefingMorning": "ملخص الصباح",
+  "briefingEvening": "ملخص المساء",
+  "briefingDesc": "ملخص يومي للعادات المستحقة.",
+  "setMorningBriefing": "تعيين ملخص الصباح",
+  "setEveningBriefing": "تعيين ملخص المساء",
+  "clearMorningBriefing": "مسح ملخص الصباح",
+  "clearEveningBriefing": "مسح ملخص المساء",
+  "briefingDueToday": "{count, plural, =1{عادة واحدة مستحقة اليوم} other{{count} عادات مستحقة اليوم}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",

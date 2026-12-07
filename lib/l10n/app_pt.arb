@@ -93,6 +93,17 @@
   "time": "Hora",
   "setReminder": "Definir lembrete",
   "clearReminder": "Limpar lembrete",
+  "stackAfterHabit": "Depois do hábito",
+  "stackNone": "Nenhum",
+  "stackDelay": "Atraso",
+  "stackDelayPreset": "{minutes} min",
+  "@stackDelayPreset": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "Novo hábito",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -262,7 +273,23 @@
   "motionStandard": "Standard",
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
-  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
+  "defaultReminderDesc": "Preenchido ao adicionar um lembrete a um hábito.",
+  "briefingMorning": "Resumo da manhã",
+  "briefingEvening": "Resumo da noite",
+  "briefingDesc": "Um resumo diário de hábitos devidos.",
+  "setMorningBriefing": "Definir resumo da manhã",
+  "setEveningBriefing": "Definir resumo da noite",
+  "clearMorningBriefing": "Limpar resumo da manhã",
+  "clearEveningBriefing": "Limpar resumo da noite",
+  "briefingDueToday": "{count, plural, =1{1 hábito devido hoje} other{{count} hábitos devidos hoje}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",

@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdate, UpdateKind;
 
+import '../../core/l10n/service_strings.dart';
+import '../../core/settings/app_settings.dart';
+import '../../domain/date_utils.dart';
+import '../../domain/enums.dart';
 import '../../domain/reminder_planner.dart';
 import '../../domain/schedule.dart';
 import '../../domain/vacation.dart' as vacation_domain;
@@ -24,22 +28,38 @@ class ReminderCoordinator {
     required this._habits,
     required this._notifications,
     DateTime Function()? clock,
+    this._settings,
   }) : _clock = clock ?? DateTime.now;
 
   final HabitRepository _habits;
   final NotificationService _notifications;
   final DateTime Function() _clock;
 
+  /// Reads the latest briefing times on each reschedule; null (or null
+  /// briefing minutes) disables briefings.
+  final AppSettings Function()? _settings;
+
   final List<StreamSubscription<dynamic>> _subs = [];
   Timer? _debounce;
   bool _started = false;
+
+  /// Check-in keys (`habitId|date`) seen by the stream listener, used to
+  /// detect new completions for habit stacking. The first emission only
+  /// seeds the set — historical check-ins must not fire stacked prompts.
+  Set<String> _seenCheckins = const {};
+  bool _checkinsSeeded = false;
+
+  /// Stacked prompts scheduled for a recent completion, keyed by target
+  /// habit id. `rescheduleAll` cancels every pending notification, so
+  /// still-valid entries are re-applied after each full reschedule.
+  final Map<int, ReminderOccurrence> _pendingStacked = {};
 
   /// Starts watching the database. Idempotent.
   void start() {
     if (_started) return;
     _started = true;
     _subs.add(_habits.watchAll().listen((_) => _scheduleReschedule()));
-    _subs.add(_habits.watchAllCheckins().listen((_) => _scheduleReschedule()));
+    _subs.add(_habits.watchAllCheckins().listen(_onCheckinsChanged));
     _subs.add(
       _habits.watchVacationPeriods().listen((_) => _scheduleReschedule()),
     );
@@ -49,6 +69,104 @@ class ReminderCoordinator {
     _subs.add(_habits.watchRoutines().listen((_) => _scheduleReschedule()));
     // Initial sync once the first stream events arrive.
     _scheduleReschedule();
+  }
+
+  /// Detects newly added check-ins and fires habit stacking for each, then
+  /// debounces the usual full reschedule. Removals (undo) never fire.
+  void _onCheckinsChanged(List<HabitCheckin> rows) {
+    final keys = {for (final c in rows) '${c.habitId}|${c.date}'};
+    if (!_checkinsSeeded) {
+      _checkinsSeeded = true;
+    } else {
+      for (final key in keys.difference(_seenCheckins)) {
+        final parts = key.split('|');
+        unawaited(onHabitCheckedIn(int.parse(parts[0]), parts[1]));
+      }
+    }
+    _seenCheckins = keys;
+    _scheduleReschedule();
+  }
+
+  /// Schedules stacked prompts for every habit stacked after [habitId],
+  /// `stackDelayMinutes` after this completion (the coordinator clock).
+  ///
+  /// No-op for targets already checked in or paused on [dayKey], archived
+  /// targets, and when notifications are unavailable. Cycles (A after B,
+  /// B after A) are allowed: each prompt is driven by a distinct user
+  /// check-in and re-firing for the same completion replaces the same
+  /// notification id, so nothing loops or duplicates.
+  Future<void> onHabitCheckedIn(int habitId, String dayKey) async {
+    if (_notifications.isNoOp) return;
+    final habits = await _habits.getAll();
+    final targets = habits
+        .where((h) => h.stackAfterHabitId == habitId && h.archivedAt == null)
+        .toList();
+    if (targets.isEmpty) return;
+
+    final checkins = await _habits.getAllCheckins();
+    final (periods, scopes) = await _loadVacation();
+    final completedAt = _clock();
+    final day = parseDate(dayKey);
+
+    for (final target in targets) {
+      final occ = planStackedReminder(
+        targetName: target.name,
+        targetHabitId: target.id,
+        dayKey: dayKey,
+        triggerCompletedAt: completedAt,
+        delayMinutes: target.stackDelayMinutes ?? 0,
+        targetCheckedDays: {
+          for (final c in checkins)
+            if (c.habitId == target.id) c.date,
+        },
+        targetPausedDays: vacation_domain.resolvePausedDates(
+          periods: periods,
+          scopes: scopes,
+          habitUuid: target.uuid,
+          routineUuid: target.routineUuid,
+          windowStart: day,
+          windowEnd: day,
+        ),
+      );
+      if (occ == null) {
+        _pendingStacked.remove(target.id);
+        continue;
+      }
+      _pendingStacked[target.id] = occ;
+      await _notifications.scheduleAll([
+        occ,
+      ], idFor: (_, _) => stackedReminderId(target.id));
+    }
+  }
+
+  /// Loads vacation periods/scopes as domain objects for pause resolution.
+  Future<
+    (List<vacation_domain.VacationPeriod>, List<vacation_domain.VacationScope>)
+  >
+  _loadVacation() async {
+    final periods = await _habits.getAllVacationPeriods();
+    final scopes = await _habits.getVacationScopes();
+    return (
+      periods
+          .map(
+            (p) => vacation_domain.VacationPeriod(
+              start: p.startDate,
+              end: p.endDate,
+              uuid: p.uuid,
+              allHabits: p.allHabits,
+            ),
+          )
+          .toList(),
+      scopes
+          .map(
+            (s) => vacation_domain.VacationScope(
+              periodUuid: s.periodUuid,
+              targetKind: s.targetKind,
+              targetUuid: s.targetUuid,
+            ),
+          )
+          .toList(),
+    );
   }
 
   void _scheduleReschedule() {
@@ -126,6 +244,164 @@ class ReminderCoordinator {
         idFor: (occ, slot) => habitReminderId(habit.id, slot),
       );
     }
+
+    await _scheduleBriefings(
+      now: now,
+      habits: habits,
+      checkedByHabit: checkedByHabit,
+      periods: domainPeriods,
+      scopes: domainScopes,
+    );
+    await _reschedulePendingStacked(
+      now: now,
+      habits: habits,
+      checkedByHabit: checkedByHabit,
+      periods: domainPeriods,
+      scopes: domainScopes,
+    );
+  }
+
+  /// Schedules morning/evening briefing summaries for the next
+  /// [kHabitReminderHorizon] days at the configured briefing times.
+  ///
+  /// Known limitation: the "N habits due today" text is computed and baked
+  /// in at schedule time — check-ins after scheduling do not update an
+  /// already-scheduled briefing (updating it would need a background
+  /// isolate just for this). Each reschedule recomputes the counts.
+  Future<void> _scheduleBriefings({
+    required DateTime now,
+    required List<Habit> habits,
+    required Map<int, Set<String>> checkedByHabit,
+    required List<vacation_domain.VacationPeriod> periods,
+    required List<vacation_domain.VacationScope> scopes,
+  }) async {
+    final settings = _settings?.call();
+    final morning = settings?.briefingMorningMinute;
+    final evening = settings?.briefingEveningMinute;
+    if (morning == null && evening == null) return;
+    if ((morning != null && (morning < 0 || morning > 1439)) ||
+        (evening != null && (evening < 0 || evening > 1439))) {
+      return;
+    }
+
+    final today = DateTime(now.year, now.month, now.day);
+    final horizonEnd = today.add(
+      const Duration(days: kHabitReminderHorizon - 1),
+    );
+    final pausedByHabit = <int, Set<String>>{
+      for (final habit in habits)
+        habit.id: vacation_domain.resolvePausedDates(
+          periods: periods,
+          scopes: scopes,
+          habitUuid: habit.uuid,
+          routineUuid: habit.routineUuid,
+          windowStart: today,
+          windowEnd: horizonEnd,
+        ),
+    };
+    final countsByDay = <DateTime, int>{};
+    for (var offset = 0; offset < kHabitReminderHorizon; offset++) {
+      final day = today.add(Duration(days: offset));
+      final key = formatDate(day);
+      var count = 0;
+      for (final habit in habits) {
+        if (habit.archivedAt != null || habit.kind != HabitKind.build) {
+          continue;
+        }
+        final schedule = scheduleFromFields(
+          type: habit.scheduleType,
+          weekdays: habit.weekdays,
+          targetPerWeek: habit.targetPerWeek,
+          intervalDays: habit.intervalDays,
+          targetPerMonth: habit.targetPerMonth,
+        );
+        if (!schedule.isDueOn(day, anchor: habit.createdAt.toLocal())) {
+          continue;
+        }
+        if ((checkedByHabit[habit.id] ?? const <String>{}).contains(key)) {
+          continue;
+        }
+        if ((pausedByHabit[habit.id] ?? const <String>{}).contains(key)) {
+          continue;
+        }
+        count++;
+      }
+      countsByDay[day] = count;
+    }
+
+    for (var offset = 0; offset < kHabitReminderHorizon; offset++) {
+      final day = today.add(Duration(days: offset));
+      final count = countsByDay[day] ?? 0;
+      if (count <= 0) continue;
+      final label = ServiceStrings.current.briefingSummary(count);
+      for (final (minutes, evening) in <(int?, bool)>[
+        (morning, false),
+        (evening, true),
+      ]) {
+        if (minutes == null) continue;
+        final when = DateTime(
+          day.year,
+          day.month,
+          day.day,
+          minutes ~/ 60,
+          minutes % 60,
+        );
+        if (!when.isAfter(now)) continue;
+        final occ = ReminderOccurrence(
+          when: when,
+          label: label,
+          dayKey: formatDate(day),
+          isBriefing: true,
+        );
+        await _notifications.scheduleAll([
+          occ,
+        ], idFor: (_, _) => briefingReminderId(offset, evening: evening));
+      }
+    }
+  }
+
+  /// Re-applies stacked prompts scheduled since the last full reschedule
+  /// (which cancelled every pending notification), dropping those whose
+  /// target has since been checked in, paused, archived, or whose time
+  /// has already passed.
+  Future<void> _reschedulePendingStacked({
+    required DateTime now,
+    required List<Habit> habits,
+    required Map<int, Set<String>> checkedByHabit,
+    required List<vacation_domain.VacationPeriod> periods,
+    required List<vacation_domain.VacationScope> scopes,
+  }) async {
+    if (_pendingStacked.isEmpty) return;
+    final byId = {for (final h in habits) h.id: h};
+    final kept = <int, ReminderOccurrence>{};
+    for (final entry in _pendingStacked.entries.toList()) {
+      final target = byId[entry.key];
+      final occ = entry.value;
+      final dayKey = occ.dayKey;
+      if (target == null || target.archivedAt != null || dayKey == null) {
+        continue;
+      }
+      if ((checkedByHabit[target.id] ?? const <String>{}).contains(dayKey)) {
+        continue;
+      }
+      final day = parseDate(dayKey);
+      final paused = vacation_domain.resolvePausedDates(
+        periods: periods,
+        scopes: scopes,
+        habitUuid: target.uuid,
+        routineUuid: target.routineUuid,
+        windowStart: day,
+        windowEnd: day,
+      );
+      if (paused.contains(dayKey) || !occ.when.isAfter(now)) continue;
+      kept[target.id] = occ;
+      await _notifications.scheduleAll([
+        occ,
+      ], idFor: (_, _) => stackedReminderId(target.id));
+    }
+    _pendingStacked
+      ..clear()
+      ..addAll(kept);
   }
 
   /// Stops watching and cancels pending reminders.
@@ -136,6 +412,7 @@ class ReminderCoordinator {
     }
     _subs.clear();
     _started = false;
+    _pendingStacked.clear();
     await _notifications.cancelAll();
     _notifications.dispose();
   }

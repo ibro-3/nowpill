@@ -98,6 +98,32 @@ void main() {
       expect(r.map((o) => o.when.day).toList(), [23, 24]);
     });
 
+    test('planHabitReminders with anchor: every-3-days habit plans only '
+        'anchored days', () {
+      final r = planHabitReminders(
+        habitName: 'Water',
+        schedule: const HabitSchedule.everyNDays(3),
+        reminderTime: at9,
+        now: now, // Mon 2026-11-23 08:00, also the anchor day.
+        checkedDays: const {},
+        count: 3,
+        anchor: DateTime(2026, 11, 23),
+      );
+      expect(r.map((o) => o.when.day).toList(), [23, 26, 29]);
+    });
+
+    test('every-3-days habit without an anchor is never due', () {
+      final r = planHabitReminders(
+        habitName: 'Water',
+        schedule: const HabitSchedule.everyNDays(3),
+        reminderTime: at9,
+        now: now,
+        checkedDays: const {},
+        count: 3,
+      );
+      expect(r, isEmpty);
+    });
+
     test('count zero yields nothing', () {
       final r = planHabitReminders(
         habitName: 'Meditate',
@@ -111,12 +137,94 @@ void main() {
     });
   });
 
+  group('planStackedReminder', () {
+    final triggerAt = DateTime(2026, 11, 23, 8, 30);
+
+    test('stacked reminder fires delayMinutes after trigger, unless target '
+        'done/paused', () {
+      final occ = planStackedReminder(
+        targetName: 'Water',
+        targetHabitId: 5,
+        dayKey: '2026-11-23',
+        triggerCompletedAt: triggerAt,
+        delayMinutes: 15,
+        targetCheckedDays: const {},
+        targetPausedDays: const {},
+      );
+      expect(occ, isNotNull);
+      expect(occ!.when, DateTime(2026, 11, 23, 8, 45));
+      expect(occ.label, 'Water');
+      expect(occ.itemId, 5);
+      expect(occ.dayKey, '2026-11-23');
+      // Reuses the plain habit payload so Done applies to the target habit.
+      expect(occ.payload, 'habit:5:2026-11-23:Water');
+
+      final done = planStackedReminder(
+        targetName: 'Water',
+        targetHabitId: 5,
+        dayKey: '2026-11-23',
+        triggerCompletedAt: triggerAt,
+        delayMinutes: 15,
+        targetCheckedDays: const {'2026-11-23'},
+        targetPausedDays: const {},
+      );
+      expect(done, isNull);
+
+      final paused = planStackedReminder(
+        targetName: 'Water',
+        targetHabitId: 5,
+        dayKey: '2026-11-23',
+        triggerCompletedAt: triggerAt,
+        delayMinutes: 15,
+        targetCheckedDays: const {},
+        targetPausedDays: const {'2026-11-23'},
+      );
+      expect(paused, isNull);
+    });
+
+    test('zero delay fires at the trigger moment', () {
+      final occ = planStackedReminder(
+        targetName: 'Water',
+        targetHabitId: 5,
+        dayKey: '2026-11-23',
+        triggerCompletedAt: triggerAt,
+        delayMinutes: 0,
+        targetCheckedDays: const {},
+        targetPausedDays: const {},
+      );
+      expect(occ!.when, triggerAt);
+    });
+  });
+
+  group('briefing reminders', () {
+    test('ids are distinct from habit slots and from each other', () {
+      expect(
+        briefingReminderId(0, evening: false),
+        isNot(briefingReminderId(0, evening: true)),
+      );
+      expect(
+        briefingReminderId(0, evening: false),
+        isNot(briefingReminderId(1, evening: false)),
+      );
+      for (var day = 0; day < 7; day++) {
+        expect(briefingReminderId(day, evening: false), greaterThan(200000));
+        expect(briefingReminderId(day, evening: true), greaterThan(200000));
+      }
+    });
+  });
+
   group('notification ids', () {
     test('habit slots are stable and distinct', () {
       expect(habitReminderId(1, 0), 100100);
       expect(habitReminderId(1, 1), 100101);
       expect(habitReminderId(2, 0), 100200);
       expect(habitReminderId(1, 0), isNot(habitReminderId(2, 0)));
+    });
+
+    test('stacked slot is stable and outside the regular slots', () {
+      expect(stackedReminderId(5), 100590);
+      expect(stackedReminderId(5), isNot(habitReminderId(5, 0)));
+      expect(stackedReminderId(5), isNot(stackedReminderId(6)));
     });
   });
 }

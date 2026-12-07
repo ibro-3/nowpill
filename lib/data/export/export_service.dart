@@ -234,19 +234,15 @@ class ExportEnvelope {
         }).toList();
       }
 
-      if (version < 10) {
-        // Pre-v10 payloads have no stacking delay. The nullable v10 schedule
-        // fields (intervalDays / targetPerMonth / stackAfterHabitId and the
-        // routine time block) default to null via their missing keys; the
-        // delay defaults to 0 (its schema default).
-        habitRows = habitRows
-            .map(
-              (h) => h.containsKey('stackDelayMinutes')
-                  ? h
-                  : {...h, 'stackDelayMinutes': 0},
-            )
-            .toList();
-      }
+      // Normalize the stacking delay unconditionally: pre-v10 payloads have
+      // no such key, and a hand-crafted v10 payload may carry an explicit
+      // null (the column is nullable) — both decode as the schema default
+      // 0. The other nullable v10 schedule fields (intervalDays /
+      // targetPerMonth / stackAfterHabitId and the routine time block)
+      // default to null via their missing keys.
+      habitRows = habitRows
+          .map((h) => {...h, 'stackDelayMinutes': h['stackDelayMinutes'] ?? 0})
+          .toList();
 
       if (version < 4) {
         // Pre-v4 payloads have no measurable-habit fields. Null target =

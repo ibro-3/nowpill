@@ -177,7 +177,8 @@ class NotificationService {
         priority: Priority.high,
         // Done / Snooze actions (Phase 22). Handled in a background isolate
         // when the app is closed; see notificationBackgroundHandler.
-        actions: occ == null
+        // Briefings are summaries, not single habits: no actions.
+        actions: occ == null || occ.isBriefing
             ? null
             : [
                 AndroidNotificationAction(kActionDone, labels.done),
@@ -186,7 +187,9 @@ class NotificationService {
               ],
       ),
       iOS: DarwinNotificationDetails(
-        categoryIdentifier: occ == null ? null : kIosReminderCategory,
+        categoryIdentifier: occ == null || occ.isBriefing
+            ? null
+            : kIosReminderCategory,
       ),
       linux: const LinuxNotificationDetails(),
       web: const WebNotificationDetails(),

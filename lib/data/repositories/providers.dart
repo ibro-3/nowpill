@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/deep_links/deep_link_bridge.dart';
+import '../../core/settings/app_settings_provider.dart';
 import '../../domain/deep_link_parser.dart';
 import '../backup/auto_backup_service.dart';
 import '../db/app_database.dart';
@@ -122,6 +123,7 @@ ReminderCoordinator reminderCoordinator(Ref ref) {
   final coordinator = ReminderCoordinator(
     habits: ref.watch(habitRepositoryProvider),
     notifications: ref.watch(notificationServiceProvider),
+    settings: () => ref.read(currentSettingsProvider),
   );
   ref.onDispose(coordinator.dispose);
   coordinator.start();

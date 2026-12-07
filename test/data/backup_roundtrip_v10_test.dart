@@ -130,6 +130,24 @@ void main() {
     });
   });
 
+  group('stackDelayMinutes normalization', () {
+    test('explicit null in a v10 payload decodes as 0', () async {
+      await seedV10();
+      final decoded = jsonDecode(
+        await ExportService(db).exportToString(),
+      ) as Map<String, Object?>;
+      expect(decoded['schemaVersion'], 10);
+      final data = decoded['data'] as Map<String, Object?>;
+      for (final h in data['habits'] as List) {
+        (h as Map<String, dynamic>)['stackDelayMinutes'] = null;
+      }
+
+      final envelope = ExportService(db).parseEnvelope(jsonEncode(decoded));
+      expect(envelope.habits, isNotEmpty);
+      expect(envelope.habits.every((h) => h.stackDelayMinutes == 0), isTrue);
+    });
+  });
+
   group('skips repository', () {
     test('skipHabitDay is idempotent; unskipHabitDay removes', () async {
       final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);

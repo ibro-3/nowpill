@@ -64,6 +64,17 @@
   "time": "Hora",
   "setReminder": "Fijar recordatorio",
   "clearReminder": "Quitar recordatorio",
+  "stackAfterHabit": "Después del hábito",
+  "stackNone": "Ninguno",
+  "stackDelay": "Retraso",
+  "stackDelayPreset": "{minutes} min",
+  "@stackDelayPreset": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "Nuevo hábito",
   "iconSpark": "Chispa",
   "iconRun": "Correr",
@@ -163,6 +174,22 @@
   "settingsRemindersWeek": "Recordatorios y semana",
   "defaultReminderTime": "Hora de recordatorio por defecto",
   "defaultReminderDesc": "Se rellena al añadir un recordatorio a un hábito.",
+  "briefingMorning": "Resumen matutino",
+  "briefingEvening": "Resumen vespertino",
+  "briefingDesc": "Un resumen diario de hábitos pendientes.",
+  "setMorningBriefing": "Definir resumen matutino",
+  "setEveningBriefing": "Definir resumen vespertino",
+  "clearMorningBriefing": "Borrar resumen matutino",
+  "clearEveningBriefing": "Borrar resumen vespertino",
+  "briefingDueToday": "{count, plural, =1{1 hábito pendiente hoy} other{{count} hábitos pendientes hoy}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Fijar por defecto",
   "clearDefaultReminder": "Quitar recordatorio por defecto",
   "weekStartsMonday": "La semana empieza en lunes",

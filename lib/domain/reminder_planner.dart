@@ -11,6 +11,7 @@ class ReminderOccurrence {
     required this.label,
     this.itemId = 0,
     this.dayKey,
+    this.isBriefing = false,
   });
 
   /// The local date-time the reminder should fire.
@@ -26,9 +27,17 @@ class ReminderOccurrence {
   /// action checks in that exact day even if tapped after midnight.
   final String? dayKey;
 
-  /// Notification payload: `habit:<id>:<dayKey>:<label>`.
+  /// True for morning/evening briefing summaries, which are not tied to a
+  /// single habit: they carry no Done/Snooze actions and use a
+  /// `briefing:<dayKey>:<label>` payload instead of the habit payload.
+  final bool isBriefing;
+
+  /// Notification payload: `habit:<id>:<dayKey>:<label>` for habit reminders
+  /// (stacked reminders reuse this so Done checks in the stacked habit).
   /// The label lets the background snooze re-show the notification text.
-  String get payload => 'habit:$itemId:${dayKey ?? ''}:$label';
+  String get payload => isBriefing
+      ? 'briefing:${dayKey ?? ''}:$label'
+      : 'habit:$itemId:${dayKey ?? ''}:$label';
 }
 
 /// Plans the next [count] reminder occurrences for a habit, starting from
@@ -97,6 +106,43 @@ List<ReminderOccurrence> planHabitReminders({
   return result;
 }
 
+/// Plans the reminder for a habit stacked after another habit's completion.
+///
+/// Returns null when the target habit is already checked in or paused on
+/// [dayKey]; otherwise an occurrence at [triggerCompletedAt] + [delayMinutes]
+/// carrying the plain habit payload for [targetHabitId], so its Done action
+/// checks in the target habit on [dayKey].
+ReminderOccurrence? planStackedReminder({
+  required String targetName,
+  required int targetHabitId,
+  required String dayKey,
+  required DateTime triggerCompletedAt,
+  required int delayMinutes,
+  required Set<String> targetCheckedDays,
+  required Set<String> targetPausedDays,
+}) {
+  if (targetCheckedDays.contains(dayKey) || targetPausedDays.contains(dayKey)) {
+    return null;
+  }
+  return ReminderOccurrence(
+    when: triggerCompletedAt.add(Duration(minutes: delayMinutes)),
+    label: targetName,
+    itemId: targetHabitId,
+    dayKey: dayKey,
+  );
+}
+
 /// Stable notification id for a habit's reminder slot. Slots are numbered so
 /// the next N occurrences can be cancelled/replaced independently.
 int habitReminderId(int habitId, int slot) => 100000 + habitId * 100 + slot;
+
+/// Notification id for a habit's stacked-reminder prompt. Slot 90 sits above
+/// the regular scheduling horizon (slots 0–6), so a stacked prompt never
+/// replaces a time-based reminder — and re-firing for the same completion
+/// replaces itself, giving at-most-once delivery per completion.
+int stackedReminderId(int habitId) => habitReminderId(habitId, 90);
+
+/// Notification id for a briefing occurrence: a dedicated range encoding the
+/// day offset from scheduling time (0–6) and morning vs evening.
+int briefingReminderId(int dayOffset, {required bool evening}) =>
+    900000 + dayOffset * 2 + (evening ? 1 : 0);

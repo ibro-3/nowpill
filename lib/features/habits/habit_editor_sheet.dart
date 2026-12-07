@@ -47,6 +47,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late Set<int> _weekdays;
   late int _targetPerWeek;
   DateTime? _reminderTime;
+  int? _stackAfterHabitId;
+  int _stackDelayMinutes = 0;
   late FreezeMode _freezeMode;
   late HabitKind _kind;
   DateTime? _quitDate;
@@ -75,6 +77,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _weekdays = (h?.weekdays ?? const []).toSet();
     _targetPerWeek = h?.targetPerWeek ?? 3;
     _reminderTime = h?.reminderTime;
+    _stackAfterHabitId = h?.stackAfterHabitId;
+    _stackDelayMinutes = h?.stackDelayMinutes ?? 0;
     _freezeMode = h?.freezeMode ?? FreezeMode.auto;
     _kind = h?.kind ?? HabitKind.build;
     _quitDate = _kind == HabitKind.quit
@@ -218,6 +222,10 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           weekdays: Value(weekdays),
           targetPerWeek: Value(target),
           reminderTime: Value(reminderUtc),
+          stackAfterHabitId: Value(_stackAfterHabitId),
+          stackDelayMinutes: Value(
+            _stackAfterHabitId == null ? 0 : _stackDelayMinutes,
+          ),
           freezeMode: isQuit ? FreezeMode.auto : _freezeMode,
           targetAmount: Value(targetAmount),
           kind: kind,
@@ -234,6 +242,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         weekdays: weekdays,
         targetPerWeek: target,
         reminderTime: reminderUtc,
+        stackAfterHabitId: _stackAfterHabitId,
+        stackDelayMinutes: _stackAfterHabitId == null ? 0 : _stackDelayMinutes,
         freezeMode: isQuit ? FreezeMode.auto : _freezeMode,
         targetAmount: targetAmount,
         kind: kind,
@@ -249,6 +259,29 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
+
+    // Stacking triggers: active build habits other than this one. A stored
+    // trigger that has since been archived stays listed so the current
+    // selection still renders (and can be cleared).
+    final stackTriggers =
+        (ref.watch(activeHabitsProvider).value ?? const <Habit>[])
+            .where((h) => h.kind == HabitKind.build && h.id != widget.habit?.id)
+            .toList();
+    if (_stackAfterHabitId != null &&
+        !stackTriggers.any((h) => h.id == _stackAfterHabitId)) {
+      final stored = (ref.watch(allHabitsProvider).value ?? const <Habit>[])
+          .where((h) => h.id == _stackAfterHabitId)
+          .firstOrNull;
+      if (stored != null) stackTriggers.add(stored);
+    }
+    // Delay presets; a stored non-preset delay (e.g. from an import) stays
+    // listed so the current selection renders.
+    final delayOptions = <int>[0, 5, 15, 30];
+    if (!delayOptions.contains(_stackDelayMinutes)) {
+      delayOptions
+        ..add(_stackDelayMinutes)
+        ..sort();
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -485,6 +518,69 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ],
           ),
           if (_kind == HabitKind.build) ...[
+            const SizedBox(height: 20),
+            _SectionLabel(l10n.stackAfterHabit, theme),
+            const SizedBox(height: 8),
+            // 48dp-tall scrollable chip row (ChipHitArea), like the routine
+            // picker above — habit names can outgrow a connected group.
+            SizedBox(
+              height: 48 * MediaQuery.textScalerOf(context).scale(1.0),
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  ChipHitArea(
+                    onTap: () => setState(() => _stackAfterHabitId = null),
+                    child: M3EChip(
+                      label: l10n.stackNone,
+                      type: M3EChipType.filter,
+                      selected: _stackAfterHabitId == null,
+                      onPressed: () =>
+                          setState(() => _stackAfterHabitId = null),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  for (final trigger in stackTriggers)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChipHitArea(
+                        onTap: () =>
+                            setState(() => _stackAfterHabitId = trigger.id),
+                        child: M3EChip(
+                          label: trigger.name,
+                          type: M3EChipType.filter,
+                          selected: _stackAfterHabitId == trigger.id,
+                          onPressed: () =>
+                              setState(() => _stackAfterHabitId = trigger.id),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_stackAfterHabitId != null) ...[
+              const SizedBox(height: 12),
+              _SectionLabel(l10n.stackDelay, theme),
+              const SizedBox(height: 8),
+              // Filter chips (48dp via ChipHitArea) rather than a connected
+              // group: the group's buttons are 40dp tall.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final minutes in delayOptions)
+                    ChipHitArea(
+                      onTap: () => setState(() => _stackDelayMinutes = minutes),
+                      child: M3EChip(
+                        label: l10n.stackDelayPreset(minutes),
+                        type: M3EChipType.filter,
+                        selected: _stackDelayMinutes == minutes,
+                        onPressed: () =>
+                            setState(() => _stackDelayMinutes = minutes),
+                      ),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             _SectionLabel(l10n.freezeTokens, theme),
             const SizedBox(height: 8),

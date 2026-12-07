@@ -111,6 +111,27 @@
   "time": "Time",
   "setReminder": "Set reminder",
   "clearReminder": "Clear reminder",
+  "stackAfterHabit": "After habit",
+  "@stackAfterHabit": {
+    "description": "Habit editor section label: this habit is prompted after another habit is completed."
+  },
+  "stackNone": "None",
+  "@stackNone": {
+    "description": "Stacking picker option: no trigger habit."
+  },
+  "stackDelay": "Delay",
+  "@stackDelay": {
+    "description": "Habit editor label for the delay after the trigger habit is completed."
+  },
+  "stackDelayPreset": "{minutes} min",
+  "@stackDelayPreset": {
+    "description": "Delay preset in minutes after the trigger habit is completed.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "New habit",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -300,6 +321,43 @@
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
   "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
+  "briefingMorning": "Morning briefing",
+  "@briefingMorning": {
+    "description": "Settings row label for the morning summary notification time."
+  },
+  "briefingEvening": "Evening briefing",
+  "@briefingEvening": {
+    "description": "Settings row label for the evening summary notification time."
+  },
+  "briefingDesc": "A daily summary of habits due.",
+  "@briefingDesc": {
+    "description": "Settings description for the daily morning/evening briefing notifications."
+  },
+  "setMorningBriefing": "Set morning briefing",
+  "@setMorningBriefing": {
+    "description": "Button label shown when no morning briefing time is set."
+  },
+  "setEveningBriefing": "Set evening briefing",
+  "@setEveningBriefing": {
+    "description": "Button label shown when no evening briefing time is set."
+  },
+  "clearMorningBriefing": "Clear morning briefing",
+  "@clearMorningBriefing": {
+    "description": "Tooltip for clearing the morning briefing time."
+  },
+  "clearEveningBriefing": "Clear evening briefing",
+  "@clearEveningBriefing": {
+    "description": "Tooltip for clearing the evening briefing time."
+  },
+  "briefingDueToday": "{count, plural, =1{1 habit due today} other{{count} habits due today}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
