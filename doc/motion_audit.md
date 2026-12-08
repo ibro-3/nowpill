@@ -568,3 +568,41 @@ pre-existing match**, not introduced by this pass and contrary to the
 
 `flutter analyze` clean; full `flutter test` passes (571 tests = the 563
 at v0.16 verified before this pass, plus the 8 new baseline tests).
+
+## M3 breakpoint reconciliation — expanded rail from 840dp (Task 10, 2026-12-08)
+
+Supersedes the 1200dp expanded-rail threshold recorded in the baseline
+section above (and the `plan_baseline_test.dart` assertion that pinned it).
+The expanded rail now starts at the M3 expanded-window threshold, 840dp.
+
+### From M3
+
+- M3's layout reference assigns the standard expanded navigation rail to
+  expanded windows (840–1199dp); medium windows (600–839dp) use the 96dp
+  collapsed rail, and compact windows (<600dp) the navigation bar.
+- Expanded rail width tokens span 220–360dp (`ContainerWidthMinimum 220 /
+  Maximum 360`); the collapsed width token is `ContainerWidth 96`.
+- The former local 1200dp threshold left the 840–1199dp expanded window
+  with a collapsed rail plus a secondary section — inconsistent with the
+  M3 assignment above.
+
+### My design decision (not in M3)
+
+- `expandedWidth` stays pinned at 220dp — the M3 minimum of the published
+  220–360dp range — so every expanded item container keeps one footprint.
+- The short-height fallback (`_kShortHeight = 500` in `app_shell.dart`) is
+  retained: M3 publishes width breakpoints, not height thresholds, so
+  short landscape windows still keep the compact bar even when wide enough
+  for a rail.
+- Search and Archived habits form the expanded rail's secondary section;
+  grouping those destinations there is ours (M3 positions the expanded
+  rail as the navigation-drawer replacement).
+
+### Verification
+
+`test/features/rail_threshold_test.dart` pins the full matrix at
+320/599/600/839/840/1199/1200/1599/1600dp (bar <600, collapsed rail
+600–839, expanded rail ≥840 with the secondary destinations present), plus
+a resize 840 → 500 → 840 check that branch and scroll state survive.
+`test/core/plan_baseline_test.dart`'s expanded-rail baseline now expects
+the 840dp threshold; its 599/600 bar/rail boundary test is unchanged.

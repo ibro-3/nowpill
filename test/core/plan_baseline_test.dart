@@ -83,19 +83,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('baseline: expanded rail starts at 1200dp (current)', (
+    testWidgets('baseline: expanded rail starts at 840dp (Task 10)', (
       tester,
     ) async {
-      // Current behaviour, recorded verbatim: the rail only expands at the
-      // M3 large threshold (1200dp). Task 10 supersedes this threshold and
-      // must update this test explicitly when it does.
-      await bootApp(tester, 1199);
+      // Superseded by Task 10: the expanded rail starts at the M3
+      // expanded-window threshold (840dp), not the former local 1200dp
+      // large threshold. The 599/600 bar/rail boundary above is unchanged.
+      await bootApp(tester, 839);
       var rail = tester.widget<M3ENavigationRail>(
         find.byType(M3ENavigationRail),
       );
       expect(rail.type, M3ENavigationRailType.collapsed);
 
-      await resizeTo(tester, 1200);
+      await resizeTo(tester, 840);
       rail = tester.widget<M3ENavigationRail>(find.byType(M3ENavigationRail));
       expect(rail.type, M3ENavigationRailType.expanded);
       expect(tester.takeException(), isNull);
