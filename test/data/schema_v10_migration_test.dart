@@ -77,6 +77,7 @@ void main() {
       expect(habit.intervalDays, isNull);
       expect(habit.targetPerMonth, isNull);
       expect(habit.stackAfterHabitId, isNull);
+      expect(habit.stackAfterHabitUuid, isNull);
       expect(habit.stackDelayMinutes, 0);
 
       final routine = (await db.select(db.routines).get()).single;

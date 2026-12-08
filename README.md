@@ -21,30 +21,41 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
 ## Features
 
 - **Today dashboard** — greeting + spring progress ring in a card; habits
-  due → quit habits → done-today; an all-done celebration (ring overshoot,
-  confetti) and one-shot streak milestones at 7/30/100 days.
+  due → quit habits → done-today, grouped into routine **time blocks** when
+  routines carry a morning/evening window; an all-done celebration (ring
+  overshoot, confetti) and one-shot streak milestones at 7/30/100 days.
+  Long-press a habit's card menu to **Skip today** (a neutral explicit
+  skip — not a miss, no token spent) with one-tap undo.
 - **To me** — a private, offline thought stream: send short notes to yourself,
   browse them grouped by day, and tap `http`/`https` links to open them in your
   browser. Local-first, included in backups and optional folder sync; no AI or
   account.
 - **Search** — one reactive screen over habits and personal chat notes;
   case- and accent-insensitive, tap-through to results.
-- **Habits** — daily / weekdays / weekly-target schedules, curated icons & brand
+- **Habits** — daily / weekdays / weekly-target / **monthly-target** /
+  **every-N-days** schedules, curated icons & brand
   colors, **monthly and yearly heatmaps** (53×7 year grid alongside the month
   grid) with tap-backfill (≤30 days), streak odometer, freeze
   tokens (earned automatically, auto-consumed to bridge a missed day, refunded on
   backfill), **manual freeze mode** (opt-in per habit: choose when to spend a
   token), **measurable habits** (numeric daily goal; only 100% counts toward the
-  streak, partial progress shown via a Today stepper), archive & delete from a
+  streak, partial progress shown via a Today stepper), **habit stacking**
+  (prompt this habit a chosen delay after another habit is checked in),
+  **explicit skips** for planned rest days, archive & delete from a
   dedicated **Archived habits** manager (restore or permanently delete).
+  Start from a **habit template** in the editor, or share a habit's year as
+  a rendered card image.
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,
-  and clean-day rate for quit habits; Stats adds habit-completion and
+  clean-day rate for quit habits, and a **strength score** (0–100 with a
+  30-day trend; skipped days are neutral); Stats adds habit-completion and
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
 - **Stats** — 30/90-day trend, weekly summary, and streak leaderboard.
 - **Reminders** — exact alarms on Android (graceful inexact fallback), iOS, and
   Linux (in-app); **web reminders fire in-tab** with a permission + test-fire
   flow. Survive reboot via a boot receiver. **Done / Snooze actions** on the
   notification itself (Android background handler; iOS category sources ship).
+  Optional **morning/evening briefings** summarise how many habits are due,
+  and **stacked prompts** fire a chosen delay after a habit is checked in.
 - **Home-screen widgets** — today's progress + top streak on the launcher, a
   one-tap Check pill for the next undone habit, and a “Today's habits” list with
   per-habit check pills (Android AppWidget; check-ins work with the app closed;
@@ -53,7 +64,8 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
   pick a quit date, log relapses when they happen, and keep a "days clean"
   streak with a best-ever record. Relapses and the quit date sync and back up.
 - **Routines** — group habits (Morning, Evening, …), filter the Habits tab,
-  and choose which groups a vacation pauses.
+  choose which groups a vacation pauses, and give a group a **time block**
+  (start/end minutes) so Today presents its habits in that window.
 - **Vacation mode** — plan date ranges in Settings and scope them to routines
   or individual habits. Paused days are neutral (no misses, no freeze spend,
   no fake streak growth), never notify, and collapse under a disclosure on
@@ -66,7 +78,8 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
   habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v9, imports v1–v9)
+- **Backup & sync** — versioned JSON export/import (schema v10, imports v1–v10;
+  v10 adds schedules, stacking, time blocks and skips)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
   explicit restore); **optional folder sync** through a user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW

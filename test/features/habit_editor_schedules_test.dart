@@ -440,4 +440,53 @@ void main() {
 
     await cleanup(tester);
   });
+
+  testWidgets('at 360dp the schedule options stay reachable and a monthly '
+      'selection round-trips on a name-only save', (tester) async {
+    final id = await repo.create(
+      name: 'Concert',
+      color: 0xFF2DD4A8,
+      scheduleType: HabitScheduleType.monthlyTarget,
+      targetPerMonth: 2,
+    );
+    final habit = (await repo.getById(id))!;
+
+    await pumpEditor(tester, habit: habit, width: 360, height: 800);
+
+    // The Monthly / Every-N-days options are reachable at 360dp: they
+    // render in the picker (visible, or behind its overflow menu — the
+    // labels exist in the tree either way and nothing ellipsizes away).
+    await scrollTo(tester, editorText('Schedule'));
+    for (final label in ['Monthly target', 'Every N days']) {
+      expect(editorText(label), findsWidgets, reason: label);
+    }
+    expect(tester.takeException(), isNull);
+
+    // The stored monthly selection is shown (its stepper renders, which
+    // only happens while Monthly target is the selected schedule).
+    await scrollTo(tester, editorText('2× / month'));
+    expect(editorText('2× / month'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Name-only save works at this width (back at the top, where the
+    // name field lives).
+    final scroller = await formScroller(tester);
+    scroller.position.jumpTo(0);
+    await tester.pump();
+    await tester.enterText(
+      find
+          .descendant(of: editorForm(), matching: find.byType(M3ETextField))
+          .first,
+      'Concerts',
+    );
+    await tapSave(tester, 'Save');
+
+    final saved = (await repo.getById(id))!;
+    expect(saved.name, 'Concerts');
+    expect(saved.scheduleType, HabitScheduleType.monthlyTarget);
+    expect(saved.targetPerMonth, 2);
+    expect(tester.takeException(), isNull);
+
+    await cleanup(tester);
+  });
 }

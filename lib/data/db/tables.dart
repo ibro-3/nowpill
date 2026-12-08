@@ -105,6 +105,12 @@ class Habits extends Table {
   /// link, minus the FK).
   IntColumn get stackAfterHabitId => integer().nullable()();
 
+  /// Stable stacking-parent identity across merges (schema v10, mirroring
+  /// [routineUuid]): the local [stackAfterHabitId] is device-private and
+  /// cannot cross devices, so sync carries this uuid twin and each device
+  /// remaps it to its own local id on apply.
+  TextColumn get stackAfterHabitUuid => text().nullable()();
+
   /// Delay after the stacking parent's completion before this habit is
   /// prompted, in minutes (schema v10). Defaults to 0 (prompt immediately).
   IntColumn get stackDelayMinutes =>

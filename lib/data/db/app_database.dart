@@ -179,6 +179,9 @@ class AppDatabase extends _$AppDatabase {
       if (!await _columnExists('habits', 'stack_after_habit_id')) {
         await m.addColumn(habits, habits.stackAfterHabitId);
       }
+      if (!await _columnExists('habits', 'stack_after_habit_uuid')) {
+        await m.addColumn(habits, habits.stackAfterHabitUuid);
+      }
       if (!await _columnExists('habits', 'stack_delay_minutes')) {
         await m.addColumn(habits, habits.stackDelayMinutes);
       }

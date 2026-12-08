@@ -59,8 +59,16 @@ class HabitRepository {
     int? intervalDays,
     int? targetPerMonth,
     int? stackAfterHabitId,
+    String? stackAfterHabitUuid,
     int stackDelayMinutes = 0,
-  }) {
+  }) async {
+    // The local stacking id is device-private; keep its uuid twin in step
+    // (resolved from the parent row when only the id was supplied).
+    var resolvedStackUuid = stackAfterHabitUuid;
+    if (stackAfterHabitId != null && resolvedStackUuid == null) {
+      resolvedStackUuid = (await getById(stackAfterHabitId))?.uuid;
+    }
+    if (resolvedStackUuid == null) stackAfterHabitId = null;
     return _habits.insertHabit(
       HabitsCompanion.insert(
         name: name,
@@ -73,6 +81,7 @@ class HabitRepository {
         intervalDays: Value(intervalDays),
         targetPerMonth: Value(targetPerMonth),
         stackAfterHabitId: Value(stackAfterHabitId),
+        stackAfterHabitUuid: Value(resolvedStackUuid),
         stackDelayMinutes: Value(stackDelayMinutes),
         reminderTime: Value(reminderTime),
         freezeMode: Value(freezeMode),
@@ -85,7 +94,30 @@ class HabitRepository {
     );
   }
 
-  Future<bool> update(Habit habit) => _habits.updateHabit(habit);
+  Future<bool> update(Habit habit) async {
+    // Keep the stacking uuid twin in step with the local id: fill it from
+    // the parent row when only the id changed, and drop dangling or self
+    // links instead of persisting a pointer at a deleted habit.
+    var normalized = habit;
+    final stackId = habit.stackAfterHabitId;
+    if (stackId != null && habit.stackAfterHabitUuid == null) {
+      final parentUuid = (await getById(stackId))?.uuid;
+      normalized = habit.copyWith(
+        stackAfterHabitId: parentUuid == null
+            ? const Value(null)
+            : Value(stackId),
+        stackAfterHabitUuid: Value(parentUuid),
+      );
+    }
+    if (normalized.stackAfterHabitUuid != null &&
+        normalized.stackAfterHabitUuid == normalized.uuid) {
+      normalized = normalized.copyWith(
+        stackAfterHabitId: const Value(null),
+        stackAfterHabitUuid: const Value(null),
+      );
+    }
+    return _habits.updateHabit(normalized);
+  }
 
   /// Persists a new manual ordering (updatedAt is bumped by the DAO).
   Future<void> reorder(List<int> ids) async {

@@ -28,6 +28,8 @@ void main() {
         'vacations': <Object>[],
         'routines': <Object>[],
         'vacationScopes': <Object>[],
+        'chatNotes': <Object>[],
+        'skips': <Object>[],
         'tombstones': <Object>[],
         ...data,
       },
@@ -528,7 +530,7 @@ void main() {
         now: now,
       );
       expect(rowsOf(result, 'habits').single['kind'], 1);
-      expect(result.envelope['schemaVersion'], 9);
+      expect(result.envelope['schemaVersion'], 10);
     });
 
     test('relapses dedupe by habit+date, newest wins', () {
@@ -680,7 +682,7 @@ void main() {
       );
       expect(rowsOf(result, 'vacationScopes').single['targetUuid'], 'r2');
       expect(result.stats.duplicatesMerged, 1);
-      expect(result.envelope['schemaVersion'], 9);
+      expect(result.envelope['schemaVersion'], 10);
     });
 
     test('scope natural-key dedupe keeps the newest copy', () {
@@ -799,6 +801,277 @@ void main() {
         jsonEncode(merged.envelope['data']),
         jsonEncode(again.envelope['data']),
       );
+    });
+  });
+
+  group('habit skips and v10 fields (schema v10)', () {
+    Map<String, Object?> skip(
+      String uuid,
+      String habitUuid,
+      String date,
+      int updatedAt,
+    ) => {
+      'id': 1,
+      'uuid': uuid,
+      'updatedAt': updatedAt,
+      'habitId': 1,
+      'habitUuid': habitUuid,
+      'date': date,
+      'createdAt': updatedAt,
+    };
+
+    Map<String, Object?> skipTomb(String uuid, int deletedAt, String device) =>
+        {
+          'uuid': uuid,
+          'sourceTable': 'habit_skips',
+          'deletedAt': deletedAt,
+          'deviceId': device,
+        };
+
+    test('skip created on device B survives the merge on A', () {
+      final a = env(
+        'a',
+        data: {
+          'habits': [habit('h1', 100)],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'habits': [habit('h1', 100)],
+          'skips': [skip('s1', 'h1', '2026-11-20', 200)],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      final skips = rowsOf(r, 'skips');
+      expect(skips, hasLength(1));
+      expect(skips.single['uuid'], 's1');
+      expect(skips.single['habitUuid'], 'h1');
+      expect(skips.single['date'], '2026-11-20');
+      expect(r.envelope['schemaVersion'], 10);
+
+      // Fixed point: re-merging the result changes nothing.
+      final again = mergeEnvelopes(
+        envelopes: [r.envelope, a, b],
+        deviceId: 'a',
+        now: now,
+      );
+      expect(
+        jsonEncode(again.envelope['data']),
+        jsonEncode(r.envelope['data']),
+      );
+    });
+
+    test('deleted habit: its skips do not resurrect (orphan drop)', () {
+      // Device B deleted the habit (habit tombstone only — the cascade
+      // tombstones a real delete writes are covered by the next test).
+      final a = env(
+        'a',
+        data: {
+          'habits': [habit('h1', 100)],
+          'skips': [skip('s1', 'h1', '2026-11-20', 200)],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'tombstones': [
+            {
+              'uuid': 'h1',
+              'sourceTable': 'habits',
+              'deletedAt': 300,
+              'deviceId': 'b',
+            },
+          ],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      expect(rowsOf(r, 'habits'), isEmpty);
+      expect(rowsOf(r, 'skips'), isEmpty);
+      expect(r.stats.orphansDropped, greaterThanOrEqualTo(1));
+    });
+
+    test('deleted habit: cascaded skip tombstones kill the skips', () {
+      final a = env(
+        'a',
+        data: {
+          'habits': [habit('h1', 100)],
+          'skips': [skip('s1', 'h1', '2026-11-20', 200)],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'tombstones': [
+            {
+              'uuid': 'h1',
+              'sourceTable': 'habits',
+              'deletedAt': 300,
+              'deviceId': 'b',
+            },
+            skipTomb('s1', 300, 'b'),
+          ],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      expect(rowsOf(r, 'habits'), isEmpty);
+      expect(rowsOf(r, 'skips'), isEmpty);
+
+      // And a later merge against a stale copy that still holds the skip
+      // must not bring it back.
+      final again = mergeEnvelopes(
+        envelopes: [r.envelope, a],
+        deviceId: 'a',
+        now: now,
+      );
+      expect(rowsOf(again, 'skips'), isEmpty);
+    });
+
+    test('unskip tombstone removes the skip on every device', () {
+      final a = env(
+        'a',
+        data: {
+          'habits': [habit('h1', 100)],
+          'skips': [skip('s1', 'h1', '2026-11-20', 100)],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'habits': [habit('h1', 100)],
+          'tombstones': [skipTomb('s1', 200, 'b')],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      expect(rowsOf(r, 'skips'), isEmpty);
+      expect(r.stats.deletedByTombstone, 1);
+    });
+
+    test('same habit+day skips from two devices collapse to newest', () {
+      final a = env(
+        'a',
+        data: {
+          'habits': [habit('h1', 100)],
+          'skips': [skip('sA', 'h1', '2026-11-20', 100)],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'habits': [habit('h1', 100)],
+          'skips': [skip('sB', 'h1', '2026-11-20', 200)],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      final skips = rowsOf(r, 'skips');
+      expect(skips, hasLength(1));
+      expect(skips.single['uuid'], 'sB');
+      expect(r.stats.duplicatesMerged, 1);
+    });
+
+    test('v10 habit fields and routine time blocks survive LWW', () {
+      final older = {
+        ...habit('h1', 100),
+        'intervalDays': 2,
+        'targetPerMonth': null,
+        'stackAfterHabitId': null,
+        'stackAfterHabitUuid': null,
+        'stackDelayMinutes': 0,
+      };
+      final newer = {
+        ...habit('h1', 200),
+        'intervalDays': 3,
+        'targetPerMonth': 10,
+        'stackAfterHabitId': 7,
+        'stackAfterHabitUuid': 'parent',
+        'stackDelayMinutes': 15,
+      };
+      final a = env(
+        'a',
+        data: {
+          'habits': [older],
+          'routines': [
+            {
+              'id': 1,
+              'uuid': 'r1',
+              'updatedAt': 100,
+              'name': 'Morning',
+              'color': 1,
+              'sortOrder': 0,
+              'startMinute': 420,
+              'endMinute': 540,
+            },
+          ],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'habits': [
+            {...habit('parent', 100), 'id': 7},
+            newer,
+          ],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      final h1 = rowsOf(r, 'habits').firstWhere((h) => h['uuid'] == 'h1');
+      expect(h1['intervalDays'], 3);
+      expect(h1['targetPerMonth'], 10);
+      expect(h1['stackAfterHabitUuid'], 'parent');
+      expect(h1['stackDelayMinutes'], 15);
+      final routine = rowsOf(r, 'routines').single;
+      expect(routine['startMinute'], 420);
+      expect(routine['endMinute'], 540);
+    });
+
+    test('stacking link to a deleted or missing habit is cleared softly', () {
+      final stacked = {
+        ...habit('h1', 100),
+        'stackAfterHabitId': 7,
+        'stackAfterHabitUuid': 'gone',
+        'stackDelayMinutes': 5,
+      };
+      final result = mergeEnvelopes(
+        envelopes: [
+          env(
+            'a',
+            data: {
+              'habits': [stacked],
+            },
+          ),
+        ],
+        deviceId: 'a',
+        now: now,
+      );
+      final row = rowsOf(result, 'habits').single;
+      // The habit survives; only the presentation link is cleared.
+      expect(row['uuid'], 'h1');
+      expect(row['stackAfterHabitUuid'], isNull);
+      expect(row['stackAfterHabitId'], isNull);
+    });
+
+    test('a habit stacked after itself is cleared softly', () {
+      final selfStacked = {
+        ...habit('h1', 100),
+        'stackAfterHabitId': 1,
+        'stackAfterHabitUuid': 'h1',
+        'stackDelayMinutes': 5,
+      };
+      final result = mergeEnvelopes(
+        envelopes: [
+          env(
+            'a',
+            data: {
+              'habits': [selfStacked],
+            },
+          ),
+        ],
+        deviceId: 'a',
+        now: now,
+      );
+      final row = rowsOf(result, 'habits').single;
+      expect(row['stackAfterHabitUuid'], isNull);
+      expect(row['stackAfterHabitId'], isNull);
     });
   });
 }

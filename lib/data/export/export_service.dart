@@ -11,9 +11,10 @@ import '../db/app_database.dart';
 /// and add a migration path in `ExportService.importFromString`.
 ///
 /// v10 (schema v10) adds interval/monthly schedule fields (`intervalDays`,
-/// `targetPerMonth`), stacking fields (`stackAfterHabitId`,
-/// `stackDelayMinutes`), routine time blocks (`startMinute` / `endMinute`),
-/// and a `skips` list (older payloads import with nulls/0 and no skips).
+/// `targetPerMonth`), stacking fields (`stackAfterHabitId` +
+/// `stackAfterHabitUuid`, `stackDelayMinutes`), routine time blocks
+/// (`startMinute` / `endMinute`), and a `skips` list (older payloads import
+/// with nulls/0 and no skips).
 /// v9 drops tasks entirely (habit-only app): the `tasks`, `subtasks`,
 /// `taskLists`, `tags`, and `taskTags` lists are no longer written. Older
 /// payloads (≤v8) still import — their task keys are ignored.
@@ -238,7 +239,7 @@ class ExportEnvelope {
       // no such key, and a hand-crafted v10 payload may carry an explicit
       // null (the column is nullable) — both decode as the schema default
       // 0. The other nullable v10 schedule fields (intervalDays /
-      // targetPerMonth / stackAfterHabitId and the routine time block)
+      // targetPerMonth / stackAfterHabitId(+Uuid) and the routine block)
       // default to null via their missing keys.
       habitRows = habitRows
           .map((h) => {...h, 'stackDelayMinutes': h['stackDelayMinutes'] ?? 0})
@@ -418,13 +419,40 @@ class ExportService {
                 routineUuid: localRoutineId == null
                     ? const Value(null)
                     : Value(r.routineUuid),
+                // The stacking parent is another habit in this same
+                // upsert, so its local id is only known afterwards; the
+                // second pass below remaps stackAfterHabitUuid -> local id.
+                stackAfterHabitId: const Value(null),
               )
               .toCompanion(true);
         },
+        // Both local-id links (routineId, stackAfterHabitId) are
+        // device-private and excluded from content comparison, exactly
+        // like `id`; their uuid twins carry the cross-device meaning.
         contentJson: (r) => _contentJson(
-          Map<String, Object?>.from(r.toJson())..remove('routineId'),
+          Map<String, Object?>.from(r.toJson())
+            ..remove('routineId')
+            ..remove('stackAfterHabitId'),
         ),
       );
+      // Second pass: remap each habit's stacking uuid twin to this
+      // device's local habit id (null when the parent is gone or self).
+      for (final r in merged.habits) {
+        final localId = habitIds[r.uuid];
+        if (localId == null) continue;
+        final stackUuid = r.stackAfterHabitUuid;
+        final desired = stackUuid == null || stackUuid == r.uuid
+            ? null
+            : habitIds[stackUuid];
+        final current = await (_db.select(
+          _db.habits,
+        )..where((t) => t.uuid.equals(r.uuid))).getSingleOrNull();
+        if (current == null || current.stackAfterHabitId == desired) {
+          continue;
+        }
+        await (_db.update(_db.habits)..where((t) => t.id.equals(localId)))
+            .write(HabitsCompanion(stackAfterHabitId: Value(desired)));
+      }
       // Vacation periods are parents of scopes. Scopes use only stable uuids,
       // so no local-id remap is needed for either table.
       await _upsertByUuid<$VacationPeriodsTable, VacationPeriod>(
@@ -478,6 +506,17 @@ class ExportService {
       await _upsertByUuid<$HabitFreezesTable, HabitFreeze>(
         table: _db.habitFreezes,
         rows: merged.freezes,
+        uuidOf: (r) => r.uuid,
+        whereUuid: (t, u) => t.uuid.equals(u),
+        resolve: (r) {
+          final id = habitIds[r.habitUuid];
+          return id == null ? null : r.copyWith(habitId: id).toCompanion(true);
+        },
+        contentJson: (r) => _contentJson(r.toJson()),
+      );
+      await _upsertByUuid<$HabitSkipsTable, HabitSkip>(
+        table: _db.habitSkips,
+        rows: merged.skips,
         uuidOf: (r) => r.uuid,
         whereUuid: (t, u) => t.uuid.equals(u),
         resolve: (r) {

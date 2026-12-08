@@ -211,7 +211,7 @@ class ReminderCoordinator {
         .toList();
     // Only the planning horizon needs expanding — reminders never reach
     // beyond a few weeks ahead, so bounds keep the sets tiny.
-    final horizonEnd = now.add(const Duration(days: 60));
+    final horizonEnd = calendarDayOffset(now, 60);
 
     final checkedByHabit = <int, Set<String>>{};
     for (final c in checkins) {
@@ -291,9 +291,7 @@ class ReminderCoordinator {
     }
 
     final today = DateTime(now.year, now.month, now.day);
-    final horizonEnd = today.add(
-      const Duration(days: kHabitReminderHorizon - 1),
-    );
+    final horizonEnd = calendarDayOffset(today, kHabitReminderHorizon - 1);
     final pausedByHabit = <int, Set<String>>{
       for (final habit in habits)
         habit.id: vacation_domain.resolvePausedDates(
@@ -307,7 +305,7 @@ class ReminderCoordinator {
     };
     final countsByDay = <DateTime, int>{};
     for (var offset = 0; offset < kHabitReminderHorizon; offset++) {
-      final day = today.add(Duration(days: offset));
+      final day = calendarDayOffset(today, offset);
       final key = formatDate(day);
       var count = 0;
       for (final habit in habits) {
@@ -336,7 +334,7 @@ class ReminderCoordinator {
     }
 
     for (var offset = 0; offset < kHabitReminderHorizon; offset++) {
-      final day = today.add(Duration(days: offset));
+      final day = calendarDayOffset(today, offset);
       final count = countsByDay[day] ?? 0;
       if (count <= 0) continue;
       final label = ServiceStrings.current.briefingSummary(count);

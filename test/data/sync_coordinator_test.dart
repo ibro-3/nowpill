@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
@@ -237,6 +237,98 @@ void main() {
     expect(a.sync.state.status, SyncStatus.idle);
   });
 
+  test('sync merge: skip created on device B survives merge on A; deleted '
+      'habit skips do not resurrect', () async {
+    final a = device('devA');
+    final b = device('devB');
+    final habitsA = HabitRepository(a.db);
+    final habitsB = HabitRepository(b.db);
+
+    // A creates the habit and publishes; B pulls it down.
+    final idA = await habitsA.create(name: 'Meditate', color: 1);
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    final idB = (await habitsB.getAll()).single.id;
+
+    // B skips a day (and only B knows); merging on A must carry it over.
+    await habitsB.skipHabitDay(idB, '2026-11-20');
+    await b.sync.syncNow();
+    await a.sync.syncNow();
+
+    final skipsA = await habitsA.getAllSkips();
+    expect(skipsA, hasLength(1));
+    expect(skipsA.single.date, '2026-11-20');
+    // The skip is re-parented to A's local habit id.
+    expect(skipsA.single.habitId, idA);
+    expect(skipsA.single.habitUuid, (await habitsA.getById(idA))!.uuid);
+
+    // A deletes the habit: deleteHabit tombstones the habit and its
+    // cascaded skips, so B must drop both and a stale B file must not
+    // resurrect the skip on A.
+    await habitsA.delete(idA);
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    expect(await habitsB.getAll(), isEmpty);
+    expect(await habitsB.getAllSkips(), isEmpty);
+    await a.sync.syncNow();
+    expect(await habitsA.getAllSkips(), isEmpty);
+  });
+
+  test('stacking link and v10 fields remap across devices by uuid', () async {
+    final a = device('devA');
+    final b = device('devB');
+    final habitsA = HabitRepository(a.db);
+    final habitsB = HabitRepository(b.db);
+
+    final parentA = await habitsA.create(name: 'Wake up', color: 1);
+    final childA = await habitsA.create(
+      name: 'Meditate',
+      color: 2,
+      intervalDays: 3,
+      targetPerMonth: 10,
+      stackAfterHabitId: parentA,
+      stackDelayMinutes: 15,
+    );
+    final parentUuid = (await habitsA.getById(parentA))!.uuid;
+    final childUuid = (await habitsA.getById(childA))!.uuid;
+    // Stored locally as the uuid twin plus the local id.
+    final storedChild = (await habitsA.getById(childA))!;
+    expect(storedChild.stackAfterHabitUuid, parentUuid);
+    expect(storedChild.stackAfterHabitId, parentA);
+
+    // A routine with a time block also travels.
+    final routineId = await habitsA.createRoutine('Morning', 3);
+    final routine = (await habitsA.getAllRoutines()).singleWhere(
+      (r) => r.id == routineId,
+    );
+    await habitsA.updateRoutine(
+      routine.copyWith(
+        startMinute: const Value(420),
+        endMinute: const Value(540),
+      ),
+    );
+
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+
+    final childB = (await habitsB.getAll()).singleWhere(
+      (h) => h.uuid == childUuid,
+    );
+    final parentB = (await habitsB.getAll()).singleWhere(
+      (h) => h.uuid == parentUuid,
+    );
+    // Local ids differ per device; the uuid twin must land on B's parent.
+    expect(childB.stackAfterHabitUuid, parentUuid);
+    expect(childB.stackAfterHabitId, parentB.id);
+    expect(childB.intervalDays, 3);
+    expect(childB.targetPerMonth, 10);
+    expect(childB.stackDelayMinutes, 15);
+
+    final routineB = (await habitsB.getAllRoutines()).single;
+    expect(routineB.startMinute, 420);
+    expect(routineB.endMinute, 540);
+  });
+
   test('envelope files carry the device id and v4 shape', () async {
     final a = device('devA');
     await HabitRepository(a.db).create(name: 'Read', color: 1);
@@ -244,7 +336,7 @@ void main() {
     final content = File('${dir.path}/nowpill-sync-devA.json')
         .readAsStringSync();
     final decoded = jsonDecode(content) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 9);
+    expect(decoded['schemaVersion'], 10);
     expect(decoded['deviceId'], 'devA');
   });
 }

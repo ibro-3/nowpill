@@ -145,6 +145,17 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
                 s.targetUuid.equals(habit.uuid),
           ))
           .go();
+      // Habits stacked after this one lose their (presentation-only) link,
+      // mirroring how deleteRoutine clears routineUuid — never the habit.
+      await (update(
+        habits,
+      )..where((h) => h.stackAfterHabitUuid.equals(habit.uuid))).write(
+        HabitsCompanion(
+          stackAfterHabitId: const Value(null),
+          stackAfterHabitUuid: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
       return (delete(habits)..where((h) => h.id.equals(id))).go();
     });
   }

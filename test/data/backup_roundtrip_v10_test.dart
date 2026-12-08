@@ -74,6 +74,10 @@ void main() {
       expect(water.intervalDays, 3);
       expect(water.targetPerMonth, 10);
       expect(water.stackAfterHabitId, 1);
+      final freshMeditate = (await freshHabits.getAll()).firstWhere(
+        (h) => h.name == 'Meditate',
+      );
+      expect(water.stackAfterHabitUuid, freshMeditate.uuid);
       expect(water.stackDelayMinutes, 15);
 
       final routine = (await freshHabits.getAllRoutines()).single;
@@ -99,6 +103,7 @@ void main() {
         row.remove('intervalDays');
         row.remove('targetPerMonth');
         row.remove('stackAfterHabitId');
+        row.remove('stackAfterHabitUuid');
         row.remove('stackDelayMinutes');
       }
       for (final r in data['routines'] as List) {
@@ -121,6 +126,7 @@ void main() {
       expect(water.intervalDays, isNull);
       expect(water.targetPerMonth, isNull);
       expect(water.stackAfterHabitId, isNull);
+      expect(water.stackAfterHabitUuid, isNull);
       expect(water.stackDelayMinutes, 0);
 
       final routine = (await freshHabits.getAllRoutines()).single;

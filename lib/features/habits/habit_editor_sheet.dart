@@ -62,6 +62,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late int _intervalDays;
   DateTime? _reminderTime;
   int? _stackAfterHabitId;
+  String? _stackAfterHabitUuid;
   int _stackDelayMinutes = 0;
   late FreezeMode _freezeMode;
   late HabitKind _kind;
@@ -135,6 +136,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _intervalDays = h?.intervalDays ?? 2;
     _reminderTime = h?.reminderTime;
     _stackAfterHabitId = h?.stackAfterHabitId;
+    _stackAfterHabitUuid = h?.stackAfterHabitUuid;
     _stackDelayMinutes = h?.stackDelayMinutes ?? 0;
     _freezeMode = h?.freezeMode ?? FreezeMode.auto;
     _kind = h?.kind ?? HabitKind.build;
@@ -179,6 +181,13 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _intervalDays = template.intervalDays ?? 2;
     _kind = template.kind;
     _quitDate = _kind == HabitKind.quit ? DateTime.now() : null;
+  }
+
+  /// Sets (or clears, with null) the stacking parent, keeping the local
+  /// id and its cross-device uuid twin in step.
+  void _setStackTrigger(Habit? trigger) {
+    _stackAfterHabitId = trigger?.id;
+    _stackAfterHabitUuid = trigger?.uuid;
   }
 
   Future<void> _pickTemplate() async {
@@ -351,6 +360,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           targetPerMonth: Value(monthly),
           reminderTime: Value(reminderUtc),
           stackAfterHabitId: Value(_stackAfterHabitId),
+          stackAfterHabitUuid: Value(_stackAfterHabitUuid),
           stackDelayMinutes: Value(
             _stackAfterHabitId == null ? 0 : _stackDelayMinutes,
           ),
@@ -373,6 +383,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         targetPerMonth: monthly,
         reminderTime: reminderUtc,
         stackAfterHabitId: _stackAfterHabitId,
+        stackAfterHabitUuid: _stackAfterHabitUuid,
         stackDelayMinutes: _stackAfterHabitId == null ? 0 : _stackDelayMinutes,
         freezeMode: isQuit ? FreezeMode.auto : _freezeMode,
         targetAmount: targetAmount,
@@ -720,13 +731,12 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 scrollDirection: Axis.horizontal,
                 children: [
                   ChipHitArea(
-                    onTap: () => setState(() => _stackAfterHabitId = null),
+                    onTap: () => setState(() => _setStackTrigger(null)),
                     child: M3EChip(
                       label: l10n.stackNone,
                       type: M3EChipType.filter,
                       selected: _stackAfterHabitId == null,
-                      onPressed: () =>
-                          setState(() => _stackAfterHabitId = null),
+                      onPressed: () => setState(() => _setStackTrigger(null)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -734,14 +744,13 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChipHitArea(
-                        onTap: () =>
-                            setState(() => _stackAfterHabitId = trigger.id),
+                        onTap: () => setState(() => _setStackTrigger(trigger)),
                         child: M3EChip(
                           label: trigger.name,
                           type: M3EChipType.filter,
                           selected: _stackAfterHabitId == trigger.id,
                           onPressed: () =>
-                              setState(() => _stackAfterHabitId = trigger.id),
+                              setState(() => _setStackTrigger(trigger)),
                         ),
                       ),
                     ),
@@ -1011,9 +1020,21 @@ class _TargetPicker extends StatelessWidget {
           tooltip: l10n.decrease,
           onPressed: value > minValue ? () => onChanged(value - 1) : null,
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(valueLabel, style: theme.typography.baseline.titleMedium),
+        // Flexible + scale-down: at 360dp (and at large text scales) the
+        // fixed buttons plus the full value label exceed the row width —
+        // shrink the label instead of overflowing or truncating it.
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                valueLabel,
+                maxLines: 1,
+                style: theme.typography.baseline.titleMedium,
+              ),
+            ),
+          ),
         ),
         _stepButton(
           icon: M3EIcons.add,

@@ -42,6 +42,14 @@ DateTime nextDay(DateTime day) => DateTime(day.year, day.month, day.day + 1);
 DateTime previousDay(DateTime day) =>
     DateTime(day.year, day.month, day.day - 1);
 
+/// Returns the calendar day [offset] days after [day] (negative = before),
+/// at local midnight, via constructor arithmetic. Unlike
+/// `day.add(Duration(days: offset))`, this cannot land on the previous/next
+/// calendar day across a DST transition (23/25-hour days): the result's
+/// year/month/day are always exactly [offset] calendar days later.
+DateTime calendarDayOffset(DateTime day, int offset) =>
+    DateTime(day.year, day.month, day.day + offset);
+
 /// Whole days from [a] to [b] (positive when [b] is later). Time ignored.
 ///
 /// Uses UTC date-only arithmetic so local DST transitions (23/25-hour days)
