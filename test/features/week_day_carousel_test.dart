@@ -69,8 +69,11 @@ void main() {
       expect(find.text('29'), findsOneWidget);
 
       await tester.pumpWidget(carouselApp(DateTime(2026, 12, 13)));
-      await tester.pump();
-      // Mid-flight the spring has not settled on the target week yet.
+      // The spring has not settled on the target week yet (no jump in the
+      // pumpWidget frame). NB: previously a build-time motion re-set
+      // restarted the simulation clock each build, which kept the flight
+      // observably mid-air for one extra pump; the spring now runs
+      // uninterrupted from animateTo, so this asserts the pre-tick frame.
       expect(find.text('13'), findsNothing);
 
       await tester.pumpAndSettle();

@@ -1073,5 +1073,59 @@ void main() {
       expect(row['stackAfterHabitUuid'], isNull);
       expect(row['stackAfterHabitId'], isNull);
     });
+
+    test('legacy row with only stackAfterHabitId derives the uuid twin', () {
+      // Pre-twin v10 files carry only the device-local id. The parent
+      // habit row is in the same envelope (local id 7 -> uuid 'parent'),
+      // so merge derives the uuid instead of dropping the link.
+      final legacy = {
+        ...habit('h1', 100),
+        'stackAfterHabitId': 7,
+        'stackDelayMinutes': 5,
+      };
+      final result = mergeEnvelopes(
+        envelopes: [
+          env(
+            'a',
+            data: {
+              'habits': [
+                {...habit('parent', 100), 'id': 7},
+                legacy,
+              ],
+            },
+          ),
+        ],
+        deviceId: 'a',
+        now: now,
+      );
+      final row = rowsOf(result, 'habits').firstWhere((h) => h['uuid'] == 'h1');
+      expect(row['stackAfterHabitUuid'], 'parent');
+    });
+
+    test('legacy row whose stacking parent is absent derives null', () {
+      // Same legacy shape, but no habit row with local id 7 in the envelope:
+      // nothing to derive from, so the uuid twin stays null (link
+      // soft-cleared — the habit itself survives, never dangling).
+      final legacy = {
+        ...habit('h1', 100),
+        'stackAfterHabitId': 7,
+        'stackDelayMinutes': 5,
+      };
+      final result = mergeEnvelopes(
+        envelopes: [
+          env(
+            'a',
+            data: {
+              'habits': [legacy],
+            },
+          ),
+        ],
+        deviceId: 'a',
+        now: now,
+      );
+      final row = rowsOf(result, 'habits').single;
+      expect(row['uuid'], 'h1');
+      expect(row['stackAfterHabitUuid'], isNull);
+    });
   });
 }

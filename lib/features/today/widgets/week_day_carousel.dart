@@ -63,8 +63,9 @@ class _WeekDayCarouselState extends State<WeekDayCarousel>
     initialValue: _pageFor(widget.selectedDay).toDouble(),
   )..addListener(_applySpringPage);
 
-  /// Tokens from the last build; didUpdateWidget runs before build, so the
-  /// reduced-motion branch reads the previously applied scheme.
+  /// Tokens last applied to the spring. Updated in [didChangeDependencies]
+  /// (not build), so didUpdateWidget never reads a stale scheme — e.g. a
+  /// reduced-motion toggle landing in the same frame as a day change.
   MotionTokens _tokens = MotionTokens.expressive;
 
   void _applySpringPage() {
@@ -84,6 +85,18 @@ class _WeekDayCarouselState extends State<WeekDayCarousel>
     _baseWeekStart.month,
     _baseWeekStart.day + (page - _anchorPage) * 7,
   );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tokens = MotionScope.of(context);
+    // MotionScope hands out the canonical const token sets, so identity is
+    // the guard: only retarget the spring when the scheme actually changed,
+    // not on every dependency notification or parent rebuild.
+    if (identical(tokens, _tokens)) return;
+    _tokens = tokens;
+    _pageMotion.motion = tokens.spatialDefault;
+  }
 
   @override
   void didUpdateWidget(covariant WeekDayCarousel oldWidget) {
@@ -115,8 +128,6 @@ class _WeekDayCarouselState extends State<WeekDayCarousel>
 
   @override
   Widget build(BuildContext context) {
-    _tokens = MotionScope.of(context);
-    _pageMotion.motion = _tokens.spatialDefault;
     final theme = M3ETheme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final todayKey = formatDate(DateTime.now());
@@ -133,13 +144,20 @@ class _WeekDayCarouselState extends State<WeekDayCarousel>
           // Shrink only when seven pills would not fit a narrow phone.
           final cellWidth = math.min(_maxCellWidth, constraints.maxWidth / 7);
           final squircleSize = math.min(_maxSquircle, cellWidth - 6);
-          return NotificationListener<ScrollStartNotification>(
+          return NotificationListener<ScrollNotification>(
             // A user drag interrupts any programmatic spring flight: hand
             // control to the swipe and re-sync the spring to the page the
             // user grabbed, so a later programmatic move starts from
-            // where the carousel actually is.
+            // where the carousel actually is. When a manual fling settles
+            // (scroll end with no spring flight running) re-sync again, so
+            // the spring never targets the grab page from a page away.
             onNotification: (notification) {
-              if (notification.dragDetails != null &&
+              if (notification is ScrollStartNotification &&
+                  notification.dragDetails != null &&
+                  _controller.page != null) {
+                _pageMotion.value = _controller.page!;
+              } else if (notification is ScrollEndNotification &&
+                  !_pageMotion.isAnimating &&
                   _controller.page != null) {
                 _pageMotion.value = _controller.page!;
               }

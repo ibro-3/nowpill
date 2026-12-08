@@ -126,7 +126,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 10);
+      expect(version, 11);
       final taskTables = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN "
