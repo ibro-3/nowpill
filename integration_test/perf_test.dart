@@ -89,8 +89,9 @@ void main() {
 
     await binding.watchPerformance(() async {
       // Complete the only due habit: triggers ring overshoot + banner +
-      // confetti.
-      await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+      // confetti. The Up Next card and the tile share the label; the first
+      // match (the card) drives the same toggle.
+      await tester.tap(find.bySemanticsLabel('Check in Meditate').first);
       // Confetti runs on the ~2.5s celebration spring.
       await animateFor(tester, 2600);
     }, reportKey: 'celebration_perf');

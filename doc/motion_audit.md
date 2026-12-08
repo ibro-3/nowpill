@@ -522,3 +522,58 @@ removed end to end (schema v9); `CheckPill` moved to `core/widgets/`.
 `flutter analyze` clean; `flutter test` passes (561 tests, incl. new
 `bubble_burst_test`, the `SpringPress` overshoot regression, and the habits
 entrance settle test); Linux integration (app + backup round-trip) green.
+
+## Phase 4 audit (expressive evolution, 2026-12-08) + perf pass
+
+Fourth full sweep, covering everything shipped in Phases 1–3a. **Result:
+token-clean in feature code** — no ad-hoc `AnimationController`,
+`CurvedAnimation`, `Tween`, or `Curves.*` introduced; every new spring reads
+`MotionScope`.
+
+### New motion surfaces
+
+| Widget | Token(s) | Reduced-motion behavior |
+| --- | --- | --- |
+| `UpNextCard` entrance / check | `SpringEntrance` (`spatialDefault` + `effectsDefault`), `CheckPill` (`spatialFast`/`effectsFast`) | child rendered directly; standard springs |
+| Today swipe rows (`Dismissible`) | framework-internal slide/resize animation (no spring API) | gesture-driven; direction only, no idle motion |
+| Runner step switch | `SpringSwitcher` (`spatialFast` + `effectsFast`) | child rendered directly |
+| `HabitTimerCard` | `Ticker` (time-driven, like `AmbientClock`); ring `SpringWavyProgressBar` (`spatialDefault`) | time still ticks (it is a clock); ring renders flat |
+| Mood dialog / new dialogs | M3E package defaults | honor republished `MediaQuery.disableAnimations` |
+| Habits grid rows | `SpringEntrance` keyed per row | rendered directly |
+| `WeekDayCarousel` page snap | `PageController.animateToPage` (duration + curve are framework API) | **fixed this pass:** jumps to the page instead of animating |
+
+### From M3
+
+- One hero moment per product is preserved: the all-done celebration stays
+  the only hero; Phases 1b–3a add micro-motion only (the timer ring and
+  Pomodoro phase changes are state changes, not celebrations).
+- New surfaces keep 48dp targets (timer steppers, mood icon buttons, check
+  pill hit area), `on *` foreground roles over accent washes, and tokens from
+  the 10-step radius scale (32dp hero on Up Next, 12dp cards elsewhere).
+
+### My design decision (not in M3)
+
+- `Dismissible`'s internal settle animation is a framework default (like
+  `M3ECard`'s), accepted because the widget's own API exposes only
+  durations, not springs; the swipe itself follows the finger.
+- The timer's tick is time-driven by nature; springs only shape its ring.
+
+### Perf pass (Linux, dev machine, 2026-12-08, `flutter test integration_test/perf_test.dart -d linux --no-dds`)
+
+| Scenario | Frames | Avg build | p90 build | p99 build | Worst | Budget |
+| --- | --- | --- | --- | --- | --- | --- |
+| Celebration (ring + banner + confetti) | 162 | 3.9ms | 4.8ms | 7.5ms | 57.7ms | 32ms p90 → PASS |
+| Heatmap entrance (route + 31 cells) | 99 | 7.1ms | 12.7ms | 61.6ms | 251.5ms | 32ms p90 → PASS |
+
+Rasterizer time is ~0 throughout; the worst frames are the one-time first
+route/first-build costs (same finding as earlier passes). Note: the perf
+suite needed `.first` on the shared check-in semantics label after the Up
+Next card was added, and `--no-dds` on Linux in this setup.
+
+### Verification
+
+`flutter analyze` clean; `flutter test` passes (661 tests); full format
+clean; perf suite both scenarios within budget (above). Accessibility
+evidence reuses `accessibility_test.dart` (labelled primary controls, tap
+targets, 2× text on Today/Habits/Stats, Today hero at 320dp) plus the Runner
+320dp/2× regression.

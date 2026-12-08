@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/motion/motion_scheme_provider.dart';
+
 import '../../../core/theme/app_surfaces.dart';
 import '../../../domain/date_utils.dart';
 
@@ -68,11 +70,18 @@ class _WeekDayCarouselState extends State<WeekDayCarousel> {
     if (!dayChanged && oldWidget.firstWeekday == widget.firstWeekday) return;
     final target = _pageFor(widget.selectedDay);
     if (_controller.hasClients && _controller.page?.round() != target) {
-      _controller.animateToPage(
-        target,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
+      // PageController's scroll API takes a duration + curve (no spring
+      // option), so the curve is a framework constraint. Under reduced
+      // motion, jump instead of animating.
+      if (MotionScope.of(context).reduced) {
+        _controller.jumpToPage(target);
+      } else {
+        _controller.animateToPage(
+          target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
     }
   }
 

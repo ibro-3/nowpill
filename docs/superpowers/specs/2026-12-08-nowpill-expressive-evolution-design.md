@@ -116,6 +116,12 @@ remain.
 Timer habits; Health Connect / HealthKit auto check-ins, opt-in per habit,
 processed locally; heatmap + score widgets.
 
+Phase 3a as shipped (2026-12-08): session-only focus timer on every Runner
+step (countdown / stopwatch / Pomodoro, Ticker-driven ring that flattens
+under reduced motion). Phase 3b (health auto check-in) needs the `health`
+plugin, platform permissions and a device; Phase 3c (heatmap + score
+widgets) is native RemoteViews/WidgetKit work. Both remain open.
+
 ## Motion design
 
 - **From M3:** spatial springs for geometry (moves/resizes/re-corners may
