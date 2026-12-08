@@ -20,17 +20,23 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
 
 ## Features
 
-- **Today dashboard** — greeting + spring progress ring in a card; habits
-  due → quit habits → done-today; an all-done celebration (ring overshoot,
-  confetti) and one-shot streak milestones at 7/30/100 days.
+- **Today dashboard** — greeting + spring progress ring in a card; an
+  **Up Next** hero card for the next habit still to do (swipe a due row to
+  check it in, or start a guided **Routine Runner** when its routine has
+  2+ habits left); habits due → quit habits → done-today; an all-done
+  celebration (ring overshoot, confetti) and one-shot streak milestones at
+  7/30/100 days.
 - **To me** — a private, offline thought stream: send short notes to yourself,
   browse them grouped by day, and tap `http`/`https` links to open them in your
   browser. Local-first, included in backups and optional folder sync; no AI or
   account.
 - **Search** — one reactive screen over habits and personal chat notes;
   case- and accent-insensitive, tap-through to results.
-- **Habits** — daily / weekdays / weekly-target schedules, curated icons & brand
-  colors, **monthly and yearly heatmaps** (53×7 year grid alongside the month
+- **Habits** — daily / weekdays / weekly-target / every-N-days / monthly
+  schedules with optional end dates, curated icons & brand
+  colors, a **List/Grid view toggle** (Grid puts one trailing-year heatmap row
+  per habit on the tab itself), and a replay-derived **Habit Score** (0–100
+  strength that decays on misses and rebuilds on backfill), **monthly and yearly heatmaps** (53×7 year grid alongside the month
   grid) with tap-backfill (≤30 days), streak odometer, freeze
   tokens (earned automatically, auto-consumed to bridge a missed day, refunded on
   backfill), **manual freeze mode** (opt-in per habit: choose when to spend a
@@ -40,7 +46,9 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,
   and clean-day rate for quit habits; Stats adds habit-completion and
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
-- **Stats** — 30/90-day trend, weekly summary, and streak leaderboard.
+- **Stats** — 30/90-day trend, weekly summary, streak leaderboard, trophy
+  shelf, streaks at risk tonight, and a shareable year card (rendered PNG);
+  habit templates/challenges and habit stacking ("after X") in the editor.
 - **Reminders** — exact alarms on Android (graceful inexact fallback), iOS, and
   Linux (in-app); **web reminders fire in-tab** with a permission + test-fire
   flow. Survive reboot via a boot receiver. **Done / Snooze actions** on the
@@ -66,7 +74,9 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
   habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v9, imports v1–v9)
+- **Backup & sync** — versioned JSON export/import (schema v12, imports v1–v12);
+  spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's
+  wide `Checkmarks.csv`)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
   explicit restore); **optional folder sync** through a user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW

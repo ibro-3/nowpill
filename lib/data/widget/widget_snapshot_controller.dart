@@ -130,6 +130,10 @@ class WidgetSnapshotController {
           type: habit.scheduleType,
           weekdays: habit.weekdays,
           targetPerWeek: habit.targetPerWeek,
+          intervalDays: habit.intervalDays,
+          monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+          endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+          anchorDate: habit.createdAt.toLocal(),
         ),
         checkins: checkedByHabit[habit.id] ?? const <String>{},
         today: now,
@@ -141,6 +145,7 @@ class WidgetSnapshotController {
         kind: habit.kind,
         relapses: relapsesByHabit[habit.id] ?? const <String>{},
         pausedDates: pausedByHabit[habit.id] ?? const <String>{},
+        goalMode: habit.goalMode,
       );
       streaks[habit.name] = result.currentStreak;
     }

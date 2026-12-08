@@ -1,8 +1,10 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/connected_choice_group.dart';
+import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
@@ -20,7 +22,7 @@ import 'widgets/token_wallet.dart';
 import 'widgets/year_heatmap.dart';
 
 /// The user's choice when tapping a missed day in manual freeze mode.
-enum _DayChoice { cancel, freeze, backfill }
+enum _DayChoice { cancel, freeze, backfill, skip }
 
 /// Which heatmap range the detail screen shows.
 enum _HeatmapRange { month, year }
@@ -73,7 +75,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
       // entry. Paused days are neutral and cannot be toggled.
       if (ref
           .read(
-            pausedDaysProvider((
+            neutralDaysProvider((
               start: habit.createdAt.toLocal(),
               habitUuid: habit.uuid,
               routineUuid: habit.routineUuid,
@@ -101,6 +103,13 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
 
     final checkins =
         ref.read(habitCheckinsProvider(widget.habitId)).value ?? const [];
+    // Tapping a skipped day unskips it.
+    final skips =
+        ref.read(habitSkipsProvider(widget.habitId)).value ?? const [];
+    if (skips.any((s) => s.date == key)) {
+      await repo.unskipDay(widget.habitId, key);
+      return;
+    }
     final freezes =
         ref.read(habitFreezesProvider(widget.habitId)).value ?? const [];
     final schedule = ref.read(habitScheduleProvider(widget.habitId));
@@ -132,6 +141,8 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
           await repo.checkIn(widget.habitId, key, amount: habit.targetAmount);
         case _DayChoice.freeze:
           await repo.placeFreeze(widget.habitId, freezeKey);
+        case _DayChoice.skip:
+          await repo.skipDay(widget.habitId, key);
         case _DayChoice.cancel:
           break;
       }
@@ -176,6 +187,14 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                 onPressed: () => setState(() => choice = _DayChoice.backfill),
                 label: Text(l10n.backfill),
               ),
+              M3EButton(
+                key: const ValueKey('day-skip'),
+                style: choice == _DayChoice.skip
+                    ? M3EButtonStyle.tonal
+                    : M3EButtonStyle.text,
+                onPressed: () => setState(() => choice = _DayChoice.skip),
+                label: Text(l10n.skipDay),
+              ),
             ],
           ),
           actions: [
@@ -196,6 +215,17 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
       ),
     );
     return result ?? _DayChoice.cancel;
+  }
+
+  /// Adaptive reminder suggestion: set the reminder at the median usual
+  /// completion hour. The reminder coordinator watches the habits stream,
+  /// so the new time takes effect without rescanning here.
+  Future<void> _setSuggestedReminder(Habit habit, int hour) async {
+    final now = DateTime.now();
+    final local = DateTime(now.year, now.month, now.day, hour);
+    await ref
+        .read(habitRepositoryProvider)
+        .update(habit.copyWith(reminderTime: Value(local.toUtc())));
   }
 
   Future<void> _logRelapse() async {
@@ -265,12 +295,14 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     }
 
     final streak = ref.watch(habitStreakProvider(widget.habitId));
+    final usualHour = ref.watch(habitUsualHourProvider(widget.habitId));
+    final averageMood = ref.watch(habitAverageMoodProvider(widget.habitId));
     final checkins =
         ref.watch(habitCheckinsProvider(widget.habitId)).value ?? const [];
     final relapses =
         ref.watch(habitRelapsesProvider(widget.habitId)).value ?? const [];
     final paused = ref.watch(
-      pausedDaysProvider((
+      neutralDaysProvider((
         start: habit.createdAt.toLocal(),
         habitUuid: habit.uuid,
         routineUuid: habit.routineUuid,
@@ -420,6 +452,18 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                 range: _insightRange,
                 onRangeChanged: (value) =>
                     setState(() => _insightRange = value),
+                usualHour: usualHour,
+                averageMood: averageMood,
+                partnerName: ref
+                    .watch(habitPartnerProvider(widget.habitId))
+                    ?.name,
+                partnerLift: ref
+                    .watch(habitPartnerProvider(widget.habitId))
+                    ?.lift,
+                onSetSuggestedReminder:
+                    habit.reminderTime == null && usualHour != null
+                    ? () => _setSuggestedReminder(habit, usualHour)
+                    : null,
               ),
               const SizedBox(height: 20),
               ConnectedChoiceGroup<_HeatmapRange>(

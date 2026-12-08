@@ -66,7 +66,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('Tapping Today returns a picked day to the real today', (
+  testWidgets('Viewing another day shows no Today pill beside the carousel', (
     WidgetTester tester,
   ) async {
     final db = createTestDatabase();
@@ -89,11 +89,9 @@ void main() {
 
     expect(container.read(isViewingTodayProvider), isFalse);
 
-    await tester.tap(find.text('Today').last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(container.read(isViewingTodayProvider), isTrue);
+    // Only the app-bar title and the nav destination say "Today"; the
+    // carousel row carries no Today pill.
+    expect(find.text('Today'), findsNWidgets(2));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

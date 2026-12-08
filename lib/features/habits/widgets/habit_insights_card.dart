@@ -1,6 +1,7 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/app_format.dart';
 import '../../../core/widgets/connected_choice_group.dart';
 import '../../../core/widgets/spring_progress.dart';
 import '../../../domain/insights_engine.dart';
@@ -24,12 +25,32 @@ class HabitInsightsCard extends StatelessWidget {
     required this.insight,
     required this.range,
     required this.onRangeChanged,
+    this.usualHour,
+    this.averageMood,
+    this.onSetSuggestedReminder,
+    this.partnerName,
+    this.partnerLift,
     super.key,
   });
 
   final HabitInsight insight;
   final InsightRange range;
   final ValueChanged<InsightRange> onRangeChanged;
+
+  /// Median completion hour (0–23, local) when enough timestamps exist.
+  final int? usualHour;
+
+  /// Mean recorded mood (1–5) when any mood exists.
+  final double? averageMood;
+
+  /// When supplied (habit has no reminder yet), shows the button that sets
+  /// a reminder at [usualHour].
+  final VoidCallback? onSetSuggestedReminder;
+
+  /// Best completion partner (see `habitPartnerProvider`), when it clears
+  /// the evidence bar.
+  final String? partnerName;
+  final double? partnerLift;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +145,76 @@ class HabitInsightsCard extends StatelessWidget {
                   ),
                 ],
               ),
+            if (usualHour != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(M3EIcons.schedule, size: 16, color: scheme.tertiary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.insightUsualTime(
+                        AppFormat.timeOfDay(context, usualHour! * 60),
+                      ),
+                      style: theme.typography.baseline.labelMedium.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (averageMood != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    M3EIcons.sentiment_satisfied,
+                    size: 16,
+                    color: scheme.tertiary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.insightAverageMood(averageMood!.toStringAsFixed(1)),
+                      style: theme.typography.baseline.labelMedium.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (partnerName != null && partnerLift != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(M3EIcons.link, size: 16, color: scheme.tertiary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.insightPartner(
+                        partnerName!,
+                        (partnerLift! * 100).round(),
+                      ),
+                      style: theme.typography.baseline.labelMedium.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (onSetSuggestedReminder != null) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: M3EButton.tonal(
+                  onPressed: onSetSuggestedReminder,
+                  child: Text(l10n.insightSetReminder),
+                ),
+              ),
+            ],
             if (!insight.isQuit) ...[
               const SizedBox(height: 8),
               Text(

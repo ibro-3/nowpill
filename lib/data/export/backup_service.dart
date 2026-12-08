@@ -105,6 +105,75 @@ class BackupService {
     }
   }
 
+  /// Suggested CSV export file name, e.g. `nowpill-export-2026-11-23.csv`.
+  String suggestCsvFileName([DateTime? now]) {
+    final d = now ?? DateTime.now();
+    final stamp =
+        '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    return 'nowpill-export-$stamp.csv';
+  }
+
+  /// Exports the long-format CSV (see `ExportService.toCsvString`) through
+  /// the same save/share/download paths as the JSON backup.
+  Future<ExportOutcome> exportCsvToFile() async {
+    final String csv;
+    try {
+      csv = await _export.toCsvString();
+    } catch (_) {
+      return ExportOutcome.failed;
+    }
+    final bytes = Uint8List.fromList(utf8.encode(csv));
+    final fileName = suggestCsvFileName();
+    try {
+      if (kIsWeb) {
+        final uri = await FilePicker.saveFile(
+          fileName: fileName,
+          bytes: bytes,
+          mimeType: 'text/csv',
+        );
+        return uri == null ? ExportOutcome.cancelled : ExportOutcome.shared;
+      }
+      if (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS) {
+        final result = await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(bytes, mimeType: 'text/csv', name: fileName),
+            ],
+            fileNameOverrides: [fileName],
+            subject: ServiceStrings.current.shareBackup,
+          ),
+        );
+        return result.status == ShareResultStatus.success
+            ? ExportOutcome.shared
+            : ExportOutcome.cancelled;
+      }
+      final uri = await FilePicker.saveFile(
+        dialogTitle: ServiceStrings.current.saveBackup,
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'text/csv',
+      );
+      return uri == null ? ExportOutcome.cancelled : ExportOutcome.shared;
+    } catch (_) {
+      return ExportOutcome.failed;
+    }
+  }
+
+  /// Opens a file picker restricted to CSV and reads it as a string.
+  Future<String?> pickCsvFile() async {
+    final file = await FilePicker.pickFile(
+      dialogTitle: ServiceStrings.current.pickBackup,
+      type: FileType.custom,
+      allowedExtensions: const ['csv'],
+    );
+    if (file == null) return null;
+    final bytes = await file.readAsBytes();
+    return utf8.decode(bytes);
+  }
+
   /// Opens a file picker and reads the selected backup as a string. Returns
   /// null if the user cancels. Throws on read failure.
   Future<String?> pickBackupFile() async {

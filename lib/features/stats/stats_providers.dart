@@ -9,6 +9,7 @@ import '../../domain/stats_engine.dart';
 import '../../domain/streak_engine.dart';
 import '../../domain/weekly_review.dart';
 import '../habits/habit_providers.dart';
+import '../today/today_view_model.dart';
 import 'stats_view_model.dart';
 
 // Drift-typed providers are hand-written (riverpod_generator cannot resolve
@@ -25,6 +26,72 @@ class StatsRangeNotifier extends Notifier<InsightRange> {
 
   void set(InsightRange value) => state = value;
 }
+
+/// Aggregated current-year figures for the shareable year card.
+typedef YearShareData = ({
+  int year,
+  int checkins,
+  int bestStreak,
+  int habits,
+  Set<String> activeDays,
+});
+
+/// This calendar year's check-ins, active days, and best streak across
+/// active habits — everything the share card renders, derived live.
+final yearShareDataProvider = Provider<YearShareData>((ref) {
+  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+  final checkins =
+      ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
+  final year = DateTime.now().year;
+  final prefix = '$year-';
+  final inYear = [
+    for (final c in checkins)
+      if (c.date.startsWith(prefix)) c,
+  ];
+  var best = 0;
+  for (final habit in habits) {
+    final streak = ref.watch(habitStreakProvider(habit.id)).bestStreak;
+    if (streak > best) best = streak;
+  }
+  return (
+    year: year,
+    checkins: inYear.length,
+    bestStreak: best,
+    habits: habits.length,
+    activeDays: {for (final c in inYear) c.date},
+  );
+});
+
+/// Habits due today, not yet done, whose streak is plausibly at risk:
+/// well past their usual completion hour with a streak to lose.
+final streakRisksProvider = Provider<List<StreakRisk>>((ref) {
+  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+  final checkins =
+      ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
+  final pausedIds = ref.watch(pausedTodayHabitIdsProvider);
+  final now = DateTime.now();
+  final vm = computeTodayViewModel(
+    habits: habits,
+    checkins: checkins,
+    now: now,
+    pausedHabitIds: pausedIds,
+  );
+  return computeStreakRisks(
+    now: now,
+    candidates: [
+      for (final item in vm.habits)
+        if (!item.checkedToday)
+          StreakRiskCandidate(
+            habitId: item.habit.id,
+            name: item.habit.name,
+            currentStreak: ref
+                .watch(habitStreakProvider(item.habit.id))
+                .currentStreak,
+            usualHour: ref.watch(habitUsualHourProvider(item.habit.id)),
+          ),
+    ],
+  );
+});
 
 /// The Stats dashboard's derived view model: 30-day trend, weekly summary,
 /// and streak leaderboard — all reactive.
@@ -69,9 +136,13 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
       type: habit.scheduleType,
       weekdays: habit.weekdays,
       targetPerWeek: habit.targetPerWeek,
+      intervalDays: habit.intervalDays,
+      monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+      endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+      anchorDate: habit.createdAt.toLocal(),
     );
     final pausedForHabit = ref.watch(
-      pausedDaysProvider((
+      neutralDaysProvider((
         start: habit.createdAt.toLocal(),
         habitUuid: habit.uuid,
         routineUuid: habit.routineUuid,
@@ -87,6 +158,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
       kind: habit.kind,
       relapses: relapsesByHabit[habit.id] ?? const <String>{},
       pausedDates: pausedForHabit,
+      goalMode: habit.goalMode,
     );
     allPausedDates.addAll(pausedForHabit);
     pausedByHabit[habit.id] = pausedForHabit;
@@ -136,12 +208,17 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
         type: habit.scheduleType,
         weekdays: habit.weekdays,
         targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+        anchorDate: habit.createdAt.toLocal(),
       ),
       kind: habit.kind,
       startDate: habit.createdAt.toLocal(),
       today: now,
       checkins: checkinsByHabit[habit.id] ?? const <String>{},
       pausedDates: pausedByHabit[habit.id] ?? const <String>{},
+      goalMode: habit.goalMode,
       frozenDates: {for (final f in freezes) f.date},
       relapseDates: relapsesByHabit[habit.id] ?? const <String>{},
       targetAmount: habit.targetAmount,

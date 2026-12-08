@@ -57,6 +57,16 @@ class TodayViewModel {
   /// Open items remaining (unchecked habits).
   int get remaining => total - done;
 
+  /// The next habit still to do today — the first unchecked item in the
+  /// dashboard's unchecked-first ordering. Null when everything is done
+  /// (or nothing is scheduled).
+  TodayHabit? get upNext {
+    for (final habit in habits) {
+      if (!habit.checkedToday) return habit;
+    }
+    return null;
+  }
+
   /// 0…1 completion fraction (0 when there is nothing scheduled).
   double get progress => total == 0 ? 0 : done / total;
 
@@ -91,15 +101,25 @@ TodayViewModel computeTodayViewModel({
       type: habit.scheduleType,
       weekdays: habit.weekdays,
       targetPerWeek: habit.targetPerWeek,
+      intervalDays: habit.intervalDays,
+      monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+      endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+      anchorDate: habit.createdAt.toLocal(),
     );
     if (!schedule.isDueOn(now)) continue;
     final row = todayCheckins[habit.id];
     final amount = row?.amount;
-    // Measurable habits count as done only at 100% of the goal; a check-in
-    // without an amount (one-tap / legacy) counts as full.
+    // Measurable habits count as done only at 100% of the goal (atMost: at
+    // or under the limit); a check-in without an amount (one-tap / legacy)
+    // counts as full.
     final target = habit.targetAmount;
     final checked =
-        row != null && (target == null || amount == null || amount >= target);
+        row != null &&
+        (target == null ||
+            amount == null ||
+            (habit.goalMode == GoalMode.atMost
+                ? amount <= target
+                : amount >= target));
     dueHabits.add(
       TodayHabit(habit: habit, checkedToday: checked, amountToday: amount),
     );

@@ -4,6 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
+import '../../domain/enums.dart';
+import '../../domain/habit_score.dart';
 import '../../domain/insights_engine.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
@@ -62,6 +64,34 @@ final habitFreezesProvider = StreamProvider.family<List<HabitFreeze>, int>((
   habitId,
 ) {
   return ref.watch(habitRepositoryProvider).watchFreezes(habitId);
+});
+
+/// Explicit skip-days for a habit, reactive (schema v10).
+final habitSkipsProvider = StreamProvider.family<List<HabitSkip>, int>((
+  ref,
+  habitId,
+) {
+  return ref.watch(habitRepositoryProvider).watchSkips(habitId);
+});
+
+/// All skip-days across habits, reactive.
+final allSkipsProvider = StreamProvider<List<HabitSkip>>((ref) {
+  return ref.watch(habitRepositoryProvider).watchAllSkips();
+});
+
+/// Days that neither count nor break: vacation-paused ∪ explicitly skipped.
+/// This is the set the streak/score/insight engines treat as neutral.
+final neutralDaysProvider = Provider.family<Set<String>, PausedDaysKey>((
+  ref,
+  key,
+) {
+  final paused = ref.watch(pausedDaysProvider(key));
+  final skips = ref.watch(allSkipsProvider).value ?? const <HabitSkip>[];
+  return {
+    ...paused,
+    for (final skip in skips)
+      if (skip.habitUuid == key.habitUuid) skip.date,
+  };
 });
 
 /// All check-ins across habits (for cross-habit stats), reactive.
@@ -140,7 +170,7 @@ final pausedTodayHabitIdsProvider = Provider<Set<int>>((ref) {
     for (final habit in habits)
       if (ref
           .watch(
-            pausedDaysProvider((
+            neutralDaysProvider((
               start: habit.createdAt.toLocal(),
               habitUuid: habit.uuid,
               routineUuid: habit.routineUuid,
@@ -172,7 +202,7 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
       ref.watch(habitRelapsesProvider(habitId)).value ?? const <HabitRelapse>[];
   final start = habit.createdAt.toLocal();
   final paused = ref.watch(
-    pausedDaysProvider((
+    neutralDaysProvider((
       start: start,
       habitUuid: habit.uuid,
       routineUuid: habit.routineUuid,
@@ -182,6 +212,10 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+    endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+    anchorDate: habit.createdAt.toLocal(),
   );
 
   return replayStreak(
@@ -199,6 +233,74 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     kind: habit.kind,
     relapses: relapses.map((r) => r.date).toSet(),
     pausedDates: paused,
+    goalMode: habit.goalMode,
+  );
+});
+
+/// How the Habits tab renders: grouped cards (list) or per-habit trailing
+/// year heatmaps (grid).
+enum HabitsViewMode { list, grid }
+
+/// Session-only Habits view mode (List/Grid), mirroring the routine filter.
+final habitsViewModeProvider =
+    NotifierProvider<HabitsViewModeNotifier, HabitsViewMode>(
+      HabitsViewModeNotifier.new,
+    );
+
+class HabitsViewModeNotifier extends Notifier<HabitsViewMode> {
+  @override
+  HabitsViewMode build() => HabitsViewMode.list;
+
+  void set(HabitsViewMode value) => state = value;
+}
+
+/// The derived strength score for a habit, replayed from the same history
+/// as the streak — fed the streak's frozen dates so bridged days stay
+/// neutral instead of decaying the score.
+final habitScoreProvider = Provider.family<HabitScoreResult, int>((
+  ref,
+  habitId,
+) {
+  final habit = ref.watch(habitProvider(habitId)).value;
+  if (habit == null) return HabitScoreResult.empty;
+
+  final checkins =
+      ref.watch(habitCheckinsProvider(habitId)).value ?? const <HabitCheckin>[];
+  final relapses =
+      ref.watch(habitRelapsesProvider(habitId)).value ?? const <HabitRelapse>[];
+  final start = habit.createdAt.toLocal();
+  final paused = ref.watch(
+    neutralDaysProvider((
+      start: start,
+      habitUuid: habit.uuid,
+      routineUuid: habit.routineUuid,
+    )),
+  );
+  final streak = ref.watch(habitStreakProvider(habitId));
+
+  return replayHabitScore(
+    schedule: scheduleFromFields(
+      type: habit.scheduleType,
+      weekdays: habit.weekdays,
+      targetPerWeek: habit.targetPerWeek,
+      intervalDays: habit.intervalDays,
+      monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+      endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+      anchorDate: habit.createdAt.toLocal(),
+    ),
+    checkins: checkins.map((c) => c.date).toSet(),
+    today: DateTime.now(),
+    startDate: start,
+    targetAmount: habit.targetAmount,
+    amounts: {
+      for (final c in checkins)
+        if (c.amount != null) c.date: c.amount!,
+    },
+    pausedDates: paused,
+    goalMode: habit.goalMode,
+    frozenDates: streak.frozenDates,
+    kind: habit.kind,
+    relapses: relapses.map((r) => r.date).toSet(),
   );
 });
 
@@ -214,7 +316,10 @@ final habitCheckedTodayProvider = Provider.family<bool, int>((ref, habitId) {
   final target = habit?.targetAmount;
   if (target == null) return true;
   final amount = row.amount;
-  return amount == null || amount >= target;
+  if (amount == null) return true;
+  return habit?.goalMode == GoalMode.atMost
+      ? amount <= target
+      : amount >= target;
 });
 
 /// The pure schedule for a habit (for due-day rendering).
@@ -228,11 +333,77 @@ final habitScheduleProvider = Provider.family<HabitSchedule, int>((
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+    endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+    anchorDate: habit.createdAt.toLocal(),
   );
 });
 
+/// Median completion hour (local) from timestamped check-ins; null until at
+/// least five timestamps exist. Backfilled check-ins carry no timestamp and
+/// never contribute.
+final habitUsualHourProvider = Provider.family<int?, int>((ref, habitId) {
+  final checkins =
+      ref.watch(habitCheckinsProvider(habitId)).value ?? const <HabitCheckin>[];
+  return usualCompletionHour([
+    for (final c in checkins)
+      if (c.completedAt != null) c.completedAt!,
+  ]);
+});
+
+/// Mean recorded mood (1–5) over all check-ins; null when none recorded.
+final habitAverageMoodProvider = Provider.family<double?, int>((ref, habitId) {
+  final checkins =
+      ref.watch(habitCheckinsProvider(habitId)).value ?? const <HabitCheckin>[];
+  return averageMood([for (final c in checkins) c.mood]);
+});
+
+/// The other habit whose done-days most raise this habit's completion
+/// probability over the last 90 mutually due days (partner lift > 5pts).
+/// Null when no partner clears the evidence bar.
+final habitPartnerProvider =
+    Provider.family<({String name, double lift})?, int>((ref, habitId) {
+      final habit = ref.watch(habitProvider(habitId)).value;
+      if (habit == null || habit.kind == HabitKind.quit) return null;
+      final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+      final ownCheckins =
+          ref.watch(habitCheckinsProvider(habitId)).value ??
+          const <HabitCheckin>[];
+      final ownDone = {for (final c in ownCheckins) c.date};
+      final schedule = ref.watch(habitScheduleProvider(habitId));
+      final today = dateOnly(DateTime.now());
+      var start = today.subtract(const Duration(days: 89));
+      final created = dateOnly(habit.createdAt.toLocal());
+      if (created.isAfter(start)) start = created;
+      final dueDays = <String>{};
+      for (var day = start; !day.isAfter(today); day = nextDay(day)) {
+        if (schedule.isDueOn(day)) dueDays.add(formatDate(day));
+      }
+      ({String name, double lift})? best;
+      for (final other in habits) {
+        if (other.id == habitId || other.kind == HabitKind.quit) continue;
+        final otherDone = {
+          for (final c
+              in ref.watch(habitCheckinsProvider(other.id)).value ??
+                  const <HabitCheckin>[])
+            c.date,
+        };
+        final result = completionPartnerLift(
+          ownDone: ownDone,
+          partnerDone: otherDone,
+          dueDays: dueDays,
+        );
+        if (result == null || result.lift <= 0.05) continue;
+        if (best == null || result.lift > best.lift) {
+          best = (name: other.name, lift: result.lift);
+        }
+      }
+      return best;
+    });
+
 /// Completion insight for one habit over a trailing window. Vacation and
-/// freeze days are resolved per habit through [pausedDaysProvider].
+/// freeze days are resolved per habit through [neutralDaysProvider].
 final habitInsightProvider =
     Provider.family<HabitInsight, ({int habitId, InsightRange range})>((
       ref,
@@ -248,7 +419,7 @@ final habitInsightProvider =
       final relapses =
           ref.watch(habitRelapsesProvider(key.habitId)).value ?? const [];
       final paused = ref.watch(
-        pausedDaysProvider((
+        neutralDaysProvider((
           start: habit.createdAt.toLocal(),
           habitUuid: habit.uuid,
           routineUuid: habit.routineUuid,
@@ -262,6 +433,7 @@ final habitInsightProvider =
         today: DateTime.now(),
         checkins: checkins.map((c) => c.date).toSet(),
         pausedDates: paused,
+        goalMode: habit.goalMode,
         frozenDates: freezes.map((f) => f.date).toSet(),
         relapseDates: relapses.map((r) => r.date).toSet(),
         targetAmount: habit.targetAmount,

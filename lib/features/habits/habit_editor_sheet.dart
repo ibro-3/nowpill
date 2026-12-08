@@ -46,11 +46,16 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late HabitScheduleType _scheduleType;
   late Set<int> _weekdays;
   late int _targetPerWeek;
+  late int _intervalDays;
+  late int _monthDay;
+  DateTime? _endDate;
+  late GoalMode _goalMode;
   DateTime? _reminderTime;
   late FreezeMode _freezeMode;
   late HabitKind _kind;
   DateTime? _quitDate;
   int? _routineId;
+  String? _stackedAfterUuid;
   bool _saving = false;
 
   bool get _isEdit => widget.habit != null;
@@ -74,6 +79,10 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _scheduleType = h?.scheduleType ?? HabitScheduleType.daily;
     _weekdays = (h?.weekdays ?? const []).toSet();
     _targetPerWeek = h?.targetPerWeek ?? 3;
+    _intervalDays = h?.intervalDays ?? 2;
+    _monthDay = h?.monthDay ?? 1;
+    _endDate = h?.endDate == null ? null : parseDate(h!.endDate!);
+    _goalMode = h?.goalMode ?? GoalMode.atLeast;
     _reminderTime = h?.reminderTime;
     _freezeMode = h?.freezeMode ?? FreezeMode.auto;
     _kind = h?.kind ?? HabitKind.build;
@@ -81,6 +90,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         ? (h?.createdAt.toLocal() ?? DateTime.now())
         : null;
     _routineId = h?.routineId;
+    _stackedAfterUuid = h?.stackedAfterUuid;
   }
 
   Future<void> _createRoutine() async {
@@ -151,6 +161,20 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     });
   }
 
+  Future<void> _pickEndDate() async {
+    final now = DateTime.now();
+    final picked = await M3EDatePicker.show(
+      context,
+      initialDate: _endDate ?? now.add(const Duration(days: 30)),
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 10),
+    );
+    if (picked == null) return;
+    setState(() {
+      _endDate = DateTime(picked.year, picked.month, picked.day);
+    });
+  }
+
   Future<void> _pickReminder() async {
     final local = _reminderTime?.toLocal();
     final picked = await M3ETimePicker.show(
@@ -203,6 +227,19 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     final targetAmount = !isQuit && parsedAmount != null && parsedAmount > 0
         ? parsedAmount
         : null;
+    final intervalDays = _scheduleType == HabitScheduleType.intervalDays
+        ? _intervalDays
+        : null;
+    final monthDay = _scheduleType == HabitScheduleType.monthlyDays
+        ? _monthDay
+        : null;
+    final endDate = _endDate == null ? null : formatDate(_endDate!);
+    // atMost only has meaning day-based with a numeric goal; weekly-target
+    // replay keeps atLeast semantics (see plan).
+    final goalMode =
+        targetAmount != null && _scheduleType != HabitScheduleType.weeklyTarget
+        ? _goalMode
+        : GoalMode.atLeast;
     final createdAt = isQuit && _quitDate != null ? _quitDate!.toUtc() : null;
 
     int habitId;
@@ -220,6 +257,11 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           reminderTime: Value(reminderUtc),
           freezeMode: isQuit ? FreezeMode.auto : _freezeMode,
           targetAmount: Value(targetAmount),
+          intervalDays: Value(intervalDays),
+          monthDay: Value(monthDay),
+          endDate: Value(endDate),
+          goalMode: goalMode,
+          stackedAfterUuid: Value(_stackedAfterUuid),
           kind: kind,
           createdAt: createdAt ?? widget.habit!.createdAt,
         ),
@@ -238,6 +280,11 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         targetAmount: targetAmount,
         kind: kind,
         createdAt: createdAt,
+        intervalDays: intervalDays,
+        monthDay: monthDay,
+        endDate: endDate,
+        goalMode: goalMode,
+        stackedAfterUuid: _stackedAfterUuid,
       );
     }
     await repo.setHabitRoutine(habitId, _routineId);
@@ -338,6 +385,44 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
           ),
           const SizedBox(height: 20),
+          _SectionLabel(l10n.stackAfter, theme),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48 * MediaQuery.textScalerOf(context).scale(1.0),
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                ChipHitArea(
+                  onTap: () => setState(() => _stackedAfterUuid = null),
+                  child: M3EChip(
+                    label: l10n.stackAfterNone,
+                    type: M3EChipType.filter,
+                    selected: _stackedAfterUuid == null,
+                    onPressed: () => setState(() => _stackedAfterUuid = null),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                for (final other
+                    in ref.watch(activeHabitsProvider).value ?? const <Habit>[])
+                  if (other.id != widget.habit?.id)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChipHitArea(
+                        onTap: () =>
+                            setState(() => _stackedAfterUuid = other.uuid),
+                        child: M3EChip(
+                          label: other.name,
+                          type: M3EChipType.filter,
+                          selected: _stackedAfterUuid == other.uuid,
+                          onPressed: () =>
+                              setState(() => _stackedAfterUuid = other.uuid),
+                        ),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
           _SectionLabel(l10n.icon, theme),
           const SizedBox(height: 8),
           Wrap(
@@ -409,6 +494,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 l10n.scheduleDaily,
                 l10n.scheduleWeekdays,
                 l10n.scheduleWeekly,
+                l10n.scheduleInterval,
+                l10n.scheduleMonthly,
               ],
               selected: _scheduleType,
               onChanged: (value) => setState(() => _scheduleType = value),
@@ -431,6 +518,52 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 onChanged: (v) => setState(() => _targetPerWeek = v),
               ),
             ],
+            if (_scheduleType == HabitScheduleType.intervalDays) ...[
+              const SizedBox(height: 12),
+              _CountPicker(
+                label: l10n.scheduleEveryDays(_intervalDays),
+                value: _intervalDays,
+                min: 2,
+                max: 30,
+                onChanged: (v) => setState(() => _intervalDays = v),
+              ),
+            ],
+            if (_scheduleType == HabitScheduleType.monthlyDays) ...[
+              const SizedBox(height: 12),
+              _CountPicker(
+                label: l10n.scheduleMonthDay(_monthDay),
+                value: _monthDay,
+                min: 1,
+                max: 28,
+                onChanged: (v) => setState(() => _monthDay = v),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: M3EButton.icon(
+                    onPressed: _pickEndDate,
+                    style: M3EButtonStyle.tonal,
+                    icon: const Icon(M3EIcons.event),
+                    label: Text(
+                      _endDate == null
+                          ? l10n.noEndDate
+                          : '${l10n.endDate}: ${formatDate(_endDate!)}',
+                    ),
+                  ),
+                ),
+                if (_endDate != null) ...[
+                  const SizedBox(width: 8),
+                  M3EIconButton(
+                    variant: M3EIconButtonVariant.standard,
+                    icon: const Icon(M3EIcons.close),
+                    tooltip: l10n.endDateClear,
+                    onPressed: () => setState(() => _endDate = null),
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 20),
             _SectionLabel(l10n.dailyGoal, theme),
             const SizedBox(height: 8),
@@ -448,6 +581,15 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (_scheduleType != HabitScheduleType.weeklyTarget) ...[
+              const SizedBox(height: 12),
+              ConnectedChoiceGroup<GoalMode>(
+                values: GoalMode.values,
+                labels: [l10n.goalModeAtLeast, l10n.goalModeAtMost],
+                selected: _goalMode,
+                onChanged: (value) => setState(() => _goalMode = value),
+              ),
+            ],
           ],
           const SizedBox(height: 20),
           _SectionLabel(l10n.reminder, theme),
@@ -658,6 +800,53 @@ class _WeekdayPicker extends StatelessWidget {
               onPressed: () => onToggle(d),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Bounded −/+ stepper for interval cadence and month day, mirroring
+/// [_TargetPicker]'s targets and labels.
+class _CountPicker extends StatelessWidget {
+  const _CountPicker({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = M3ETheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(label, style: theme.typography.baseline.bodyMedium),
+        ),
+        M3EIconButton(
+          variant: M3EIconButtonVariant.tonal,
+          icon: const Icon(M3EIcons.remove),
+          tooltip: l10n.decrease,
+          onPressed: value > min ? () => onChanged(value - 1) : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('$value', style: theme.typography.baseline.titleMedium),
+        ),
+        M3EIconButton(
+          variant: M3EIconButtonVariant.tonal,
+          icon: const Icon(M3EIcons.add),
+          tooltip: l10n.increase,
+          onPressed: value < max ? () => onChanged(value + 1) : null,
+        ),
       ],
     );
   }

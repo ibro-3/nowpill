@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/csv_table.dart';
 import '../../domain/enums.dart';
 import '../../domain/sync_merge.dart';
 import '../db/app_database.dart';
@@ -10,6 +11,11 @@ import '../db/app_database.dart';
 /// Current export envelope schema version. Bump when the payload shape changes
 /// and add a migration path in `ExportService.importFromString`.
 ///
+/// v12 adds `stackedAfterUuid` on habits (older payloads import with null).
+/// v11 adds habit schedule fields (`intervalDays`, `monthDay`, `endDate`,
+/// `goalMode`); older payloads import with nulls / atLeast.
+/// v10 adds check-in `completedAt` timestamps + `mood` and a `skips` list
+/// (explicit skip-days; older payloads import with nulls / no skips).
 /// v9 drops tasks entirely (habit-only app): the `tasks`, `subtasks`,
 /// `taskLists`, `tags`, and `taskTags` lists are no longer written. Older
 /// payloads (≤v8) still import — their task keys are ignored.
@@ -30,7 +36,7 @@ import '../db/app_database.dart';
 /// v2 adds the `freezes` list and per-habit `freezeMode`.
 /// v1 payloads still import: habits default to auto mode with no freezes;
 /// pre-v3 rows receive fresh uuids and derived timestamps.
-const int kExportSchemaVersion = 9;
+const int kExportSchemaVersion = 12;
 
 /// Oldest envelope version this build can import.
 const int kMinImportSchemaVersion = 1;
@@ -56,6 +62,7 @@ class ExportEnvelope {
     required this.vacationScopes,
     this.chatNotes = const [],
     this.freezes = const [],
+    this.skips = const [],
     this.tombstones = const [],
     this.deviceId = '',
   });
@@ -125,6 +132,11 @@ class ExportEnvelope {
       // v8 payloads carry personal chat notes; earlier ones have none.
       final chatNoteRows = version >= 8 && data['chatNotes'] is List
           ? (data['chatNotes'] as List).cast<Map<String, dynamic>>()
+          : <Map<String, dynamic>>[];
+
+      // v10 payloads carry explicit skip-days; earlier ones have none.
+      final skipRows = version >= 10 && data['skips'] is List
+          ? (data['skips'] as List).cast<Map<String, dynamic>>()
           : <Map<String, dynamic>>[];
 
       if (version < 7) {
@@ -239,6 +251,36 @@ class ExportEnvelope {
             .toList();
       }
 
+      if (version < 12) {
+        habitRows = habitRows
+            .map((h) => {...h, 'stackedAfterUuid': h['stackedAfterUuid']})
+            .toList();
+      }
+
+      if (version < 11) {
+        // Pre-v11 habits have no interval/monthly/end-date/goal-mode fields.
+        habitRows = habitRows
+            .map(
+              (h) => {
+                ...h,
+                'intervalDays': h['intervalDays'],
+                'monthDay': h['monthDay'],
+                'endDate': h['endDate'],
+                'goalMode': h['goalMode'] ?? GoalMode.atLeast.index,
+              },
+            )
+            .toList();
+      }
+
+      if (version < 10) {
+        // Pre-v10 check-ins have no completion timestamp or mood.
+        checkinRows = checkinRows
+            .map(
+              (c) => {...c, 'completedAt': c['completedAt'], 'mood': c['mood']},
+            )
+            .toList();
+      }
+
       return ExportEnvelope(
         schemaVersion: kExportSchemaVersion,
         exportedAt: DateTime.fromMillisecondsSinceEpoch(
@@ -254,6 +296,7 @@ class ExportEnvelope {
         vacationScopes: scopeRows.map(VacationScope.fromJson).toList(),
         chatNotes: chatNoteRows.map(ChatNote.fromJson).toList(),
         freezes: freezeRowsTyped.map(HabitFreeze.fromJson).toList(),
+        skips: skipRows.map(HabitSkip.fromJson).toList(),
         tombstones: tombstoneRows.map(Tombstone.fromJson).toList(),
       );
     } on ImportFormatException {
@@ -277,6 +320,7 @@ class ExportEnvelope {
   final List<VacationScope> vacationScopes;
   final List<ChatNote> chatNotes;
   final List<HabitFreeze> freezes;
+  final List<HabitSkip> skips;
   final List<Tombstone> tombstones;
 
   Map<String, Object?> toJson() => {
@@ -292,6 +336,7 @@ class ExportEnvelope {
       'vacationScopes': vacationScopes.map((s) => s.toJson()).toList(),
       'chatNotes': chatNotes.map((n) => n.toJson()).toList(),
       'freezes': freezes.map((f) => f.toJson()).toList(),
+      'skips': skips.map((s) => s.toJson()).toList(),
       'tombstones': tombstones.map((t) => t.toJson()).toList(),
     },
   };
@@ -326,8 +371,48 @@ class ExportService {
       vacationScopes: await _db.select(_db.vacationScopes).get(),
       chatNotes: await _db.select(_db.chatNotes).get(),
       freezes: await _db.select(_db.habitFreezes).get(),
+      skips: await _db.select(_db.habitSkips).get(),
       tombstones: await _db.select(_db.tombstones).get(),
     );
+  }
+
+  /// Long-format CSV of every check-in (`habit,date,value,mood,
+  /// completed_at,note`), importable back via `CsvImportService`. This is a
+  /// spreadsheet-friendly export; the JSON envelope remains the full backup.
+  Future<String> toCsvString() async {
+    final habits = await _db.select(_db.habits).get()
+      ..sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
+      });
+    final checkins = await _db.select(_db.habitCheckins).get()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final byHabit = <int, List<HabitCheckin>>{};
+    for (final c in checkins) {
+      (byHabit[c.habitId] ??= []).add(c);
+    }
+    final out = StringBuffer('habit,date,value,mood,completed_at,note\n');
+    for (final habit in habits) {
+      for (final c in byHabit[habit.id] ?? const <HabitCheckin>[]) {
+        final amount = c.amount;
+        final value = amount == null
+            ? ''
+            : amount == amount.roundToDouble()
+            ? amount.toInt().toString()
+            : amount.toString();
+        out.writeln(
+          [
+            csvEscapeField(habit.name),
+            c.date,
+            value,
+            c.mood?.toString() ?? '',
+            c.completedAt?.toUtc().toIso8601String() ?? '',
+            csvEscapeField(c.note ?? ''),
+          ].join(','),
+        );
+      }
+    }
+    return out.toString();
   }
 
   /// Parses [json] and replaces all data in a single transaction. On any
@@ -462,6 +547,17 @@ class ExportService {
         },
         contentJson: (r) => _contentJson(r.toJson()),
       );
+      await _upsertByUuid<$HabitSkipsTable, HabitSkip>(
+        table: _db.habitSkips,
+        rows: merged.skips,
+        uuidOf: (r) => r.uuid,
+        whereUuid: (t, u) => t.uuid.equals(u),
+        resolve: (r) {
+          final id = habitIds[r.habitUuid];
+          return id == null ? null : r.copyWith(habitId: id).toCompanion(true);
+        },
+        contentJson: (r) => _contentJson(r.toJson()),
+      );
       // Adopt the merged tombstone set (union, never pruned). Only rewrite
       // when it actually changed — an unconditional delete+reinsert would
       // fire table notifications every apply and re-trigger the data streams.
@@ -548,6 +644,7 @@ class ExportService {
     await _db.transaction(() async {
       // Delete children before parents (FK-safe even with cascades enabled).
       await _db.delete(_db.tombstones).go();
+      await _db.delete(_db.habitSkips).go();
       await _db.delete(_db.habitFreezes).go();
       await _db.delete(_db.habitCheckins).go();
       await _db.delete(_db.habitRelapses).go();
@@ -568,6 +665,7 @@ class ExportService {
         b.insertAll(_db.vacationScopes, e.vacationScopes);
         b.insertAll(_db.chatNotes, e.chatNotes);
         b.insertAll(_db.habitFreezes, e.freezes);
+        b.insertAll(_db.habitSkips, e.skips);
         b.insertAll(_db.tombstones, e.tombstones);
       });
     });

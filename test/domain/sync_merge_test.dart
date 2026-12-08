@@ -528,7 +528,7 @@ void main() {
         now: now,
       );
       expect(rowsOf(result, 'habits').single['kind'], 1);
-      expect(result.envelope['schemaVersion'], 9);
+      expect(result.envelope['schemaVersion'], 12);
     });
 
     test('relapses dedupe by habit+date, newest wins', () {
@@ -680,7 +680,7 @@ void main() {
       );
       expect(rowsOf(result, 'vacationScopes').single['targetUuid'], 'r2');
       expect(result.stats.duplicatesMerged, 1);
-      expect(result.envelope['schemaVersion'], 9);
+      expect(result.envelope['schemaVersion'], 12);
     });
 
     test('scope natural-key dedupe keeps the newest copy', () {

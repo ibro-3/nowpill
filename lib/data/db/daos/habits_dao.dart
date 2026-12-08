@@ -17,6 +17,7 @@ part 'habits_dao.g.dart';
     Habits,
     HabitCheckins,
     HabitFreezes,
+    HabitSkips,
     HabitRelapses,
     VacationPeriods,
     VacationScopes,
@@ -80,6 +81,9 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
       final freezes = await (select(
         habitFreezes,
       )..where((f) => f.habitId.equals(id))).get();
+      final skips = await (select(
+        habitSkips,
+      )..where((s) => s.habitId.equals(id))).get();
       final relapses = await (select(
         habitRelapses,
       )..where((r) => r.habitId.equals(id))).get();
@@ -109,6 +113,13 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
             TombstonesCompanion.insert(
               uuid: f.uuid,
               sourceTable: 'habit_freezes',
+              deletedAt: now,
+              deviceId: deviceId,
+            ),
+          for (final s in skips)
+            TombstonesCompanion.insert(
+              uuid: s.uuid,
+              sourceTable: 'habit_skips',
               deletedAt: now,
               deviceId: deviceId,
             ),
@@ -227,6 +238,12 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
         HabitCheckinsCompanion(
           amount: entry.amount,
           note: entry.note.present ? entry.note : const Value.absent(),
+          // Present only when the caller supplied them: amount-only updates
+          // (the stepper) must not wipe a recorded mood/timestamp.
+          completedAt: entry.completedAt.present
+              ? entry.completedAt
+              : const Value.absent(),
+          mood: entry.mood.present ? entry.mood : const Value.absent(),
           updatedAt: Value(stamp),
         ),
       );
@@ -238,6 +255,26 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
         target: [habitCheckins.habitId, habitCheckins.date],
       ),
     );
+  }
+
+  /// Sets (or clears, with null) the mood recorded on a check-in, stamping a
+  /// strictly newer `updatedAt` so the edit wins the LWW merge. Returns false
+  /// when no check-in exists for that habit+date.
+  Future<bool> setCheckinMood(int habitId, String date, int? mood) async {
+    final row =
+        await (select(habitCheckins)
+              ..where((c) => c.habitId.equals(habitId) & c.date.equals(date)))
+            .getSingleOrNull();
+    if (row == null) return false;
+    final now = DateTime.now().toUtc();
+    final previous = row.updatedAt.millisecondsSinceEpoch;
+    final stamp = now.millisecondsSinceEpoch > previous
+        ? now
+        : DateTime.fromMillisecondsSinceEpoch(previous + 1, isUtc: true);
+    await (update(habitCheckins)..where((c) => c.id.equals(row.id))).write(
+      HabitCheckinsCompanion(mood: Value(mood), updatedAt: Value(stamp)),
+    );
+    return true;
   }
 
   /// Removes a check-in for a specific day (backfill undo). Tombstones the row
@@ -347,6 +384,75 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
       return (delete(
         habitFreezes,
       )..where((f) => f.habitId.equals(habitId) & f.date.equals(date))).go();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Explicit skip-days (schema v10)
+  // ---------------------------------------------------------------------------
+
+  /// Explicit skips for a habit, oldest first.
+  Stream<List<HabitSkip>> watchSkips(int habitId) {
+    return (select(habitSkips)
+          ..where((s) => s.habitId.equals(habitId))
+          ..orderBy([(s) => OrderingTerm(expression: s.date)]))
+        .watch();
+  }
+
+  Future<List<HabitSkip>> getSkips(int habitId) {
+    return (select(habitSkips)
+          ..where((s) => s.habitId.equals(habitId))
+          ..orderBy([(s) => OrderingTerm(expression: s.date)]))
+        .get();
+  }
+
+  /// All skips (for export).
+  Future<List<HabitSkip>> getAllSkips() => select(habitSkips).get();
+
+  Stream<List<HabitSkip>> watchAllSkips() => select(habitSkips).watch();
+
+  /// Marks a day skipped. Idempotent: returns the row id, or -1 if one
+  /// already exists for that habit+date (mirrors [placeFreeze]).
+  Future<int> placeSkip(HabitSkipsCompanion entry) async {
+    final existing =
+        await (select(habitSkips)..where(
+              (s) =>
+                  s.habitId.equals(entry.habitId.value) &
+                  s.date.equals(entry.date.value),
+            ))
+            .getSingleOrNull();
+    if (existing != null) return -1;
+    final habit = await getHabit(entry.habitId.value);
+    if (habit == null) {
+      throw StateError('Cannot skip missing habit ${entry.habitId.value}');
+    }
+    return into(habitSkips).insert(
+      entry.copyWith(habitUuid: Value(habit.uuid)),
+      onConflict: DoNothing(target: [habitSkips.habitId, habitSkips.date]),
+    );
+  }
+
+  /// Removes a skip mark. Returns rows removed. Tombstones the row so the
+  /// un-skip propagates to other devices.
+  Future<int> removeSkip(int habitId, String date) async {
+    return attachedDatabase.transaction(() async {
+      final row =
+          await (select(habitSkips)
+                ..where((s) => s.habitId.equals(habitId) & s.date.equals(date)))
+              .getSingleOrNull();
+      if (row == null) return 0;
+      await into(tombstones).insert(
+        TombstonesCompanion.insert(
+          uuid: row.uuid,
+          sourceTable: 'habit_skips',
+          deletedAt: DateTime.now().toUtc(),
+          deviceId: attachedDatabase.deviceId,
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+      return (delete(
+        habitSkips,
+      )..where((s) => s.habitId.equals(habitId) & s.date.equals(date))).go();
     });
   }
 

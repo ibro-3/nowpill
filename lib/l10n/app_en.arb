@@ -88,6 +88,339 @@
     }
   },
   "sectionHabits": "Habits",
+  "upNext": "Up next",
+  "@upNext": {
+    "description": "Overline on the Today card naming the next habit still to do"
+  },
+  "upNextReminder": "Reminder at {time}",
+  "@upNextReminder": {
+    "description": "Subtitle on the Up Next card when the habit has a reminder time",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runnerTitle": "Routine",
+  "@runnerTitle": {
+    "description": "App bar title of the guided routine runner"
+  },
+  "runnerStepOf": "{current} of {total}",
+  "@runnerStepOf": {
+    "description": "Step counter in the routine runner",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "runnerDone": "Done",
+  "@runnerDone": {
+    "description": "Button that checks in the current step in the routine runner"
+  },
+  "runnerSkip": "Skip for now",
+  "@runnerSkip": {
+    "description": "Button that moves to the next runner step without checking in"
+  },
+  "runnerFinish": "Routine complete",
+  "@runnerFinish": {
+    "description": "Message shown when every step of a routine run is resolved"
+  },
+  "runnerEmpty": "Nothing left in this routine",
+  "@runnerEmpty": {
+    "description": "Message shown when a routine run has no steps to do"
+  },
+  "runRoutine": "Run routine",
+  "@runRoutine": {
+    "description": "Button on the Up Next card that starts a guided routine run"
+  },
+  "skipDay": "Skip day",
+  "@skipDay": {
+    "description": "Choice that marks a missed day as intentionally skipped (neutral, like a vacation day)"
+  },
+  "daySkipped": "Day skipped",
+  "@daySkipped": {
+    "description": "Snackbar message after skipping today from the Today dashboard"
+  },
+  "moodTitle": "How did it feel?",
+  "@moodTitle": {
+    "description": "Title of the optional mood picker shown after a check-in"
+  },
+  "moodClear": "Clear mood",
+  "@moodClear": {
+    "description": "Action in the mood picker that removes a recorded mood"
+  },
+  "mood1": "Very low",
+  "@mood1": {
+    "description": "Lowest mood option (1 of 5)"
+  },
+  "mood2": "Low",
+  "@mood2": {
+    "description": "Mood option (2 of 5)"
+  },
+  "mood3": "Okay",
+  "@mood3": {
+    "description": "Middle mood option (3 of 5)"
+  },
+  "mood4": "Good",
+  "@mood4": {
+    "description": "Mood option (4 of 5)"
+  },
+  "mood5": "Great",
+  "@mood5": {
+    "description": "Highest mood option (5 of 5)"
+  },
+  "insightUsualTime": "Usually done around {time}",
+  "@insightUsualTime": {
+    "description": "Insights row naming the habit's usual completion time of day",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "insightAverageMood": "Average mood {value}",
+  "@insightAverageMood": {
+    "description": "Insights row showing the mean recorded mood (1-5)",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "insightSetReminder": "Remind me then",
+  "@insightSetReminder": {
+    "description": "Button that sets a reminder at the habit's usual completion time"
+  },
+  "scheduleInterval": "Every N days",
+  "@scheduleInterval": {
+    "description": "Schedule choice label: due every N days"
+  },
+  "scheduleMonthly": "Monthly",
+  "@scheduleMonthly": {
+    "description": "Schedule choice label: due on a day of the month"
+  },
+  "scheduleEveryDays": "Every {days} days",
+  "@scheduleEveryDays": {
+    "description": "Schedule summary/stepper label for interval habits",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleMonthDay": "Day {day} of month",
+  "@scheduleMonthDay": {
+    "description": "Schedule summary/stepper label for monthly habits",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "goalModeAtLeast": "At least",
+  "@goalModeAtLeast": {
+    "description": "Goal mode choice: the amount must reach the target"
+  },
+  "goalModeAtMost": "At most",
+  "@goalModeAtMost": {
+    "description": "Goal mode choice: the amount must stay at or under the target"
+  },
+  "endDate": "End date",
+  "@endDate": {
+    "description": "Label for the optional habit end-date picker"
+  },
+  "noEndDate": "No end date",
+  "@noEndDate": {
+    "description": "Shown when a habit has no end date"
+  },
+  "endDateClear": "Clear end date",
+  "@endDateClear": {
+    "description": "Button that removes a habit's end date"
+  },
+  "atRiskTitle": "At risk tonight",
+  "@atRiskTitle": {
+    "description": "Stats card title for streaks likely to break today"
+  },
+  "atRiskBody": "{name} · {days}-day streak · usually done by {time}",
+  "@atRiskBody": {
+    "description": "One at-risk habit row in the Stats risk card",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "insightPartner": "More likely done on days you do {name} (+{percent}%)",
+  "@insightPartner": {
+    "description": "Insights row naming the habit whose days lift this habit's completion",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "exportCsv": "Export CSV",
+  "@exportCsv": {
+    "description": "Button exporting check-ins as a spreadsheet CSV file"
+  },
+  "importCsv": "Import CSV",
+  "@importCsv": {
+    "description": "Button importing check-ins from a NowPill or Loop CSV file"
+  },
+  "csvImportConfirm": "Import {count} check-ins from this file?",
+  "@csvImportConfirm": {
+    "description": "Confirmation body before importing a CSV file",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "csvImported": "{added} check-ins imported ({created} new habits)",
+  "@csvImported": {
+    "description": "Snackbar after a successful CSV import",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "created": {
+        "type": "int"
+      }
+    }
+  },
+  "csvImportFailed": "CSV import failed",
+  "@csvImportFailed": {
+    "description": "Snackbar shown when a CSV file cannot be imported"
+  },
+  "add": "Add",
+  "@add": {
+    "description": "Generic add action used by template pack buttons"
+  },
+  "templatesTitle": "Templates",
+  "@templatesTitle": {
+    "description": "Title of the habit template pack sheet"
+  },
+  "templateAdded": "{count} habits added",
+  "@templateAdded": {
+    "description": "Snackbar after applying a template pack",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "templateChallenge": "{days}-day challenge",
+  "@templateChallenge": {
+    "description": "Badge on a template pack that is a fixed-length challenge",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "templatePackMorning": "Morning calm",
+  "@templatePackMorning": {
+    "description": "Template pack name (also its routine name)"
+  },
+  "templatePackMovement": "Move more",
+  "@templatePackMovement": {
+    "description": "Template pack name (also its routine name)"
+  },
+  "templatePackEvening": "Evening wind-down",
+  "@templatePackEvening": {
+    "description": "Template pack name (also its routine name)"
+  },
+  "templateStretch": "Stretch",
+  "@templateStretch": {
+    "description": "Template habit name"
+  },
+  "templateRead10": "Read 10 minutes",
+  "@templateRead10": {
+    "description": "Template habit name (measurable, 10 units a day)"
+  },
+  "templateWalk": "Walk",
+  "@templateWalk": {
+    "description": "Template habit name"
+  },
+  "templateWorkout": "Workout",
+  "@templateWorkout": {
+    "description": "Template habit name"
+  },
+  "templateJournal": "Journal",
+  "@templateJournal": {
+    "description": "Template habit name"
+  },
+  "templateScreensOff": "Screens off by 10pm",
+  "@templateScreensOff": {
+    "description": "Template habit name"
+  },
+  "templatePlanTomorrow": "Plan tomorrow",
+  "@templatePlanTomorrow": {
+    "description": "Template habit name"
+  },
+  "trophyShelfTitle": "Trophy shelf",
+  "@trophyShelfTitle": {
+    "description": "Stats card title for earned streak trophies"
+  },
+  "trophyDays": "{days}-day",
+  "@trophyDays": {
+    "description": "Highest earned trophy threshold shown in the trophy shelf",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stackAfter": "Stack after",
+  "@stackAfter": {
+    "description": "Editor section label for habit stacking (do this after another habit)"
+  },
+  "stackAfterNone": "No stack",
+  "@stackAfterNone": {
+    "description": "Stacking picker option for no predecessor habit"
+  },
+  "stackAfterName": "After {name}",
+  "@stackAfterName": {
+    "description": "Up Next subtitle naming the habit this one is stacked after",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareYearCard": "Share year card",
+  "@shareYearCard": {
+    "description": "Action that previews and shares the yearly summary card image"
+  },
+  "shareYearSubject": "My year in NowPill",
+  "@shareYearSubject": {
+    "description": "Subject line when sharing the year card image"
+  },
+  "shareYearCheckins": "check-ins",
+  "@shareYearCheckins": {
+    "description": "Label under the check-in total on the year card"
+  },
+  "shareYearBestStreak": "best streak",
+  "@shareYearBestStreak": {
+    "description": "Label under the best streak figure on the year card"
+  },
+  "shareYearHabits": "habits",
+  "@shareYearHabits": {
+    "description": "Label under the habit count on the year card"
+  },
   "ringDoneToday": "done today",
   "checkInHabit": "Check in {name}",
   "@checkInHabit": {
@@ -172,6 +505,27 @@
   "addHabit": "Add habit",
   "habitsEmpty": "No habits yet. Tap + to build your first streak.",
   "habitsEmptyActive": "No active habits yet.",
+  "habitsViewList": "List",
+  "@habitsViewList": {
+    "description": "Habits tab view mode: grouped habit cards."
+  },
+  "habitsViewGrid": "Grid",
+  "@habitsViewGrid": {
+    "description": "Habits tab view mode: one trailing-year heatmap per habit."
+  },
+  "habitScore": "Score",
+  "@habitScore": {
+    "description": "Label for the derived 0-100 habit strength score."
+  },
+  "a11yHabitScore": "Habit score {score} out of 100",
+  "@a11yHabitScore": {
+    "description": "Screen-reader label for the habit strength score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
   "currentStreak": "Current streak",
   "bestStreak": "Best streak",
   "walletFullAuto": "Wallet full — tokens automatically protect a missed {unit}.",

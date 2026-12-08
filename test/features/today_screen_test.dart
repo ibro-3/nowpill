@@ -98,7 +98,8 @@ void main() {
     await pumpScreen(tester);
 
     expect(find.text('Habits'), findsOneWidget);
-    expect(find.text('Meditate'), findsOneWidget);
+    // Meditate is the Up Next habit, so it renders in the card and its tile.
+    expect(find.text('Meditate'), findsNWidgets(2));
     expect(find.text('Read'), findsOneWidget);
     expect(find.text('0/2'), findsOneWidget);
     expect(find.text('2 to go · 0 done'), findsOneWidget);
@@ -115,14 +116,14 @@ void main() {
     expect(find.text('0/2'), findsOneWidget);
     expect(find.text('All done for today!'), findsNothing);
 
-    // Check in one habit.
-    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+    // Check in one habit (the first match is the Up Next card's pill).
+    await tester.tap(find.bySemanticsLabel('Check in Meditate').first);
     await settle(tester);
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('All done for today!'), findsNothing);
 
     // Check in the second habit -> all done, celebration fires.
-    await tester.tap(find.bySemanticsLabel('Check in Read'));
+    await tester.tap(find.bySemanticsLabel('Check in Read').first);
     await settle(tester);
     expect(find.text('2/2'), findsOneWidget);
     expect(find.text('all done!'), findsOneWidget);
@@ -175,7 +176,8 @@ void main() {
     );
 
     await pumpScreen(tester);
-    expect(find.text('Journal'), findsOneWidget);
+    // Journal is Up Next, so it renders in the card and its tile.
+    expect(find.text('Journal'), findsNWidgets(2));
     expect(find.text('Sauna'), findsNothing);
     await cleanup(tester);
   });
@@ -201,7 +203,7 @@ void main() {
 
     await pumpScreen(tester);
     expect(find.text('7-day streak!'), findsNothing);
-    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+    await tester.tap(find.bySemanticsLabel('Check in Meditate').first);
     await settle(tester);
     await settle(tester);
     expect(find.text('7-day streak!'), findsOneWidget);
@@ -209,7 +211,7 @@ void main() {
     // The milestone is one-shot: a later check-in does not repeat the banner.
     await tester.tap(find.bySemanticsLabel('Undo check-in for Meditate'));
     await settle(tester);
-    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
+    await tester.tap(find.bySemanticsLabel('Check in Meditate').first);
     await settle(tester);
     expect(find.text('7-day streak!'), findsNothing);
     await cleanup(tester);

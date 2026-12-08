@@ -167,6 +167,10 @@ class HabitCard extends ConsumerWidget {
       HabitScheduleType.daily => l10n.everyDay,
       HabitScheduleType.weekdays => _weekdayLabel(l10n, h),
       HabitScheduleType.weeklyTarget => l10n.perWeek(h.targetPerWeek ?? 1),
+      HabitScheduleType.intervalDays => l10n.scheduleEveryDays(
+        h.intervalDays ?? 1,
+      ),
+      HabitScheduleType.monthlyDays => l10n.scheduleMonthDay(h.monthDay ?? 1),
     };
     final target = h.targetAmount;
     if (target == null) return base;

@@ -88,6 +88,26 @@ class Habits extends Table {
   /// progress is UI-only. Null = classic one-tap habit.
   RealColumn get targetAmount => real().nullable()();
 
+  /// Cadence for interval schedules (schema v11): due every N days from
+  /// creation. Null for other schedule types.
+  IntColumn get intervalDays => integer().nullable()();
+
+  /// Day of month (1–28) for monthly schedules (schema v11).
+  IntColumn get monthDay => integer().nullable()();
+
+  /// Optional inclusive end date (`yyyy-MM-dd`) (schema v11). After it the
+  /// habit is never due.
+  TextColumn get endDate => text().nullable()();
+
+  /// How the numeric goal is judged (schema v11). Ignored without a target.
+  IntColumn get goalMode =>
+      intEnum<GoalMode>().withDefault(const Constant(0))();
+
+  /// Habit stacking (schema v12): uuid of the habit this one is stacked
+  /// after ("after X, do Y"), or null. Ordering/labels only — no engine
+  /// depends on it, and cycles are tolerated everywhere it is read.
+  TextColumn get stackedAfterUuid => text().nullable()();
+
   IntColumn get createdAt => integer().map(const UtcMillisConverter())();
 
   /// Archived habits are hidden from active lists but keep their history.
@@ -125,6 +145,16 @@ class HabitCheckins extends Table {
   /// (one-tap check-ins and pre-v4 rows count as 100%).
   RealColumn get amount => real().nullable()();
 
+  /// When the habit was actually done (schema v10, UTC millis). Null for
+  /// backfilled days and pre-v10 rows — only same-day check-ins are stamped,
+  /// so usual-completion-time insights never learn from a guessed time.
+  IntColumn get completedAt =>
+      integer().nullable().map(const UtcMillisConverter())();
+
+  /// Optional 1–5 mood recorded with this check-in (schema v10). Null when
+  /// the user did not record one.
+  IntColumn get mood => integer().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {habitId, date},
@@ -153,6 +183,37 @@ class HabitFreezes extends Table {
 
   /// Local calendar day (`yyyy-MM-dd`) — the missed day, or the week's Monday
   /// for weekly-target habits.
+  TextColumn get date => text().withLength(min: 10, max: 10)();
+
+  IntColumn get createdAt => integer().map(const UtcMillisConverter())();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {habitId, date},
+  ];
+}
+
+/// Explicit "skip this day" marks (schema v10). One per habit per day: the
+/// day is planned-neutral — it neither breaks the streak nor counts as done,
+/// exactly like a vacation day, but chosen per day instead of by range.
+class HabitSkips extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Parent habit uuid (schema v3) — survives merges that remap local ids.
+  TextColumn get habitUuid => text()();
+
+  /// Cross-device identity (schema v3).
+  TextColumn get uuid => text().unique().clientDefault(syncUuid.v4)();
+
+  /// Last modification time (UTC millis) for sync merge (schema v3).
+  IntColumn get updatedAt => integer()
+      .map(const UtcMillisConverter())
+      .clientDefault(() => DateTime.now().toUtc().millisecondsSinceEpoch)();
+
+  IntColumn get habitId =>
+      integer().references(Habits, #id, onDelete: KeyAction.cascade)();
+
+  /// Local calendar day (`yyyy-MM-dd`) the user chose to skip.
   TextColumn get date => text().withLength(min: 10, max: 10)();
 
   IntColumn get createdAt => integer().map(const UtcMillisConverter())();

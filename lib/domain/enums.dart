@@ -11,6 +11,25 @@ enum HabitScheduleType {
 
   /// Due any day, but must be completed `targetPerWeek` times per week.
   weeklyTarget,
+
+  /// Due every `intervalDays` days counting the anchor (creation) day.
+  intervalDays,
+
+  /// Due on specific days of the month (schema v11: a single `monthDay`).
+  monthlyDays,
+}
+
+/// How a measurable habit's numeric goal is judged (schema v11).
+///
+/// Stored as an integer index in the database (stable ordering — do not
+/// reorder these values without a migration).
+enum GoalMode {
+  /// The logged amount must reach the target (default).
+  atLeast,
+
+  /// The logged amount must stay at or under the target ("stay below" /
+  /// cut-down habits). Elapsed unlogged due days count as met.
+  atMost,
 }
 
 /// What a habit measures.

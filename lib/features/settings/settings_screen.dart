@@ -19,6 +19,7 @@ import '../../core/widgets/connected_choice_group.dart';
 import '../../data/backup/auto_backup_service.dart';
 import '../../data/db/app_database.dart';
 import '../../data/export/backup_service.dart';
+import '../../data/export/csv_import_service.dart';
 import '../../data/export/export_service.dart';
 import '../../data/notifications/notification_permission_service.dart';
 import '../../data/repositories/providers.dart';
@@ -27,6 +28,7 @@ import '../../data/sync/sync_coordinator.dart';
 import '../../data/sync/sync_folder.dart';
 import '../../data/sync/sync_providers.dart';
 import '../../data/updates/update_coordinator.dart';
+import '../../domain/csv_table.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../features/habits/habit_providers.dart';
@@ -287,6 +289,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } catch (_) {
       if (mounted) {
         M3ESnackbar.show(context, message: l10n.syncFolderFailed);
+      }
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final outcome = await ref.read(backupServiceProvider).exportCsvToFile();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final l10n = AppLocalizations.of(context);
+    final message = switch (outcome) {
+      ExportOutcome.shared => l10n.backupExported,
+      ExportOutcome.cancelled => l10n.exportCancelled,
+      ExportOutcome.failed => l10n.exportFailed,
+    };
+    M3ESnackbar.show(context, message: message);
+  }
+
+  /// Imports a NowPill long-format or Loop wide-format CSV: habits are
+  /// created or reused by name and missing check-ins are added (never a
+  /// replace-all, unlike the JSON backup restore above).
+  Future<void> _importCsv() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final backup = ref.read(backupServiceProvider);
+    try {
+      final content = await backup.pickCsvFile();
+      if (content == null) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      final int count;
+      try {
+        count = parseHabitCsv(content).length;
+      } on FormatException {
+        if (mounted) {
+          setState(() => _busy = false);
+          M3ESnackbar.show(
+            context,
+            message: AppLocalizations.of(context).csvImportFailed,
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final confirmed = await M3EDialog.show<bool>(
+        context,
+        dialog: M3EDialog(
+          title: l10n.importCsv,
+          content: Text(l10n.csvImportConfirm(count)),
+          actions: [
+            M3EButton(
+              key: const ValueKey('csv-import-cancel'),
+              style: M3EButtonStyle.text,
+              onPressed: () => Navigator.of(context).pop(false),
+              label: Text(l10n.cancel),
+            ),
+            M3EButton(
+              key: const ValueKey('csv-import-confirm'),
+              onPressed: () => Navigator.of(context).pop(true),
+              label: Text(l10n.import),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      final result = await CsvImportService(ref.read(habitRepositoryProvider))
+          .importCsv(content);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      M3ESnackbar.show(
+        context,
+        message: l10n.csvImported(result.checkinsAdded, result.habitsCreated),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        M3ESnackbar.show(
+          context,
+          message: AppLocalizations.of(context).csvImportFailed,
+        );
       }
     }
   }
@@ -794,6 +882,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           style: M3EButtonStyle.outlined,
                           icon: const Icon(M3EIcons.download),
                           label: Text(l10n.import),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        M3EButton.icon(
+                          onPressed: _busy ? null : _exportCsv,
+                          style: M3EButtonStyle.tonal,
+                          icon: const Icon(M3EIcons.table_chart),
+                          label: Text(l10n.exportCsv),
+                        ),
+                        M3EButton.icon(
+                          onPressed: _busy ? null : _importCsv,
+                          style: M3EButtonStyle.outlined,
+                          icon: const Icon(M3EIcons.upload_file),
+                          label: Text(l10n.importCsv),
                         ),
                       ],
                     ),

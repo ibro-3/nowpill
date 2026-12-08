@@ -1,4 +1,5 @@
 import '../../data/db/app_database.dart';
+import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/schedule.dart';
 
@@ -12,5 +13,9 @@ bool habitIsDueOn(Habit habit, DateTime day) {
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+    endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+    anchorDate: habit.createdAt.toLocal(),
   ).isDueOn(day);
 }

@@ -7,6 +7,7 @@ import '../../features/habits/archived_habits_screen.dart';
 import '../../features/habits/habit_detail_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/runner/routine_runner_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shell/app_shell.dart';
@@ -27,6 +28,7 @@ abstract final class AppRoutes {
   static const String search = '/search';
   static const String onboarding = '/onboarding';
   static const String archivedHabits = '/habits/archived';
+  static const String routineRunner = '/runner/:routineId';
 
   static const String habitDetail = '$habits/:id';
   static const String settingsSection = '$settings/:section';
@@ -46,6 +48,7 @@ abstract final class AppRouteNames {
   static const String archivedHabits = 'archivedHabits';
   static const String habitDetail = 'habitDetail';
   static const String settingsSection = 'settingsSection';
+  static const String routineRunner = 'routineRunner';
 }
 
 /// Root navigator key. The keyboard-shortcut host sits in `MaterialApp.builder`
@@ -163,6 +166,16 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
         path: AppRoutes.archivedHabits,
         name: AppRouteNames.archivedHabits,
         builder: (context, state) => const ArchivedHabitsScreen(),
+      ),
+      // Top-level full-screen guided flow: not trapped in a shell branch.
+      GoRoute(
+        path: AppRoutes.routineRunner,
+        name: AppRouteNames.routineRunner,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['routineId'] ?? '');
+          if (id == null) return const NotFoundScreen();
+          return RoutineRunnerScreen(routineId: id);
+        },
       ),
       // Top-level: the first-run flow must not be trapped inside a shell tab.
       GoRoute(

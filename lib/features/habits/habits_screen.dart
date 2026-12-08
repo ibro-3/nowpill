@@ -12,6 +12,7 @@ import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/chip_hit_area.dart';
+import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/focusable_card.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
@@ -28,6 +29,7 @@ import 'habit_editor_sheet.dart';
 import 'habit_providers.dart';
 import 'relapse_sheet.dart';
 import 'widgets/habit_card.dart';
+import 'widgets/habit_grid_row.dart';
 
 /// The Habits tab: active habits with check-pills, streaks, and tokens, plus
 /// multi-select bulk check-in/delete.
@@ -139,6 +141,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final habits = ref.watch(activeHabitsProvider).value ?? const [];
     final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
     final filter = ref.watch(routineFilterProvider);
+    final viewMode = ref.watch(habitsViewModeProvider);
+    // Bulk selection needs the list cards' long-press affordances, so it
+    // always renders in list mode even when Grid is selected.
+    final grid = viewMode == HabitsViewMode.grid && !_selecting;
     final visible = habits.where((habit) {
       if (filter == null) return true;
       if (filter == -1) return habit.routineId == null;
@@ -175,7 +181,12 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   ),
                 ),
               ]
-            : const [ArchivedHabitsAction(), SearchAction(), SettingsAction()],
+            : const [
+                TemplatesAction(),
+                ArchivedHabitsAction(),
+                SearchAction(),
+                SettingsAction(),
+              ],
       ),
       floatingActionButton: AppWindowBuilder(
         builder: (context, constraints, size) {
@@ -205,6 +216,30 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ? const _EmptyState()
               : Column(
                   children: [
+                    if (!_selecting)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          12,
+                          16,
+                          4,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ConnectedChoiceGroup<HabitsViewMode>(
+                            values: const [
+                              HabitsViewMode.list,
+                              HabitsViewMode.grid,
+                            ],
+                            labels: [l10n.habitsViewList, l10n.habitsViewGrid],
+                            selected: viewMode,
+                            semanticLabel: l10n.navHabits,
+                            onChanged: (mode) => ref
+                                .read(habitsViewModeProvider.notifier)
+                                .set(mode),
+                          ),
+                        ),
+                      ),
                     if (routines.isNotEmpty)
                       SizedBox(
                         // Chip labels grow with the system text scale.
@@ -237,7 +272,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       ),
                     Expanded(
                       child: SpringSwitcher(
-                        switchKey: ValueKey('routine-$filter'),
+                        switchKey: ValueKey(
+                          'routine-$filter-${grid ? 'grid' : 'list'}',
+                        ),
                         child: visible.isEmpty
                             ? Center(
                                 child: Padding(
@@ -257,7 +294,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                 ),
                                 children: [
                                   if (routines.isEmpty)
-                                    ..._cards(context, ref, visible),
+                                    ..._rows(context, ref, visible, grid),
                                   for (final routine in routines)
                                     if (filter == null ||
                                         filter == routine.id &&
@@ -271,7 +308,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                         name: routine.name,
                                         color: Color(routine.color),
                                         theme: theme,
-                                        children: _cards(
+                                        children: _rows(
                                           context,
                                           ref,
                                           visible
@@ -280,6 +317,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                                     h.routineId == routine.id,
                                               )
                                               .toList(),
+                                          grid,
                                         ),
                                       ),
                                   if (routines.isNotEmpty &&
@@ -292,12 +330,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                         name: l10n.unrouted,
                                         color: theme.colorScheme.outline,
                                         theme: theme,
-                                        children: _cards(
+                                        children: _rows(
                                           context,
                                           ref,
                                           visible
                                               .where((h) => h.routineId == null)
                                               .toList(),
+                                          grid,
                                         ),
                                       ),
                                 ],
@@ -374,6 +413,32 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         ),
       ),
     );
+  }
+
+  /// Rows for the current view mode; Grid rows are tap-to-detail only
+  /// (no bulk selection — selecting forces list mode above).
+  List<Widget> _rows(
+    BuildContext context,
+    WidgetRef ref,
+    List<Habit> habits,
+    bool grid,
+  ) {
+    if (!grid) return _cards(context, ref, habits);
+    return [
+      for (var i = 0; i < habits.length; i++)
+        SpringEntrance(
+          key: ValueKey('habit-grid-entrance-${habits[i].id}'),
+          index: i,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HabitGridRow(
+              key: ValueKey('habit-grid-${habits[i].id}'),
+              habit: habits[i],
+              onTap: () => _openDetail(habits[i].id),
+            ),
+          ),
+        ),
+    ];
   }
 
   List<Widget> _cards(BuildContext context, WidgetRef ref, List<Habit> habits) {

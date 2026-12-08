@@ -12,9 +12,12 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 9 (habit-only: v9 drops the task tables; earlier versions
-/// are historical — v3 sync identity, v4 measurable habits, v6 quit habits +
-/// vacations, v7 routines + scoped vacations, v8 personal chat).
+/// Schema version 12 (v12 adds habit stacking; v11 adds interval/monthly
+/// schedules, end dates and
+/// goal modes; v10 adds check-in completion timestamps + mood and
+/// explicit skip-days; v9 was habit-only — dropped the task tables; earlier
+/// versions are historical — v3 sync identity, v4 measurable habits, v6 quit
+/// habits + vacations, v7 routines + scoped vacations, v8 personal chat).
 /// Foreign keys are enabled in [migration] so cascade deletes (checkins,
 /// freezes) work.
 @DriftDatabase(
@@ -23,6 +26,7 @@ part 'app_database.g.dart';
     Habits,
     HabitCheckins,
     HabitFreezes,
+    HabitSkips,
     HabitRelapses,
     VacationPeriods,
     VacationScopes,
@@ -43,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -77,6 +81,15 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 9) {
         await _migrateToV9();
+      }
+      if (from < 10) {
+        await _migrateToV10(m);
+      }
+      if (from < 11) {
+        await _migrateToV11(m);
+      }
+      if (from < 12) {
+        await _migrateToV12(m);
       }
     },
     beforeOpen: (details) async {
@@ -151,6 +164,49 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         "DELETE FROM tombstones WHERE source_table IN ('tasks', 'subtasks', 'task_lists', 'tags', 'task_tags')",
       );
+    }
+  }
+
+  /// Schema v10: check-in completion timestamps + mood, and explicit
+  /// skip-days. Existence guards keep upgrades from hand-built partial
+  /// test schemas safe (same pattern as the v6–v8 steps).
+  Future<void> _migrateToV10(Migrator m) async {
+    if (await _tableExists('habit_checkins')) {
+      if (!await _columnExists('habit_checkins', 'completed_at')) {
+        await m.addColumn(habitCheckins, habitCheckins.completedAt);
+      }
+      if (!await _columnExists('habit_checkins', 'mood')) {
+        await m.addColumn(habitCheckins, habitCheckins.mood);
+      }
+    }
+    if (!await _tableExists('habit_skips')) {
+      await m.createTable(habitSkips);
+    }
+  }
+
+  /// Schema v11: interval/monthly schedule fields, end date, goal mode.
+  /// Guarded like the v10 step.
+  Future<void> _migrateToV11(Migrator m) async {
+    if (!await _tableExists('habits')) return;
+    if (!await _columnExists('habits', 'interval_days')) {
+      await m.addColumn(habits, habits.intervalDays);
+    }
+    if (!await _columnExists('habits', 'month_day')) {
+      await m.addColumn(habits, habits.monthDay);
+    }
+    if (!await _columnExists('habits', 'end_date')) {
+      await m.addColumn(habits, habits.endDate);
+    }
+    if (!await _columnExists('habits', 'goal_mode')) {
+      await m.addColumn(habits, habits.goalMode);
+    }
+  }
+
+  /// Schema v12: habit stacking. Guarded like the v10/v11 steps.
+  Future<void> _migrateToV12(Migrator m) async {
+    if (!await _tableExists('habits')) return;
+    if (!await _columnExists('habits', 'stacked_after_uuid')) {
+      await m.addColumn(habits, habits.stackedAfterUuid);
     }
   }
 

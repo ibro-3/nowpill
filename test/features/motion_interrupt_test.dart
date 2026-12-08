@@ -144,14 +144,17 @@ void main() {
       final label = i.isEven
           ? 'Check in Meditate'
           : 'Undo check-in for Meditate';
-      await tester.tap(find.bySemanticsLabel(label));
+      // Unchecked, the Up Next card pill and the tile pill share the label;
+      // the first match (the card) drives the same toggle.
+      await tester.tap(find.bySemanticsLabel(label).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
     }
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(await habits.getAllCheckins(), isEmpty);
-    expect(find.bySemanticsLabel('Check in Meditate'), findsOneWidget);
+    // Unchecked again: both the Up Next card and the tile offer check-in.
+    expect(find.bySemanticsLabel('Check in Meditate'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
     await cleanup(tester);
   });

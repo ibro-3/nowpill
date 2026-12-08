@@ -7,8 +7,10 @@ import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/domain/insights_engine.dart';
 import 'package:nowpill/features/habits/habit_detail_screen.dart';
 import 'package:nowpill/features/habits/widgets/habit_insights_card.dart';
+import 'package:nowpill/features/stats/widgets/streak_risk_card.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -94,6 +96,101 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('5 of 60 days'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('shows usual time and mood; suggestion sets the reminder', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final id = await repo.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      createdAt: today.subtract(const Duration(days: 9)).toUtc(),
+    );
+    for (var i = 0; i < 6; i++) {
+      final day = today.subtract(Duration(days: i));
+      await repo.checkIn(
+        id,
+        formatDate(day),
+        completedAt: DateTime(day.year, day.month, day.day, 7, 30),
+      );
+    }
+    await repo.setCheckinMood(id, day(0), 4);
+    await repo.setCheckinMood(id, day(1), 2);
+
+    await pumpScreen(tester, id);
+    expect(find.textContaining('Usually done around'), findsOneWidget);
+    expect(find.textContaining('Average mood 3.0'), findsOneWidget);
+
+    await tester.tap(find.text('Remind me then').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final habit = (await repo.getById(id))!;
+    expect(habit.reminderTime, isNotNull);
+    expect(habit.reminderTime!.toLocal().hour, 7);
+    await cleanup(tester);
+  });
+
+  testWidgets('shows the completion partner with the strongest lift', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final created = today.subtract(const Duration(days: 19)).toUtc();
+    final own = await repo.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      createdAt: created,
+    );
+    final partner = await repo.create(
+      name: 'Run',
+      color: 0xFFFF6B5E,
+      createdAt: created,
+    );
+    // Partner done on the 10 most recent days; own done on 9 of those
+    // plus 2 earlier days → lift ≈ +35pts.
+    for (var i = 0; i < 10; i++) {
+      await repo.checkIn(partner, day(i));
+      if (i < 9) await repo.checkIn(own, day(i));
+    }
+    await repo.checkIn(own, day(15));
+    await repo.checkIn(own, day(16));
+
+    await pumpScreen(tester, own);
+    expect(
+      find.textContaining('More likely done on days you do Run'),
+      findsOneWidget,
+    );
+    await cleanup(tester);
+  });
+
+  testWidgets('risk card lists at-risk habits', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const StreakRiskCard(
+          risks: [
+            StreakRisk(
+              habitId: 1,
+              name: 'Run',
+              currentStreak: 6,
+              usualHour: 7,
+              hoursOverdue: 5,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('At risk tonight'), findsOneWidget);
+    expect(find.textContaining('Run'), findsOneWidget);
+    expect(find.textContaining('6-day streak'), findsOneWidget);
     await cleanup(tester);
   });
 

@@ -27,6 +27,7 @@ import '../../domain/streak_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
+import '../habits/mood_sheet.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/streak_odometer.dart';
@@ -38,6 +39,7 @@ import 'today_view_model.dart';
 import 'widgets/confetti_overlay.dart';
 import 'widgets/floating_pills.dart';
 import 'widgets/today_progress_ring.dart';
+import 'widgets/up_next_card.dart';
 import 'widgets/week_day_carousel.dart';
 
 /// The Today dashboard: greeting + progress ring, then habits due → quit
@@ -136,7 +138,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final freezes = await repo.getFreezes(habit.id);
     final relapses = await repo.getRelapses(habit.id);
     final paused = ref.read(
-      pausedDaysProvider((
+      neutralDaysProvider((
         start: habit.createdAt.toLocal(),
         habitUuid: habit.uuid,
         routineUuid: habit.routineUuid,
@@ -147,6 +149,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         type: habit.scheduleType,
         weekdays: habit.weekdays,
         targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+        anchorDate: habit.createdAt.toLocal(),
       ),
       checkins: checkins.map((c) => c.date).toSet(),
       today: _selectedDay,
@@ -161,6 +167,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       kind: habit.kind,
       relapses: relapses.map((r) => r.date).toSet(),
       pausedDates: paused,
+      goalMode: habit.goalMode,
     ).currentStreak;
     final milestone = await MilestoneService.consume(habit.uuid, streak);
     if (milestone == null || !mounted) return;
@@ -194,6 +201,79 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     } else {
       await repo.checkIn(item.habit.id, today, amount: next);
     }
+  }
+
+  /// Up Next pill: classic habits toggle like their tile; measurable habits
+  /// complete the numeric goal (a bare check-in would hide the amount bar).
+  Future<void> _toggleUpNext(TodayHabit item) async {
+    if (item.targetAmount != null) {
+      await _completeGoal(item);
+    } else {
+      await _toggleHabit(item);
+    }
+  }
+
+  /// Routine-runner entry for the Up Next card: offered only when the next
+  /// habit belongs to a routine with at least two habits still to do.
+  ({int routineId, String label})? _runnerEntry(TodayViewModel vm) {
+    final upNext = vm.upNext;
+    final routineId = upNext?.habit.routineId;
+    if (upNext == null || routineId == null) return null;
+    final remaining = vm.habits
+        .where((h) => !h.checkedToday && h.habit.routineId == routineId)
+        .length;
+    if (remaining < 2) return null;
+    return (
+      routineId: routineId,
+      label: AppLocalizations.of(context).runRoutine,
+    );
+  }
+
+  /// Swipe-left on an unchecked row: skip today (planned-neutral, like a
+  /// vacation day) with an Undo snackbar.
+  Future<void> _skipHabit(TodayHabit item) async {
+    final repo = ref.read(habitRepositoryProvider);
+    final dayKey = formatDate(_selectedDay);
+    await repo.skipDay(item.habit.id, dayKey);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    M3ESnackbar.show(
+      context,
+      message: l10n.daySkipped,
+      actionLabel: l10n.undo,
+      duration: const Duration(seconds: 8),
+      onAction: () async => repo.unskipDay(item.habit.id, dayKey),
+    );
+  }
+
+  /// Long-press on a checked tile: optionally record/clear today's mood.
+  Future<void> _pickMood(TodayHabit item) async {
+    if (!item.checkedToday) return;
+    final repo = ref.read(habitRepositoryProvider);
+    final dayKey = formatDate(_selectedDay);
+    final rows = await repo.getCheckins(item.habit.id);
+    final current = rows.where((r) => r.date == dayKey).firstOrNull?.mood;
+    if (!mounted) return;
+    final choice = await showMoodDialog(context, currentMood: current);
+    if (choice == null || !mounted) return;
+    await repo.setCheckinMood(
+      item.habit.id,
+      dayKey,
+      choice == 0 ? null : choice,
+    );
+  }
+
+  /// Predecessor name for the Up Next card's stacking label: the habit this
+  /// one is stacked after, when it is still due and unchecked today.
+  String? _stackedAfterName(TodayViewModel vm) {
+    final predecessorUuid = vm.upNext?.habit.stackedAfterUuid;
+    if (predecessorUuid == null) return null;
+    for (final item in vm.habits) {
+      if (item.habit.uuid == predecessorUuid && !item.checkedToday) {
+        return item.habit.name;
+      }
+    }
+    return null;
   }
 
   /// Marks a measurable habit's goal fully met (or clears it when done).
@@ -235,6 +315,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final quitHabits = allHabits
         .where((h) => h.kind == HabitKind.quit && !pausedIds.contains(h.id))
         .toList();
+    final runnerEntry = _runnerEntry(vm);
 
     // Fire the celebration once per transition into the all-done state.
     if (vm.allDone && !_wasAllDone) {
@@ -245,7 +326,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
     final now = DateTime.now();
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final isToday = ref.watch(isViewingTodayProvider);
     final firstWeekday = firstWeekdayOf(
       context,
       weekStartsOnMonday: ref.watch(
@@ -290,8 +370,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                           SettingsAction(),
                         ],
                       ),
-                      // Week-day strip: swipe a week, tap a day. The Today
-                      // pill only appears once the dashboard is off-today.
+                      // Week-day strip: swipe a week, tap a day.
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.symmetric(
@@ -300,29 +379,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                             ),
                             vertical: 8,
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: WeekDayCarousel(
-                                  selectedDay: selectedDay,
-                                  firstWeekday: firstWeekday,
-                                  onSelect: (day) => ref
-                                      .read(selectedDayProvider.notifier)
-                                      .select(day),
-                                  hasActivity: hasActivity,
-                                ),
-                              ),
-                              if (!isToday)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: M3EButton.tonal(
-                                    onPressed: () => ref
-                                        .read(selectedDayProvider.notifier)
-                                        .resetToToday(),
-                                    child: Text(l10n.plannerToday),
-                                  ),
-                                ),
-                            ],
+                          child: WeekDayCarousel(
+                            selectedDay: selectedDay,
+                            firstWeekday: firstWeekday,
+                            onSelect: (day) => ref
+                                .read(selectedDayProvider.notifier)
+                                .select(day),
+                            hasActivity: hasActivity,
                           ),
                         ),
                       ),
@@ -344,6 +407,36 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                               showDate: !showBarSubtitle,
                             ),
                             const SizedBox(height: 20),
+                            if (ref.watch(isViewingTodayProvider) &&
+                                vm.upNext != null) ...[
+                              SpringEntrance(
+                                key: ValueKey('up-next-${vm.upNext!.habit.id}'),
+                                index: 0,
+                                rise: 12,
+                                child: UpNextCard(
+                                  item: vm.upNext!,
+                                  onRunRoutine: runnerEntry == null
+                                      ? null
+                                      : () => context.pushNamed(
+                                          AppRouteNames.routineRunner,
+                                          pathParameters: {
+                                            'routineId':
+                                                '${runnerEntry.routineId}',
+                                          },
+                                        ),
+                                  runRoutineLabel: runnerEntry?.label,
+                                  stackedAfterName: _stackedAfterName(vm),
+                                  onToggle: () => _toggleUpNext(vm.upNext!),
+                                  onTap: () => context.pushNamed(
+                                    AppRouteNames.habitDetail,
+                                    pathParameters: {
+                                      'id': '${vm.upNext!.habit.id}',
+                                    },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
                             if (onVacation) ...[
                               _VacationBanner(
                                 theme: theme,
@@ -400,17 +493,95 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                   for (final item in vm.habits)
                                     Padding(
                                       padding: const EdgeInsets.only(bottom: 8),
-                                      child: _TodayHabitTile(
+                                      child: Dismissible(
                                         key: ValueKey(
-                                          'today-habit-${item.habit.id}',
+                                          'today-swipe-${item.habit.id}',
                                         ),
-                                        item: item,
-                                        onToggle: () => _toggleHabit(item),
-                                        onAddAmount: () => _addAmount(item),
-                                        onRemoveAmount: () =>
-                                            _removeAmount(item),
-                                        onCompleteGoal: () =>
-                                            _completeGoal(item),
+                                        // Unchecked rows only: start-to-end
+                                        // (directional, so RTL mirrors) checks
+                                        // in; end-to-start skips today. A
+                                        // committed swipe runs the same
+                                        // callback as the pill/stepper and the
+                                        // row stays to re-sort into Done (or
+                                        // into the paused disclosure).
+                                        direction: item.checkedToday
+                                            ? DismissDirection.none
+                                            : DismissDirection.horizontal,
+                                        confirmDismiss: (direction) async {
+                                          if (direction ==
+                                              DismissDirection.endToStart) {
+                                            await _skipHabit(item);
+                                          } else if (item.targetAmount !=
+                                              null) {
+                                            await _completeGoal(item);
+                                          } else {
+                                            await _toggleHabit(item);
+                                          }
+                                          return false;
+                                        },
+                                        secondaryBackground: Container(
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
+                                          padding:
+                                              const EdgeInsetsDirectional.only(
+                                                end: 20,
+                                              ),
+                                          decoration: BoxDecoration(
+                                            color: AppSurfaces.tint(
+                                              theme.colorScheme,
+                                              Color(item.habit.color),
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              AppShape.card,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            M3EIcons.skip_next,
+                                            color: AppSurfaces.graphic(
+                                              theme.colorScheme,
+                                              Color(item.habit.color),
+                                            ),
+                                          ),
+                                        ),
+                                        background: Container(
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          padding:
+                                              const EdgeInsetsDirectional.only(
+                                                start: 20,
+                                              ),
+                                          decoration: BoxDecoration(
+                                            color: AppSurfaces.tint(
+                                              theme.colorScheme,
+                                              Color(item.habit.color),
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              AppShape.card,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            M3EIcons.check,
+                                            color: AppSurfaces.graphic(
+                                              theme.colorScheme,
+                                              Color(item.habit.color),
+                                            ),
+                                          ),
+                                        ),
+                                        child: _TodayHabitTile(
+                                          key: ValueKey(
+                                            'today-habit-${item.habit.id}',
+                                          ),
+                                          item: item,
+                                          onToggle: () => _toggleHabit(item),
+                                          onAddAmount: () => _addAmount(item),
+                                          onRemoveAmount: () =>
+                                              _removeAmount(item),
+                                          onCompleteGoal: () =>
+                                              _completeGoal(item),
+                                          onLongPress: item.checkedToday
+                                              ? () => _pickMood(item)
+                                              : null,
+                                        ),
                                       ),
                                     ),
                                   const SizedBox(height: 12),
@@ -869,6 +1040,7 @@ class _TodayHabitTile extends StatelessWidget {
     required this.onAddAmount,
     required this.onRemoveAmount,
     required this.onCompleteGoal,
+    this.onLongPress,
     super.key,
   });
 
@@ -877,6 +1049,9 @@ class _TodayHabitTile extends StatelessWidget {
   final VoidCallback onAddAmount;
   final VoidCallback onRemoveAmount;
   final VoidCallback onCompleteGoal;
+
+  /// Long-press (mood on a checked day); null when not applicable.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -888,6 +1063,7 @@ class _TodayHabitTile extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
+      onLongPress: onLongPress,
       // M3 filled cards keep surfaceContainerHighest; a low-alpha accent wash
       // adds identity without changing the foreground role.
       color: item.checkedToday

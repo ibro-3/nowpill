@@ -16,9 +16,12 @@ import 'stats_providers.dart';
 import 'widgets/habit_completion_list.dart';
 import 'widgets/routine_comparison.dart';
 import 'widgets/streak_leaderboard.dart';
+import 'widgets/streak_risk_card.dart';
 import 'widgets/trend_chart.dart';
+import 'widgets/trophy_shelf_card.dart';
 import 'widgets/weekly_bars.dart';
 import 'widgets/weekly_review_card.dart';
+import 'widgets/year_share_card.dart';
 
 /// The Stats tab: 30-day trend, weekly summary, and streak leaderboard —
 /// all derived reactively from the local database.
@@ -78,6 +81,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(statsViewModelProvider);
+    final risks = ref.watch(streakRisksProvider);
 
     final range = <Widget>[
       ConnectedChoiceGroup<InsightRange>(
@@ -105,6 +109,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           bestStreak: vm.bestStreakOverall,
         ),
         const SizedBox(height: 16),
+        if (risks.isNotEmpty) ...[
+          SpringEntrance(
+            key: const ValueKey('stats-entrance-risk'),
+            index: 0,
+            child: StreakRiskCard(risks: risks),
+          ),
+          const SizedBox(height: 16),
+        ],
         SpringEntrance(
           key: const ValueKey('stats-entrance-0'),
           index: 0,
@@ -140,6 +152,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           child: StreakLeaderboard(entries: vm.leaderboard),
         ),
       ),
+      if (vm.leaderboard.any(
+        (e) => earnedTrophies(e.bestStreak).isNotEmpty,
+      )) ...[
+        const SizedBox(height: 16),
+        SpringEntrance(
+          key: const ValueKey('stats-entrance-trophies'),
+          index: 3,
+          child: TrophyShelfCard(entries: vm.leaderboard),
+        ),
+      ],
       const SizedBox(height: 16),
       SpringEntrance(
         key: const ValueKey('stats-entrance-3'),
@@ -186,7 +208,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         // Keep the ambient backdrop continuous behind the bar.
         backgroundColor: Colors.transparent,
         titleText: l10n.navStats,
-        actions: const [SearchAction(), SettingsAction()],
+        actions: [
+          M3EIconButton(
+            variant: M3EIconButtonVariant.standard,
+            icon: const Icon(M3EIcons.share),
+            tooltip: AppLocalizations.of(context).shareYearCard,
+            onPressed: () => showYearShareDialog(context),
+          ),
+          const SearchAction(),
+          const SettingsAction(),
+        ],
       ),
       // Range changes replay a spring fade-through on the whole scroll view.
       body: SpringSwitcher(

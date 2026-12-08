@@ -37,6 +37,7 @@ const List<String> kSyncParentTables = [
 const List<String> kSyncChildTables = [
   'checkins',
   'freezes',
+  'skips',
   'relapses',
   'vacationScopes',
 ];
@@ -45,13 +46,14 @@ const List<String> kSyncChildTables = [
 const Map<String, Map<String, String>> kSyncParentRefs = {
   'checkins': {'habitUuid': 'habits'},
   'freezes': {'habitUuid': 'habits'},
+  'skips': {'habitUuid': 'habits'},
   'relapses': {'habitUuid': 'habits'},
   // The scope target is polymorphic (routine or habit) and is handled by a
   // dedicated step after name dedupe, not by this static parent map.
   'vacationScopes': {'periodUuid': 'vacations'},
 };
 
-/// Full current-schema (v9) key set per row table. Older envelopes (e.g. a
+/// Full current-schema (v12) key set per row table. Older envelopes (e.g. a
 /// pre-v9 device's file) omit columns added later; rows are
 /// normalized to these keys (missing → null) before merging so a missing key
 /// and an explicit null compare equal. Without this, a v4 device would see
@@ -78,6 +80,11 @@ const Map<String, List<String>> kSyncRowKeys = {
     'createdAt',
     'archivedAt',
     'sortOrder',
+    'intervalDays',
+    'monthDay',
+    'endDate',
+    'goalMode',
+    'stackedAfterUuid',
   ],
   'checkins': [
     'id',
@@ -88,6 +95,17 @@ const Map<String, List<String>> kSyncRowKeys = {
     'date',
     'note',
     'amount',
+    'completedAt',
+    'mood',
+  ],
+  'skips': [
+    'id',
+    'uuid',
+    'updatedAt',
+    'habitId',
+    'habitUuid',
+    'date',
+    'createdAt',
   ],
   'freezes': [
     'id',
@@ -373,6 +391,7 @@ SyncMergeResult mergeEnvelopes({
 
   dedupe('checkins', ['habitUuid', 'date']);
   dedupe('freezes', ['habitUuid', 'date']);
+  dedupe('skips', ['habitUuid', 'date']);
   dedupe('relapses', ['habitUuid', 'date']);
   dedupe('vacationScopes', ['periodUuid', 'targetKind', 'targetUuid']);
 
@@ -385,7 +404,7 @@ SyncMergeResult mergeEnvelopes({
 
   return SyncMergeResult(
     envelope: {
-      'schemaVersion': 9,
+      'schemaVersion': 12,
       'exportedAt': now.toUtc().millisecondsSinceEpoch,
       'deviceId': deviceId,
       'data': data,

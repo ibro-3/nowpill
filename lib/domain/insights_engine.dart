@@ -92,6 +92,7 @@ HabitInsight buildHabitInsight({
   required double? targetAmount,
   required Map<String, double> amounts,
   InsightRange range = InsightRange.last30Days,
+  GoalMode goalMode = GoalMode.atLeast,
 }) {
   final end = DateTime(today.year, today.month, today.day);
   final start = DateTime(startDate.year, startDate.month, startDate.day);
@@ -100,6 +101,15 @@ HabitInsight buildHabitInsight({
   if (first.isAfter(end)) return HabitInsight.empty;
 
   bool isComplete(String key) {
+    if (goalMode == GoalMode.atMost &&
+        targetAmount != null &&
+        targetAmount > 0) {
+      // Elapsed due days with no log are implicit cleans; today needs a
+      // logged under-limit amount to count.
+      if (!checkins.contains(key)) return key != formatDate(end);
+      final amount = amounts[key];
+      return amount == null || amount <= targetAmount;
+    }
     if (!checkins.contains(key)) return false;
     if (targetAmount == null || targetAmount <= 0) return true;
     final amount = amounts[key];
@@ -283,6 +293,28 @@ HabitInsight _quitInsight({
   );
 }
 
+/// The median local completion hour over timestamped check-ins, or null when
+/// fewer than [minSamples] timestamps exist (too little signal to suggest a
+/// reminder time). Pure; callers pass local times (converted as needed).
+int? usualCompletionHour(List<DateTime> completedAt, {int minSamples = 5}) {
+  if (completedAt.length < minSamples) return null;
+  final hours = completedAt.map((d) => d.toLocal().hour).toList()..sort();
+  return hours[hours.length ~/ 2];
+}
+
+/// Mean of the recorded moods (1–5), ignoring nulls; null when none recorded.
+double? averageMood(List<int?> moods) {
+  var sum = 0;
+  var count = 0;
+  for (final mood in moods) {
+    if (mood != null) {
+      sum += mood;
+      count++;
+    }
+  }
+  return count == 0 ? null : sum / count;
+}
+
 /// One routine's aggregate completion standing. Null [key] means Unrouted.
 class RoutineInsight {
   const RoutineInsight({
@@ -350,4 +382,108 @@ List<RoutineInsight> buildRoutineInsights({
     return c != 0 ? c : a.name.compareTo(b.name);
   });
   return result;
+}
+
+/// Streak lengths that earn a trophy (design decisions, not published values).
+const List<int> trophyThresholds = [7, 14, 28, 60, 100, 180, 365];
+
+/// Every trophy threshold at or below [bestStreak], ascending.
+List<int> earnedTrophies(int bestStreak) => [
+  for (final threshold in trophyThresholds)
+    if (bestStreak >= threshold) threshold,
+];
+
+/// A due-today, not-yet-done habit considered for streak-risk surfacing.
+class StreakRiskCandidate {
+  const StreakRiskCandidate({
+    required this.habitId,
+    required this.name,
+    required this.currentStreak,
+    required this.usualHour,
+  });
+
+  final int habitId;
+  final String name;
+  final int currentStreak;
+
+  /// Median usual completion hour (local), or null when unknown.
+  final int? usualHour;
+}
+
+/// A habit whose streak is plausibly at risk tonight: it has a streak to
+/// lose and the clock is well past its usual completion time.
+class StreakRisk {
+  const StreakRisk({
+    required this.habitId,
+    required this.name,
+    required this.currentStreak,
+    required this.usualHour,
+    required this.hoursOverdue,
+  });
+
+  final int habitId;
+  final String name;
+  final int currentStreak;
+  final int usualHour;
+
+  /// Whole hours past the usual completion hour (≥2 by construction).
+  final int hoursOverdue;
+}
+
+/// Filters [candidates] (already due today and not done) to those at risk:
+/// current streak > 0, a known usual hour, and at least 2 hours past it
+/// (the first hour is grace — design decision, not a published value).
+/// Sorted most-overdue first, then by name.
+List<StreakRisk> computeStreakRisks({
+  required DateTime now,
+  required List<StreakRiskCandidate> candidates,
+}) {
+  final risks = <StreakRisk>[];
+  for (final c in candidates) {
+    final usual = c.usualHour;
+    if (c.currentStreak <= 0 || usual == null) continue;
+    final overdue = now.hour - usual;
+    if (overdue < 2) continue;
+    risks.add(
+      StreakRisk(
+        habitId: c.habitId,
+        name: c.name,
+        currentStreak: c.currentStreak,
+        usualHour: usual,
+        hoursOverdue: overdue,
+      ),
+    );
+  }
+  risks.sort((a, b) {
+    final byOverdue = b.hoursOverdue.compareTo(a.hoursOverdue);
+    return byOverdue != 0 ? byOverdue : a.name.compareTo(b.name);
+  });
+  return risks;
+}
+
+/// How much more likely this habit is done on days its partner is also done:
+/// P(own | partner done) − P(own) over mutually due days.
+class PartnerLift {
+  const PartnerLift({required this.lift});
+
+  /// −1..1 probability difference.
+  final double lift;
+}
+
+/// Computes [PartnerLift] over [dueDays] (both habits' scheduled days in the
+/// window). Returns null with too little signal: fewer than 10 due days or
+/// fewer than 5 partner-done due days.
+PartnerLift? completionPartnerLift({
+  required Set<String> ownDone,
+  required Set<String> partnerDone,
+  required Set<String> dueDays,
+}) {
+  if (dueDays.length < 10) return null;
+  final partnerDue = dueDays.intersection(partnerDone);
+  if (partnerDue.length < 5) return null;
+  final ownDue = dueDays.intersection(ownDone);
+  final pOwn = ownDue.length / dueDays.length;
+  final pOwnGivenPartner =
+      ownDue.intersection(partnerDue).length / partnerDue.length;
+  return PartnerLift(lift: pOwnGivenPartner - pOwn);
 }

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../db/app_database.dart';
@@ -53,6 +54,11 @@ class HabitRepository {
     int sortOrder = 0,
     HabitKind kind = HabitKind.build,
     DateTime? createdAt,
+    int? intervalDays,
+    int? monthDay,
+    String? endDate,
+    GoalMode goalMode = GoalMode.atLeast,
+    String? stackedAfterUuid,
   }) {
     return _habits.insertHabit(
       HabitsCompanion.insert(
@@ -70,6 +76,11 @@ class HabitRepository {
         createdAt: (createdAt ?? DateTime.now()).toUtc(),
         sortOrder: Value(sortOrder),
         kind: Value(kind),
+        intervalDays: Value(intervalDays),
+        monthDay: Value(monthDay),
+        endDate: Value(endDate),
+        goalMode: Value(goalMode),
+        stackedAfterUuid: Value(stackedAfterUuid),
       ),
     );
   }
@@ -132,6 +143,7 @@ class HabitRepository {
       habit: habit,
       checkins: checkins,
       freezes: freezes,
+      skips: await _habits.getSkips(habit.id),
       relapses: relapses,
       scopes: scopes,
     );
@@ -151,16 +163,30 @@ class HabitRepository {
     String date, {
     String? note,
     double? amount,
+    DateTime? completedAt,
+    int? mood,
   }) {
+    // Only same-day check-ins are stamped by default: a backfill's real time
+    // is unknown, and guessing would poison usual-time insights.
+    final stamp =
+        completedAt ??
+        (date == formatDate(DateTime.now()) ? DateTime.now().toUtc() : null);
     return _habits.checkIn(
       HabitCheckinsCompanion(
         habitId: Value(habitId),
         date: Value(date),
         note: Value(note),
         amount: Value(amount),
+        completedAt: stamp == null ? const Value.absent() : Value(stamp),
+        mood: mood == null ? const Value.absent() : Value(mood),
       ),
     );
   }
+
+  /// Sets (or clears, with null) the mood recorded on a day's check-in.
+  /// Returns false when no check-in exists for that habit+date.
+  Future<bool> setCheckinMood(int habitId, String date, int? mood) =>
+      _habits.setCheckinMood(habitId, date, mood);
 
   /// Removes a check-in (backfill undo). Returns rows removed.
   Future<int> removeCheckIn(int habitId, String date) =>
@@ -187,6 +213,16 @@ class HabitRepository {
 
   Future<List<HabitFreeze>> getAllFreezes() => _habits.getAllFreezes();
 
+  /// Sets (or clears, with null) the habit this one is stacked after.
+  /// Returns false if the habit is not found.
+  Future<bool> setStackedAfter(int habitId, String? habitUuid) async {
+    final habit = await _habits.getHabit(habitId);
+    if (habit == null) return false;
+    return _habits.updateHabit(
+      habit.copyWith(stackedAfterUuid: Value(habitUuid)),
+    );
+  }
+
   /// Sets a habit's freeze mode (auto/manual). Returns false if not found.
   Future<bool> setFreezeMode(int id, FreezeMode mode) async {
     final habit = await _habits.getHabit(id);
@@ -209,6 +245,35 @@ class HabitRepository {
   /// Removes an explicit freeze (refund). Returns rows removed.
   Future<int> removeFreeze(int habitId, String date) =>
       _habits.removeFreeze(habitId, date);
+
+  // ---------------------------------------------------------------------------
+  // Explicit skip-days (schema v10)
+  // ---------------------------------------------------------------------------
+
+  Stream<List<HabitSkip>> watchSkips(int habitId) =>
+      _habits.watchSkips(habitId);
+
+  Stream<List<HabitSkip>> watchAllSkips() => _habits.watchAllSkips();
+
+  Future<List<HabitSkip>> getSkips(int habitId) => _habits.getSkips(habitId);
+
+  Future<List<HabitSkip>> getAllSkips() => _habits.getAllSkips();
+
+  /// Marks a local day skipped (planned-neutral). Idempotent: returns the row
+  /// id, or -1 if one already exists.
+  Future<int> skipDay(int habitId, String date) {
+    return _habits.placeSkip(
+      HabitSkipsCompanion(
+        habitId: Value(habitId),
+        date: Value(date),
+        createdAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  /// Removes a skip mark. Returns rows removed.
+  Future<int> unskipDay(int habitId, String date) =>
+      _habits.removeSkip(habitId, date);
 
   // ---------------------------------------------------------------------------
   // Quit habits (schema v6)

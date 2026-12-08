@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdate, UpdateKind;
 
+import '../../domain/date_utils.dart';
 import '../../domain/reminder_planner.dart';
 import '../../domain/schedule.dart';
 import '../../domain/vacation.dart' as vacation_domain;
@@ -100,6 +101,10 @@ class ReminderCoordinator {
         type: habit.scheduleType,
         weekdays: habit.weekdays,
         targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+        anchorDate: habit.createdAt.toLocal(),
       );
       final occurrences = planHabitReminders(
         habitName: habit.name,

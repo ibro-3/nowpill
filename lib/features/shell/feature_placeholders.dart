@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../habits/templates_sheet.dart';
 import '../planner/planner_sheet.dart';
 
 /// App-bar action that opens the settings route. The single settings entry
@@ -34,6 +35,22 @@ class ArchivedHabitsAction extends StatelessWidget {
       icon: const Icon(M3EIcons.archive),
       tooltip: AppLocalizations.of(context).archivedHabits,
       onPressed: () => context.push(AppRoutes.archivedHabits),
+    );
+  }
+}
+
+/// App-bar action that opens the template-pack sheet (Habits tab).
+class TemplatesAction extends StatelessWidget {
+  const TemplatesAction({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return M3EIconButton(
+      key: const ValueKey('templates-action'),
+      variant: M3EIconButtonVariant.standard,
+      icon: const Icon(M3EIcons.library_add),
+      tooltip: AppLocalizations.of(context).templatesTitle,
+      onPressed: () => showTemplatesSheet(context),
     );
   }
 }

@@ -118,6 +118,7 @@ StreakResult replayStreak({
   HabitKind kind = HabitKind.build,
   Set<String> relapses = const {},
   Set<String> pausedDates = const {},
+  GoalMode goalMode = GoalMode.atLeast,
 }) {
   // startDate is a calendar day ("the first day the habit existed"), not an
   // instant. Normalize to date-only local so a creation time later in the day
@@ -142,6 +143,7 @@ StreakResult replayStreak({
       targetAmount: targetAmount,
       amounts: amounts,
       pausedDates: pausedDates,
+      goalMode: goalMode,
     );
   }
   return _replayWeeklyTarget(
@@ -159,16 +161,20 @@ StreakResult replayStreak({
 
 /// Whether a check-in on [key] satisfies the habit's numeric goal. With no
 /// target every check-in counts; with a target a missing amount counts as
-/// full (one-tap / legacy check-ins), otherwise the amount must reach it.
+/// full (one-tap / legacy check-ins), otherwise the amount must reach it
+/// ([GoalMode.atLeast]) or stay at/under it ([GoalMode.atMost]).
 bool dayMeetsGoal(
   String key,
   double? targetAmount,
-  Map<String, double> amounts,
-) {
+  Map<String, double> amounts, {
+  GoalMode goalMode = GoalMode.atLeast,
+}) {
   if (targetAmount == null) return true;
   final amount = amounts[key];
   if (amount == null) return true;
-  return amount >= targetAmount;
+  return goalMode == GoalMode.atMost
+      ? amount <= targetAmount
+      : amount >= targetAmount;
 }
 
 StreakResult _replayDayBased({
@@ -181,6 +187,7 @@ StreakResult _replayDayBased({
   required double? targetAmount,
   required Map<String, double> amounts,
   required Set<String> pausedDates,
+  required GoalMode goalMode,
 }) {
   var current = 0;
   var best = 0;
@@ -196,9 +203,21 @@ StreakResult _replayDayBased({
     final key = formatDate(day);
     final isToday = daysBetween(day, end) == 0;
     final checked = checkins.contains(key);
-    final metGoal = checked && dayMeetsGoal(key, targetAmount, amounts);
     final due = schedule.isDueOn(day);
     final paused = pausedDates.contains(key);
+    // atMost: an elapsed, due, unlogged day is an implicit clean (stayed
+    // under the limit by not logging). Paused/frozen days stay neutral.
+    final implicitClean =
+        goalMode == GoalMode.atMost &&
+        targetAmount != null &&
+        due &&
+        !isToday &&
+        !paused &&
+        !manualFreezes.contains(key);
+    final metGoal = implicitClean
+        ? dayMeetsGoal(key, targetAmount, amounts, goalMode: goalMode)
+        : checked &&
+              dayMeetsGoal(key, targetAmount, amounts, goalMode: goalMode);
 
     if (metGoal) {
       completedDays++;

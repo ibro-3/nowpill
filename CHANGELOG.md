@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Habit Score** — a 0–100 strength score per habit, replayed from check-in
+  history (never stored), so backfilling a missed day rebuilds it. Completions
+  move it toward 100, elapsed misses decay it; paused and frozen days are
+  neutral, weekly-target habits score per week, and quit habits gain on clean
+  days and drop on a relapse. Inspired by Loop Habit Tracker.
+- **Grid view** — the Habits tab gains a List/Grid toggle. Grid shows one
+  trailing-year heatmap row per habit with streak and score, springing in as
+  a cascade; grouped by routine exactly like the list. Bulk selection stays
+  in list mode.
+- **Up Next + swipe + Routine Runner (Phase 1b)** — Today gains an Up Next
+  hero card naming the next habit still to do (with its reminder time);
+  due rows can be swipe-checked (measurable rows complete their goal);
+  when the next habit's routine has 2+ habits remaining, the card offers a
+  guided one-at-a-time Runner with Done/Skip steps and a calm finish state.
+  All motion rides the existing spring tokens and flattens under reduced
+  motion.
+- **Schema v10 — timestamps, mood, skip-days (Phase 2a)** — check-ins now
+  record when they were done (same-day only; backfills stay timeless) and an
+  optional 1–5 mood (long-press a checked Today tile). Days can be skipped
+  explicitly (swipe-left on Today, or the missed-day dialog): skipped days
+  are neutral like vacation days in streaks, score and insights. Habit
+  Insights gain a usual-completion-time row, average mood, and a
+  "Remind me then" suggestion that sets a reminder at the usual hour.
+  Backup/export schema v10 (imports v1–v10); folder sync carries the new
+  fields and the skips table.
+- **Schedules & goals (Phase 2b, schema v11)** — habits can repeat every
+  N days (anchored at creation) or on a day of the month, and can carry an
+  inclusive end date after which they are never due. Measurable habits gain
+  an at-most goal mode for cut-down targets: elapsed unlogged days count as
+  met, over-limit days as misses. Stats surfaces streaks "at risk tonight"
+  (due, not done, well past the usual hour), and habit Insights name the
+  completion partner whose days most lift this habit. Backup/export schema
+  v11 (imports v1–v11).
+- **CSV, templates, stacking, share card (Phase 2c, schema v12)** — export
+  check-ins as spreadsheet CSV and import CSV back (NowPill long format or
+  Loop's wide `Checkmarks.csv`; habits are created or reused by name and
+  re-import is idempotent). Template packs (Morning calm, a 28-day Move
+  more challenge, Evening wind-down) apply a routine + habits in one tap
+  from the Habits app bar. Stats gains a trophy shelf for earned streak
+  milestones and a shareable year card (locally rendered PNG, shared via
+  the platform sheet — no account). Habits can be stacked ("after X, do
+  Y"): the Runner orders predecessors first and Up Next names the pending
+  predecessor. Backup/export schema v12 (imports v1–v12).
+
 ## v0.16.0 — 2026-12-07
 
 NowPill is now a habit tracker only: the Tasks feature is removed end to end
