@@ -21,6 +21,7 @@ import '../today/selected_day.dart';
 import '../today/today_providers.dart';
 import '../today/today_view_model.dart';
 import 'runner_steps.dart';
+import 'widgets/habit_timer_card.dart';
 
 /// Guided one-habit-at-a-time flow through a routine's remaining habits
 /// today. Done writes the check-in (measurable habits complete their goal)
@@ -230,6 +231,8 @@ class _RunnerStep extends ConsumerWidget {
             M3EButton.tonal(onPressed: onSkip, child: Text(l10n.runnerSkip)),
           ],
         ),
+        const SizedBox(height: 24),
+        const HabitTimerCard(),
       ],
     );
   }

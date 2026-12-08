@@ -421,6 +421,51 @@
   "@shareYearHabits": {
     "description": "Label under the habit count on the year card"
   },
+  "timerTitle": "Focus timer",
+  "@timerTitle": {
+    "description": "Title/toggle of the focus timer on the routine runner step"
+  },
+  "timerCountdown": "Countdown",
+  "@timerCountdown": {
+    "description": "Timer mode: counts down from a target"
+  },
+  "timerStopwatch": "Stopwatch",
+  "@timerStopwatch": {
+    "description": "Timer mode: counts up"
+  },
+  "timerPomodoro": "Pomodoro",
+  "@timerPomodoro": {
+    "description": "Timer mode: alternating focus and rest phases"
+  },
+  "timerFocus": "Focus",
+  "@timerFocus": {
+    "description": "Pomodoro focus phase label"
+  },
+  "timerBreak": "Break",
+  "@timerBreak": {
+    "description": "Pomodoro rest phase label"
+  },
+  "timerStart": "Start timer",
+  "@timerStart": {
+    "description": "Play button tooltip for the focus timer"
+  },
+  "timerPause": "Pause timer",
+  "@timerPause": {
+    "description": "Pause button tooltip for the focus timer"
+  },
+  "timerReset": "Reset timer",
+  "@timerReset": {
+    "description": "Reset button tooltip for the focus timer"
+  },
+  "pomodoroCount": "{count} completed",
+  "@pomodoroCount": {
+    "description": "Number of completed Pomodoro focus phases",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ringDoneToday": "done today",
   "checkInHabit": "Check in {name}",
   "@checkInHabit": {
