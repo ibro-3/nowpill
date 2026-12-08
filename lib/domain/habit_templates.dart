@@ -10,12 +10,9 @@ import 'enums.dart';
 /// catalogue stays free of UI imports.
 ///
 /// Every entry must construct a valid schedule through `scheduleFromFields`
-/// and round-trip through the habit editor as it exists today: the editor
-/// only offers daily / weekdays / weekly-target schedules, so templates use
-/// those (plus quit and measurable variants). [intervalDays] and
-/// [targetPerMonth] exist for parity with the stored habit fields and are
-/// null for every current template — a template that needs them must wait
-/// for the editor UI that can persist them.
+/// and round-trip through the habit editor: as of Task 9 the editor offers
+/// all five schedule types and persists [intervalDays] / [targetPerMonth],
+/// so templates may use any of them (plus quit and measurable variants).
 class HabitTemplate {
   const HabitTemplate({
     required this.id,
@@ -50,10 +47,10 @@ class HabitTemplate {
   /// Weekly completion goal for a weekly-target schedule.
   final int? targetPerWeek;
 
-  /// Every-N-days interval (unused by current templates; see class doc).
+  /// Every-N-days interval for an everyNDays schedule (editor range 2–14).
   final int? intervalDays;
 
-  /// Monthly completion goal (unused by current templates; see class doc).
+  /// Monthly completion goal for a monthlyTarget schedule (editor range 1–31).
   final int? targetPerMonth;
 
   /// Optional numeric daily goal for measurable build habits.
@@ -114,6 +111,16 @@ const List<HabitTemplate> kHabitTemplates = [
     scheduleType: HabitScheduleType.daily,
     iconKey: 'read',
     colorRole: 3,
+  ),
+  HabitTemplate(
+    id: 'vitamins',
+    categoryKey: 'health',
+    nameKey: 'templateVitamins',
+    kind: HabitKind.build,
+    scheduleType: HabitScheduleType.everyNDays,
+    intervalDays: 2,
+    iconKey: 'eat',
+    colorRole: 2,
   ),
   HabitTemplate(
     id: 'stretch',

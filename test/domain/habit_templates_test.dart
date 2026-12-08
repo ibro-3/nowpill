@@ -9,10 +9,10 @@ import 'package:nowpill/domain/schedule.dart';
 import 'package:nowpill/features/habits/habit_icons.dart';
 
 /// The template catalogue must stay honest: every entry has to survive the
-/// round-trip through the habit editor that exists today (daily / weekdays /
-/// weekly-target schedules only — the interval/monthly editor UI is Task 9),
-/// reference a real icon and palette color, and clear the same 3:1 fill
-/// contrast rule as in-app habit colors.
+/// round-trip through the habit editor (Task 9: all five schedule types,
+/// with interval/monthly steppers persisting their fields), reference a
+/// real icon and palette color, and clear the same 3:1 fill contrast rule
+/// as in-app habit colors.
 void main() {
   test('every template builds a valid schedule and has unique id/nameKey', () {
     final ids = <String>{};
@@ -65,16 +65,32 @@ void main() {
           expect(schedule.targetPerWeek, t.targetPerWeek, reason: t.id);
           break;
         case HabitScheduleType.everyNDays:
-        case HabitScheduleType.monthlyTarget:
-          fail(
-            '${t.id} uses a schedule type the current editor cannot '
-            'represent; templates must round-trip through it today',
+          // The editor persists intervalDays (stepper range 2–14).
+          expect(
+            t.intervalDays,
+            inInclusiveRange(2, 14),
+            reason: '${t.id} intervalDays',
           );
+          expect(schedule.intervalDays, t.intervalDays, reason: t.id);
+          break;
+        case HabitScheduleType.monthlyTarget:
+          // The editor persists targetPerMonth (stepper range 1–31).
+          expect(
+            t.targetPerMonth,
+            inInclusiveRange(1, 31),
+            reason: '${t.id} targetPerMonth',
+          );
+          expect(schedule.targetPerMonth, t.targetPerMonth, reason: t.id);
+          break;
       }
-      // The current editor persists neither field, so no template may rely
-      // on them silently degrading.
-      expect(t.intervalDays, isNull, reason: '${t.id} intervalDays');
-      expect(t.targetPerMonth, isNull, reason: '${t.id} targetPerMonth');
+      // Non-matching interval/monthly fields stay null: the editor drops
+      // them on save, so no template may rely on them silently degrading.
+      if (t.scheduleType != HabitScheduleType.everyNDays) {
+        expect(t.intervalDays, isNull, reason: '${t.id} intervalDays');
+      }
+      if (t.scheduleType != HabitScheduleType.monthlyTarget) {
+        expect(t.targetPerMonth, isNull, reason: '${t.id} targetPerMonth');
+      }
 
       if (t.kind == HabitKind.quit) {
         expect(t.targetAmount, isNull, reason: '${t.id} quit targetAmount');

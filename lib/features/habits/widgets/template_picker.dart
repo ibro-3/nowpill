@@ -13,6 +13,7 @@ String templateNameFor(AppLocalizations l10n, HabitTemplate template) =>
       'starterWater' => l10n.starterWater,
       'starterMove' => l10n.starterMove,
       'starterRead' => l10n.starterRead,
+      'templateVitamins' => l10n.templateVitamins,
       'templateStretch' => l10n.templateStretch,
       'templateWalk' => l10n.templateWalk,
       'templateMeditate' => l10n.templateMeditate,
@@ -102,23 +103,28 @@ class TemplatePicker extends StatelessWidget {
                         horizontal: 12,
                         vertical: 8,
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            habitIconForKey(template.iconKey),
-                            color: AppSurfaces.graphic(
-                              theme.colorScheme,
-                              templateColor(template),
+                      // M3ECard enforces no minimum height; guarantee the
+                      // 48dp minimum touch target on the card's row.
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Row(
+                          children: [
+                            Icon(
+                              habitIconForKey(template.iconKey),
+                              color: AppSurfaces.graphic(
+                                theme.colorScheme,
+                                templateColor(template),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              templateNameFor(l10n, template),
-                              style: theme.typography.baseline.titleMedium,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                templateNameFor(l10n, template),
+                                style: theme.typography.baseline.titleMedium,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

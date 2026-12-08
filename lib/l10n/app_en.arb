@@ -157,6 +157,26 @@
   "scheduleDaily": "Daily",
   "scheduleWeekdays": "Weekdays",
   "scheduleWeekly": "Weekly",
+  "scheduleMonthly": "Monthly target",
+  "@scheduleMonthly": {
+    "description": "Schedule picker option: complete the habit a set number of times per calendar month."
+  },
+  "scheduleEveryNDays": "Every N days",
+  "@scheduleEveryNDays": {
+    "description": "Schedule picker option: the habit is due every N days (stepper chooses N)."
+  },
+  "scheduleValidationWeekdays": "Pick at least one scheduled day.",
+  "@scheduleValidationWeekdays": {
+    "description": "Inline editor validation shown when the Weekdays schedule has no day selected."
+  },
+  "scheduleValidationMonthly": "Monthly target must be between 1 and 31.",
+  "@scheduleValidationMonthly": {
+    "description": "Inline editor validation shown when the monthly target is outside 1-31."
+  },
+  "scheduleValidationInterval": "Interval must be between 2 and 14 days.",
+  "@scheduleValidationInterval": {
+    "description": "Inline editor validation shown when the every-N-days interval is outside 2-14."
+  },
   "everyDay": "Every day",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
   "perMonth": "{value, plural, =1{1× per month} other{{value}× per month}}",
@@ -194,6 +214,15 @@
   "goal": "Goal:",
   "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
   "@goalPerWeek": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "goalPerMonth": "{value, plural, =1{1× / month} other{{value}× / month}}",
+  "@goalPerMonth": {
+    "description": "Monthly stepper value in the habit editor: completions per calendar month.",
     "placeholders": {
       "value": {
         "type": "int"
@@ -1132,6 +1161,10 @@
   "templateStretch": "Stretch for five minutes",
   "@templateStretch": {
     "description": "Habit template name: a short morning stretch."
+  },
+  "templateVitamins": "Take vitamins",
+  "@templateVitamins": {
+    "description": "Habit template name: taking vitamins every other day."
   },
   "templateWalk": "Take a short walk",
   "@templateWalk": {

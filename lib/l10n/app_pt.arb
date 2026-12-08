@@ -129,6 +129,11 @@
   "scheduleDaily": "Diária",
   "scheduleWeekdays": "Dias úteis",
   "scheduleWeekly": "Semanal",
+  "scheduleMonthly": "Meta mensal",
+  "scheduleEveryNDays": "A cada N dias",
+  "scheduleValidationWeekdays": "Escolha pelo menos um dia agendado.",
+  "scheduleValidationMonthly": "A meta mensal deve ficar entre 1 e 31.",
+  "scheduleValidationInterval": "O intervalo deve ficar entre 2 e 14 dias.",
   "everyDay": "Todos os dias",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
   "perMonth": "{value, plural, =1{1× por mês} other{{value}× por mês}}",
@@ -149,6 +154,7 @@
   "weekdaySun": "Dom",
   "goal": "Meta:",
   "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
+  "goalPerMonth": "{value, plural, =1{1× / mês} other{{value}× / mês}}",
   "@goalPerWeek": {
     "placeholders": {
       "value": {
@@ -989,6 +995,7 @@
   "templateCategoryHome": "Casa",
   "templateCategoryQuit": "Parar",
   "templateStretch": "Alongar-se por cinco minutos",
+  "templateVitamins": "Tomar vitaminas",
   "templateWalk": "Fazer uma caminhada curta",
   "templateMeditate": "Sentar em silêncio por alguns minutos",
   "templateJournal": "Escrever três linhas num diário",
