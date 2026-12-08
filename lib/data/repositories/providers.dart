@@ -6,11 +6,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/deep_links/deep_link_bridge.dart';
+import '../../core/platform/health_service.dart';
 import '../../domain/deep_link_parser.dart';
 import '../backup/auto_backup_service.dart';
 import '../db/app_database.dart';
 import '../export/backup_service.dart';
 import '../export/export_service.dart';
+import '../health/health_auto_checkin_service.dart';
 import '../notifications/notification_action_handler.dart';
 import '../notifications/notification_permission_service.dart';
 import '../notifications/notification_service.dart';
@@ -126,6 +128,19 @@ ReminderCoordinator reminderCoordinator(Ref ref) {
   ref.onDispose(coordinator.dispose);
   coordinator.start();
   return coordinator;
+}
+
+/// Platform health reads (Health Connect / HealthKit; unsupported elsewhere).
+@Riverpod(keepAlive: true)
+HealthService healthService(Ref ref) => PluginHealthService();
+
+/// Opt-in health → check-in bridge. The app shell runs it on start/resume.
+@Riverpod(keepAlive: true)
+HealthAutoCheckinService healthAutoCheckin(Ref ref) {
+  return HealthAutoCheckinService(
+    habits: ref.watch(habitRepositoryProvider),
+    health: ref.watch(healthServiceProvider),
+  );
 }
 
 @Riverpod(keepAlive: true)

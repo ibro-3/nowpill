@@ -9,6 +9,13 @@
     <!-- App lock: device credential / biometric prompt (v0.15). No runtime
          permission is needed; the OS owns the unlock UI and credential check. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Opt-in health auto check-in (schema v13): read-only Health Connect
+         access to steps and active calories, plus the activity-recognition
+         runtime permission fitness data requires. Data is read on-device
+         only and never leaves it. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <!-- Network. (Only the `github` flavor uses it for the release updater;
          harmless on Play builds, which make no outbound app requests.) -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -53,6 +60,11 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="nowpill" android:host="today"/>
+            </intent-filter>
+            <!-- Health Connect: opens its permission-rationale screen for
+                 NowPill (required by the health plugin integration). -->
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

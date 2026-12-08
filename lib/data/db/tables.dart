@@ -103,6 +103,10 @@ class Habits extends Table {
   IntColumn get goalMode =>
       intEnum<GoalMode>().withDefault(const Constant(0))();
 
+  /// Opt-in health auto check-in source (schema v13): the health metric whose
+  /// daily total is compared against [targetAmount]. Null = manual only.
+  IntColumn get healthMetric => intEnum<HealthMetric>().nullable()();
+
   /// Habit stacking (schema v12): uuid of the habit this one is stacked
   /// after ("after X, do Y"), or null. Ordering/labels only — no engine
   /// depends on it, and cycles are tolerated everywhere it is read.

@@ -50,6 +50,18 @@ enum HabitKind {
 /// DB — stable ordering, do not reorder.
 enum VacationTargetKind { routine, habit }
 
+/// Health data a habit can auto check-in from (schema v13, opt-in).
+///
+/// Stored as an integer index in the database (stable ordering — do not
+/// reorder these values without a migration).
+enum HealthMetric {
+  /// Daily step count.
+  steps,
+
+  /// Active energy burned today (kcal).
+  activeCalories,
+}
+
 /// How a habit spends freeze tokens to bridge missed days.
 ///
 /// Stored as an integer index in the database (stable ordering — do not

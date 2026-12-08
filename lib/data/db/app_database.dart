@@ -12,7 +12,8 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 12 (v12 adds habit stacking; v11 adds interval/monthly
+/// Schema version 13 (v13 adds opt-in health auto check-in; v12 adds habit
+/// stacking; v11 adds interval/monthly
 /// schedules, end dates and
 /// goal modes; v10 adds check-in completion timestamps + mood and
 /// explicit skip-days; v9 was habit-only — dropped the task tables; earlier
@@ -47,7 +48,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +91,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 12) {
         await _migrateToV12(m);
+      }
+      if (from < 13) {
+        await _migrateToV13(m);
       }
     },
     beforeOpen: (details) async {
@@ -207,6 +211,14 @@ class AppDatabase extends _$AppDatabase {
     if (!await _tableExists('habits')) return;
     if (!await _columnExists('habits', 'stacked_after_uuid')) {
       await m.addColumn(habits, habits.stackedAfterUuid);
+    }
+  }
+
+  /// Schema v13: opt-in health auto check-in source. Guarded like v10–v12.
+  Future<void> _migrateToV13(Migrator m) async {
+    if (!await _tableExists('habits')) return;
+    if (!await _columnExists('habits', 'health_metric')) {
+      await m.addColumn(habits, habits.healthMetric);
     }
   }
 

@@ -81,6 +81,26 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('health auto check-in metric persists with a numeric goal', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+    await tester.enterText(find.byType(M3ETextField).first, 'Walk');
+    await tester.enterText(find.byType(M3ETextField).at(2), '5000');
+    await tester.ensureVisible(find.text('Steps').first);
+    await tester.tap(find.text('Steps').first);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add habit').first);
+    await tester.tap(find.text('Add habit').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final habits = await HabitRepository(db).getAll();
+    expect(habits, hasLength(1));
+    expect(habits.single.healthMetric, HealthMetric.steps);
+    await cleanup(tester);
+  });
+
   testWidgets('at-most goal mode persists with a numeric goal', (tester) async {
     await pumpForm(tester);
     await tester.enterText(find.byType(M3ETextField).first, 'Water');

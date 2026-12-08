@@ -46,6 +46,15 @@
   the platform sheet — no account). Habits can be stacked ("after X, do
   Y"): the Runner orders predecessors first and Up Next names the pending
   predecessor. Backup/export schema v12 (imports v1–v12).
+- **Focus timer (Phase 3a)** — every Runner step has a collapsible timer:
+  countdown, stopwatch, or Pomodoro (25/5 with completed count), with a
+  spring ring that flattens under reduced motion. Session-only; logging the
+  habit stays the check-in.
+- **Health auto check-in (Phase 3b, schema v13)** — opt-in per habit in the
+  editor: pick Steps or Active calories, and the habit checks in with the
+  day's total once it reaches the numeric goal (Android Health Connect /
+  Apple Health, read on-device only, ranged at start/resume). Backup/export
+  schema v13 (imports v1–v13). Device verification pending.
 
 ## v0.16.0 — 2026-12-07
 

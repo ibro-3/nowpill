@@ -122,6 +122,9 @@ class _AppShellState extends ConsumerState<AppShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _runDailyBackup();
+    // Opt-in health auto check-in: no-op unless a habit uses it and the
+    // platform supports it (guarded inside the service).
+    unawaited(ref.read(healthAutoCheckinProvider).run());
   }
 
   /// Fire-and-forget daily snapshot (Phase 20). Guarded inside the service;
@@ -150,6 +153,9 @@ class _AppShellState extends ConsumerState<AppShell>
       ref.read(syncCoordinatorProvider).scheduleSync();
       // Pick up notification-action writes made in the background isolate.
       refreshDatabaseStreams(ref.read(appDatabaseProvider));
+      // Health totals accrued while backgrounded (or a newly granted
+      // permission) take effect on return.
+      unawaited(ref.read(healthAutoCheckinProvider).run());
     }
   }
 

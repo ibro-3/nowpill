@@ -59,6 +59,7 @@ class HabitRepository {
     String? endDate,
     GoalMode goalMode = GoalMode.atLeast,
     String? stackedAfterUuid,
+    HealthMetric? healthMetric,
   }) {
     return _habits.insertHabit(
       HabitsCompanion.insert(
@@ -81,6 +82,7 @@ class HabitRepository {
         endDate: Value(endDate),
         goalMode: Value(goalMode),
         stackedAfterUuid: Value(stackedAfterUuid),
+        healthMetric: Value(healthMetric),
       ),
     );
   }

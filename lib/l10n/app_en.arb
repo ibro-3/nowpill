@@ -457,6 +457,26 @@
   "@timerReset": {
     "description": "Reset button tooltip for the focus timer"
   },
+  "healthAutoCheckin": "Auto check-in from Health",
+  "@healthAutoCheckin": {
+    "description": "Editor section for opting a habit into health-data check-ins"
+  },
+  "healthMetricNone": "Off",
+  "@healthMetricNone": {
+    "description": "Health auto check-in option: disabled"
+  },
+  "healthMetricSteps": "Steps",
+  "@healthMetricSteps": {
+    "description": "Health auto check-in option: daily step count"
+  },
+  "healthMetricActiveCalories": "Active calories",
+  "@healthMetricActiveCalories": {
+    "description": "Health auto check-in option: active energy burned"
+  },
+  "healthMetricHint": "Checks the habit in when today's health total reaches the daily goal. Uses Android Health Connect or Apple Health, on-device only.",
+  "@healthMetricHint": {
+    "description": "Explains health auto check-in under the metric choices"
+  },
   "pomodoroCount": "{count} completed",
   "@pomodoroCount": {
     "description": "Number of completed Pomodoro focus phases",

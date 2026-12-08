@@ -87,6 +87,7 @@ dependencies:
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
   crypto: ^3.0.8
+  health: ^14.0.0
 
 dev_dependencies:
   flutter_test:

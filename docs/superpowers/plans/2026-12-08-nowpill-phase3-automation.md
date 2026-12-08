@@ -43,9 +43,13 @@
 - [x] **Step 3: Implement.**
 - [x] **Step 4: Run targeted suites — PASS.**
 
-### Task 3b: Health auto check-in (separate turn)
+### Task 3b: Health auto check-in
 
-Needs: `health` plugin dependency (not in this environment's pub cache), Android Health Connect permissions in the manifest, iOS HealthKit entitlement + plist usage strings, an injectable `HealthService` for tests, and a physical device for real verification. Not honestly completable here; revisit when the dependency and a device are available.
+- [x] **Step 1:** Add `health` 14.0.0 (pub.dev reachable; Android toolchain already met its compileSdk 37 / AGP 9.1+ / Gradle 9.3.1 requirements).
+- [x] **Step 2:** Schema v13 (`Habits.healthMetric`, guarded migration, export/sync v13) with schema + raw-migration tests.
+- [x] **Step 3:** `HealthService` abstraction (`lib/core/platform/health_service.dart`, real impl over the plugin, unsupported platforms report false) and `HealthAutoCheckinService` (idempotent, target-gated, permission-aware) with a fake-service test suite; wired to app start/resume in the shell.
+- [x] **Step 4:** Editor metric picker (Off / Steps / Active calories, numeric goal required) + l10n; Android manifest permissions/rationale filter; iOS `NSHealthShareUsageDescription`.
+- [ ] **Step 5:** On-device verification (Health Connect / HealthKit) and the iOS HealthKit entitlement in Xcode — requires a physical device and macOS; unit tests use the fake, so the plugin calls themselves are unverified here.
 
 ### Task 3c: Heatmap/score widgets v2 (separate turn)
 

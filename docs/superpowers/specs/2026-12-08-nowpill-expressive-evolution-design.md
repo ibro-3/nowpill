@@ -122,6 +122,13 @@ under reduced motion). Phase 3b (health auto check-in) needs the `health`
 plugin, platform permissions and a device; Phase 3c (heatmap + score
 widgets) is native RemoteViews/WidgetKit work. Both remain open.
 
+Phase 3b as shipped (2026-12-08, schema v13): opt-in per-habit Steps /
+Active calories auto check-in through an injectable `HealthService`
+(Health Connect / HealthKit), idempotent and target-gated, with manifest
+permissions and the iOS usage string. Plugin calls and the iOS HealthKit
+entitlement still need on-device/macOS verification. Phase 3c remains
+native-only work.
+
 ## Motion design
 
 - **From M3:** spatial springs for geometry (moves/resizes/re-corners may

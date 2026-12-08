@@ -50,6 +50,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late int _monthDay;
   DateTime? _endDate;
   late GoalMode _goalMode;
+  HealthMetric? _healthMetric;
   DateTime? _reminderTime;
   late FreezeMode _freezeMode;
   late HabitKind _kind;
@@ -83,6 +84,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _monthDay = h?.monthDay ?? 1;
     _endDate = h?.endDate == null ? null : parseDate(h!.endDate!);
     _goalMode = h?.goalMode ?? GoalMode.atLeast;
+    _healthMetric = h?.healthMetric;
     _reminderTime = h?.reminderTime;
     _freezeMode = h?.freezeMode ?? FreezeMode.auto;
     _kind = h?.kind ?? HabitKind.build;
@@ -240,6 +242,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         targetAmount != null && _scheduleType != HabitScheduleType.weeklyTarget
         ? _goalMode
         : GoalMode.atLeast;
+    // Health auto check-in needs a numeric daily goal to compare against.
+    final healthMetric = !isQuit && targetAmount != null ? _healthMetric : null;
     final createdAt = isQuit && _quitDate != null ? _quitDate!.toUtc() : null;
 
     int habitId;
@@ -262,6 +266,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           endDate: Value(endDate),
           goalMode: goalMode,
           stackedAfterUuid: Value(_stackedAfterUuid),
+          healthMetric: Value(healthMetric),
           kind: kind,
           createdAt: createdAt ?? widget.habit!.createdAt,
         ),
@@ -285,6 +290,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         endDate: endDate,
         goalMode: goalMode,
         stackedAfterUuid: _stackedAfterUuid,
+        healthMetric: healthMetric,
       );
     }
     await repo.setHabitRoutine(habitId, _routineId);
@@ -590,6 +596,39 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 onChanged: (value) => setState(() => _goalMode = value),
               ),
             ],
+            const SizedBox(height: 20),
+            _SectionLabel(l10n.healthAutoCheckin, theme),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, value) in [
+                  (l10n.healthMetricNone, null),
+                  (l10n.healthMetricSteps, HealthMetric.steps),
+                  (
+                    l10n.healthMetricActiveCalories,
+                    HealthMetric.activeCalories,
+                  ),
+                ])
+                  ChipHitArea(
+                    onTap: () => setState(() => _healthMetric = value),
+                    child: M3EChip(
+                      label: label,
+                      type: M3EChipType.filter,
+                      selected: _healthMetric == value,
+                      onPressed: () => setState(() => _healthMetric = value),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.healthMetricHint,
+              style: theme.typography.baseline.bodySmall.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
           const SizedBox(height: 20),
           _SectionLabel(l10n.reminder, theme),

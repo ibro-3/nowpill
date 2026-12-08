@@ -11,6 +11,7 @@ import '../db/app_database.dart';
 /// Current export envelope schema version. Bump when the payload shape changes
 /// and add a migration path in `ExportService.importFromString`.
 ///
+/// v13 adds `healthMetric` on habits (older payloads import with null).
 /// v12 adds `stackedAfterUuid` on habits (older payloads import with null).
 /// v11 adds habit schedule fields (`intervalDays`, `monthDay`, `endDate`,
 /// `goalMode`); older payloads import with nulls / atLeast.
@@ -36,7 +37,7 @@ import '../db/app_database.dart';
 /// v2 adds the `freezes` list and per-habit `freezeMode`.
 /// v1 payloads still import: habits default to auto mode with no freezes;
 /// pre-v3 rows receive fresh uuids and derived timestamps.
-const int kExportSchemaVersion = 12;
+const int kExportSchemaVersion = 13;
 
 /// Oldest envelope version this build can import.
 const int kMinImportSchemaVersion = 1;
@@ -248,6 +249,12 @@ class ExportEnvelope {
             .toList();
         checkinRows = checkinRows
             .map((c) => c.containsKey('amount') ? c : {...c, 'amount': null})
+            .toList();
+      }
+
+      if (version < 13) {
+        habitRows = habitRows
+            .map((h) => {...h, 'healthMetric': h['healthMetric']})
             .toList();
       }
 

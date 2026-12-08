@@ -46,6 +46,11 @@
 	     use (with passcode fallback). -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock your NowPill data.</string>
+	<!-- Opt-in health auto check-in: reads steps and active energy from
+	     HealthKit on-device only. The HealthKit capability/entitlement is
+	     added in Xcode on macOS. -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>Read steps and active energy to check in habits you opt in to.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

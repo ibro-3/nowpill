@@ -53,7 +53,7 @@ const Map<String, Map<String, String>> kSyncParentRefs = {
   'vacationScopes': {'periodUuid': 'vacations'},
 };
 
-/// Full current-schema (v12) key set per row table. Older envelopes (e.g. a
+/// Full current-schema (v13) key set per row table. Older envelopes (e.g. a
 /// pre-v9 device's file) omit columns added later; rows are
 /// normalized to these keys (missing → null) before merging so a missing key
 /// and an explicit null compare equal. Without this, a v4 device would see
@@ -85,6 +85,7 @@ const Map<String, List<String>> kSyncRowKeys = {
     'endDate',
     'goalMode',
     'stackedAfterUuid',
+    'healthMetric',
   ],
   'checkins': [
     'id',
@@ -404,7 +405,7 @@ SyncMergeResult mergeEnvelopes({
 
   return SyncMergeResult(
     envelope: {
-      'schemaVersion': 12,
+      'schemaVersion': 13,
       'exportedAt': now.toUtc().millisecondsSinceEpoch,
       'deviceId': deviceId,
       'data': data,
