@@ -206,6 +206,21 @@ void main() {
       expect(notifications.labelled('Water'), isEmpty);
     });
 
+    test('no-op when the target is skipped today', () async {
+      final coordinator = makeCoordinator();
+      addTearDown(coordinator.dispose);
+      final triggerId = await createStacked(name: 'Meditate');
+      final waterId = await createStacked(
+        name: 'Water',
+        afterId: triggerId,
+        delayMinutes: 15,
+      );
+      await habits.skipHabitDay(waterId, todayKey);
+
+      await coordinator.onHabitCheckedIn(triggerId, todayKey);
+      expect(notifications.labelled('Water'), isEmpty);
+    });
+
     test('no-op when the target is archived', () async {
       final coordinator = makeCoordinator();
       addTearDown(coordinator.dispose);
@@ -270,6 +285,91 @@ void main() {
 
         // Once shown at reschedule it is delivered, so later reschedules
         // do not keep re-prompting.
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), isEmpty);
+      },
+    );
+
+    test(
+      'delivered stacked prompt aged past grace is not reposted on reschedule',
+      () async {
+        var current = now;
+        final coordinator = makeCoordinator(clock: () => current);
+        addTearDown(coordinator.dispose);
+        final triggerId = await createStacked(name: 'Meditate');
+        await createStacked(
+          name: 'Water',
+          afterId: triggerId,
+          delayMinutes: 15,
+        );
+
+        await coordinator.onHabitCheckedIn(triggerId, todayKey);
+        expect(notifications.labelled('Water'), hasLength(1));
+
+        // Simulate OS delivery at 08:15 followed by a later check-in's
+        // debounced reschedule at 08:20 (5 minutes past due, beyond the
+        // overdue grace window): the pending entry must retire silently
+        // instead of re-posting the already-delivered prompt.
+        current = now.add(const Duration(minutes: 20));
+        final entriesBefore = notifications.scheduleEntries;
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), isEmpty);
+        expect(
+          notifications.scheduleEntries,
+          entriesBefore,
+          reason: 'no schedule/show call for the delivered prompt',
+        );
+
+        // And it stays retired on subsequent reschedules.
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), isEmpty);
+      },
+    );
+
+    test(
+      'stale stacked prompt from yesterday is dropped even within grace',
+      () async {
+        var current = DateTime(2026, 11, 22, 23, 44);
+        final coordinator = makeCoordinator(clock: () => current);
+        addTearDown(coordinator.dispose);
+        final triggerId = await createStacked(name: 'Meditate');
+        await createStacked(
+          name: 'Water',
+          afterId: triggerId,
+          delayMinutes: 15,
+        );
+
+        await coordinator.onHabitCheckedIn(triggerId, '2026-11-22');
+        expect(notifications.labelled('Water'), hasLength(1));
+        expect(notifications.labelled('Water').single.dayKey, '2026-11-22');
+
+        // Two minutes past its 23:59 due time it is inside the grace
+        // window, but its dayKey is yesterday: Done would backfill
+        // yesterday, so it must retire silently instead of showing.
+        current = DateTime(2026, 11, 23, 0, 1);
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), isEmpty);
+        await coordinator.rescheduleAll();
+        expect(notifications.labelled('Water'), isEmpty);
+      },
+    );
+
+    test(
+      'pending stacked prompt is dropped when target skipped before reschedule',
+      () async {
+        final coordinator = makeCoordinator();
+        addTearDown(coordinator.dispose);
+        final triggerId = await createStacked(name: 'Meditate');
+        final waterId = await createStacked(
+          name: 'Water',
+          afterId: triggerId,
+          delayMinutes: 15,
+        );
+
+        await coordinator.onHabitCheckedIn(triggerId, todayKey);
+        expect(notifications.labelled('Water'), hasLength(1));
+
+        await habits.skipHabitDay(waterId, todayKey);
         await coordinator.rescheduleAll();
         expect(notifications.labelled('Water'), isEmpty);
       },
@@ -447,6 +547,25 @@ void main() {
       await createStacked(name: 'Meditate');
       final waterId = await createStacked(name: 'Water');
       await habits.checkIn(waterId, todayKey);
+
+      await coordinator.rescheduleAll();
+
+      final today = notifications.scheduled
+          .where(
+            (o) => o.payload.startsWith('briefing:') && o.dayKey == todayKey,
+          )
+          .single;
+      expect(today.label, '1 habit due today');
+    });
+
+    test('briefing count excludes habits skipped today', () async {
+      final coordinator = makeCoordinator(
+        settings: const AppSettings(briefingMorningMinute: 9 * 60),
+      );
+      addTearDown(coordinator.dispose);
+      await createStacked(name: 'Meditate');
+      final waterId = await createStacked(name: 'Water');
+      await habits.skipHabitDay(waterId, todayKey);
 
       await coordinator.rescheduleAll();
 

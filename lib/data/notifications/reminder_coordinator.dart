@@ -16,10 +16,17 @@ import 'notification_service.dart';
 /// How many upcoming occurrences to keep scheduled per habit.
 const int kHabitReminderHorizon = 7;
 
+/// How long after its due time a re-applied stacked prompt is still shown
+/// now by a reschedule. Covers the debounced-reschedule case: a prompt
+/// scheduled moments ago may have been cancelled by `cancelAll` before it
+/// could fire. Older than this, the OS already delivered it (or it is
+/// stale), so the pending entry retires silently instead of re-posting.
+const Duration _stackedOverdueGrace = Duration(minutes: 2);
+
 /// Keeps OS notifications in sync with the database.
 ///
-/// Rather than hooking every CRUD path, the coordinator watches the habit
-/// and check-in streams and recomputes the full reminder schedule on any
+/// Rather than hooking every CRUD path, the coordinator watches the habit,
+/// check-in, and skip streams and recomputes the full reminder schedule on any
 /// change. This covers create/update/delete, check-in (and undo), archive,
 /// and replace-all import with a single reactive path.
 /// A short debounce coalesces bursts of stream events into one reschedule.
@@ -60,6 +67,7 @@ class ReminderCoordinator {
     _started = true;
     _subs.add(_habits.watchAll().listen((_) => _scheduleReschedule()));
     _subs.add(_habits.watchAllCheckins().listen(_onCheckinsChanged));
+    _subs.add(_habits.watchAllSkips().listen((_) => _scheduleReschedule()));
     _subs.add(
       _habits.watchVacationPeriods().listen((_) => _scheduleReschedule()),
     );
@@ -96,8 +104,8 @@ class ReminderCoordinator {
   /// Schedules stacked prompts for every habit stacked after [habitId],
   /// `stackDelayMinutes` after this completion (the coordinator clock).
   ///
-  /// No-op for targets already checked in or paused on [dayKey], archived
-  /// targets, and when notifications are unavailable. Cycles (A after B,
+  /// No-op for targets already checked in, paused, or skipped on [dayKey],
+  /// archived targets, and when notifications are unavailable. Cycles (A after B,
   /// B after A) are allowed: each prompt is driven by a distinct user
   /// check-in and re-firing for the same completion replaces the same
   /// notification id, so nothing loops or duplicates.
@@ -110,6 +118,7 @@ class ReminderCoordinator {
     if (targets.isEmpty) return;
 
     final checkins = await _habits.getAllCheckins();
+    final skips = await _habits.getAllSkips();
     final (periods, scopes) = await _loadVacation();
     final completedAt = _clock();
     final day = parseDate(dayKey);
@@ -125,14 +134,21 @@ class ReminderCoordinator {
           for (final c in checkins)
             if (c.habitId == target.id) c.date,
         },
-        targetPausedDays: vacation_domain.resolvePausedDates(
-          periods: periods,
-          scopes: scopes,
-          habitUuid: target.uuid,
-          routineUuid: target.routineUuid,
-          windowStart: day,
-          windowEnd: day,
-        ),
+        // Coordinator-side union: skipped days are neutral like paused
+        // days (no nag), so they join the paused set here and
+        // planStackedReminder's fixed signature stays unchanged.
+        targetPausedDays: {
+          ...vacation_domain.resolvePausedDates(
+            periods: periods,
+            scopes: scopes,
+            habitUuid: target.uuid,
+            routineUuid: target.routineUuid,
+            windowStart: day,
+            windowEnd: day,
+          ),
+          for (final s in skips)
+            if (s.habitId == target.id) s.date,
+        },
       );
       if (occ == null) {
         _pendingStacked.remove(target.id);
@@ -218,6 +234,12 @@ class ReminderCoordinator {
       (checkedByHabit[c.habitId] ??= <String>{}).add(c.date);
     }
 
+    final skips = await _habits.getAllSkips();
+    final skippedByHabit = <int, Set<String>>{};
+    for (final s in skips) {
+      (skippedByHabit[s.habitId] ??= <String>{}).add(s.date);
+    }
+
     for (final habit in habits) {
       if (habit.archivedAt != null || habit.reminderTime == null) continue;
       final schedule = scheduleFromFields(
@@ -233,14 +255,19 @@ class ReminderCoordinator {
         reminderTime: habit.reminderTime,
         now: now,
         checkedDays: checkedByHabit[habit.id] ?? const <String>{},
-        pausedDays: vacation_domain.resolvePausedDates(
-          periods: domainPeriods,
-          scopes: domainScopes,
-          habitUuid: habit.uuid,
-          routineUuid: habit.routineUuid,
-          windowStart: now,
-          windowEnd: horizonEnd,
-        ),
+        // Coordinator-side union (see onHabitCheckedIn): skipped days
+        // silence reminders exactly like paused days.
+        pausedDays: {
+          ...vacation_domain.resolvePausedDates(
+            periods: domainPeriods,
+            scopes: domainScopes,
+            habitUuid: habit.uuid,
+            routineUuid: habit.routineUuid,
+            windowStart: now,
+            windowEnd: horizonEnd,
+          ),
+          ...?skippedByHabit[habit.id],
+        },
         count: kHabitReminderHorizon,
         habitId: habit.id,
         anchor: habit.createdAt.toLocal(),
@@ -255,6 +282,7 @@ class ReminderCoordinator {
       now: now,
       habits: habits,
       checkedByHabit: checkedByHabit,
+      skippedByHabit: skippedByHabit,
       periods: domainPeriods,
       scopes: domainScopes,
     );
@@ -262,6 +290,7 @@ class ReminderCoordinator {
       now: now,
       habits: habits,
       checkedByHabit: checkedByHabit,
+      skippedByHabit: skippedByHabit,
       periods: domainPeriods,
       scopes: domainScopes,
     );
@@ -278,6 +307,7 @@ class ReminderCoordinator {
     required DateTime now,
     required List<Habit> habits,
     required Map<int, Set<String>> checkedByHabit,
+    required Map<int, Set<String>> skippedByHabit,
     required List<vacation_domain.VacationPeriod> periods,
     required List<vacation_domain.VacationScope> scopes,
   }) async {
@@ -328,6 +358,9 @@ class ReminderCoordinator {
         if ((pausedByHabit[habit.id] ?? const <String>{}).contains(key)) {
           continue;
         }
+        if ((skippedByHabit[habit.id] ?? const <String>{}).contains(key)) {
+          continue;
+        }
         count++;
       }
       countsByDay[day] = count;
@@ -366,15 +399,23 @@ class ReminderCoordinator {
 
   /// Re-applies stacked prompts scheduled since the last full reschedule
   /// (which cancelled every pending notification), dropping those whose
-  /// target has since been checked in, paused, or archived. A prompt
-  /// whose time has just passed — e.g. a 0-delay one cancelled by this
-  /// very reschedule before it could fire — is shown now via
-  /// `scheduleAll`'s due handling instead of being dropped silently,
-  /// and then retired.
+  /// target has since been checked in, paused, skipped, or archived.
+  ///
+  /// Finding-2 guards: entries whose dayKey is not today (per the
+  /// coordinator clock) retire silently — showing one would re-post
+  /// stale or backfill yesterday via its Done payload. An overdue entry
+  /// for today is shown now (via `scheduleAll`'s due handling) only
+  /// within [_stackedOverdueGrace] of its due time — e.g. a 0-delay one
+  /// cancelled by this very reschedule before it could fire; older
+  /// overdue entries were already delivered by the OS at their due time
+  /// and retire silently instead of re-posting. Shown-now entries are
+  /// never kept, so delivered prompts do not linger in pending.
+  /// Today's still-future entries are re-applied and kept as before.
   Future<void> _reschedulePendingStacked({
     required DateTime now,
     required List<Habit> habits,
     required Map<int, Set<String>> checkedByHabit,
+    required Map<int, Set<String>> skippedByHabit,
     required List<vacation_domain.VacationPeriod> periods,
     required List<vacation_domain.VacationScope> scopes,
   }) async {
@@ -388,6 +429,7 @@ class ReminderCoordinator {
     _pendingStacked.clear();
     final byId = {for (final h in habits) h.id: h};
     final kept = <int, ReminderOccurrence>{};
+    final todayKey = formatDate(now);
     for (final entry in snapshot.entries) {
       final target = byId[entry.key];
       final occ = entry.value;
@@ -395,7 +437,13 @@ class ReminderCoordinator {
       if (target == null || target.archivedAt != null || dayKey == null) {
         continue;
       }
+      // Stale (yesterday's or any non-today) prompts retire silently,
+      // even inside the grace window below.
+      if (dayKey != todayKey) continue;
       if ((checkedByHabit[target.id] ?? const <String>{}).contains(dayKey)) {
+        continue;
+      }
+      if ((skippedByHabit[target.id] ?? const <String>{}).contains(dayKey)) {
         continue;
       }
       final day = parseDate(dayKey);
@@ -409,12 +457,17 @@ class ReminderCoordinator {
       );
       if (paused.contains(dayKey)) continue;
       if (!occ.when.isAfter(now)) {
-        // Just-overdue: show it now (scheduleAll shows due occurrences
-        // immediately) rather than dropping it undelivered. Not kept —
-        // it has been delivered.
-        await _notifications.scheduleAll([
-          occ,
-        ], idFor: (_, _) => stackedReminderId(target.id));
+        // Just-overdue (within grace): show it now (scheduleAll shows
+        // due occurrences immediately) rather than dropping it
+        // undelivered. Past grace it was already delivered by the OS
+        // at its due time, so retire silently. Either way it is not
+        // kept — a shown/retired prompt must not re-post on the next
+        // reschedule.
+        if (now.difference(occ.when) <= _stackedOverdueGrace) {
+          await _notifications.scheduleAll([
+            occ,
+          ], idFor: (_, _) => stackedReminderId(target.id));
+        }
         continue;
       }
       kept[target.id] = occ;
@@ -453,6 +506,7 @@ void refreshDatabaseStreams(AppDatabase db) {
       TableUpdate.onTable(db.habitCheckins, kind: UpdateKind.update),
       TableUpdate.onTable(db.habitFreezes, kind: UpdateKind.update),
       TableUpdate.onTable(db.habitRelapses, kind: UpdateKind.update),
+      TableUpdate.onTable(db.habitSkips, kind: UpdateKind.update),
       TableUpdate.onTable(db.vacationPeriods, kind: UpdateKind.update),
       TableUpdate.onTable(db.vacationScopes, kind: UpdateKind.update),
       TableUpdate.onTable(db.routines, kind: UpdateKind.update),

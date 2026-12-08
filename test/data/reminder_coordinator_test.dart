@@ -129,6 +129,28 @@ void main() {
     ]);
   });
 
+  test('skipped days get no habit reminders', () async {
+    final habits = HabitRepository(db);
+    final id = await habits.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      reminderTime: DateTime(2026, 11, 23, 9),
+    );
+    await habits.skipHabitDay(id, '2026-11-23');
+    await habits.skipHabitDay(id, '2026-11-24');
+
+    await coordinator.rescheduleAll();
+    expect(notifications.scheduled.map((s) => s.$2.day), [
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      1,
+    ]);
+  });
+
   test('a scoped vacation only silences its targets', () async {
     final habits = HabitRepository(db);
     final gym = await habits.create(
@@ -272,4 +294,22 @@ void main() {
       expect(notifications.scheduled, isEmpty);
     },
   );
+
+  test('started coordinator reacts to a skip via the skips stream', () async {
+    final habits = HabitRepository(db);
+    final id = await habits.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      reminderTime: DateTime(2026, 11, 23, 9),
+    );
+    coordinator.start();
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(notifications.scheduled.first.$2, DateTime(2026, 11, 23, 9));
+
+    // Skipping today (neutral, like paused) must silence today's reminder
+    // without any direct rescheduleAll call.
+    await habits.skipHabitDay(id, formatDate(now));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(notifications.scheduled.first.$2, DateTime(2026, 11, 24, 9));
+  });
 }

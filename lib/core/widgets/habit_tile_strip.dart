@@ -31,6 +31,35 @@ const double _narrowWidth = 320;
 /// shading on a full-size square.
 enum _TileShape { square, smallSquare, dotted }
 
+/// Days in the strip's trailing window, in render order (week-block
+/// columns, rows rotated to start at [firstWeekday]). Extracted for
+/// testability; [HabitTileStrip] renders exactly this sequence.
+List<DateTime> habitTileStripWindowDays({
+  required DateTime today,
+  required int weeks,
+  required int firstWeekday,
+}) {
+  final effectiveWeeks = weeks < 1 ? 1 : weeks;
+  final t = dateOnly(today);
+  final topWeekday = firstWeekday.clamp(DateTime.monday, DateTime.sunday);
+  // Constructor (calendar-day) arithmetic, not Duration: across a
+  // spring-forward the 23-hour day makes 24h steps land an hour late,
+  // which shifts the block weekday alignment and drops the transition
+  // Sunday from the window.
+  final windowStart = calendarDayOffset(t, -(effectiveWeeks * 7 - 1));
+
+  final days = <DateTime>[];
+  for (var w = 0; w < effectiveWeeks; w++) {
+    final blockStart = calendarDayOffset(windowStart, w * 7);
+    for (var r = 0; r < 7; r++) {
+      final targetWeekday = ((topWeekday - 1 + r) % 7) + 1;
+      final offset = (targetWeekday - blockStart.weekday + 7) % 7;
+      days.add(calendarDayOffset(blockStart, offset));
+    }
+  }
+  return days;
+}
+
 /// Non-interactive tile strip showing the last `weeks * 7` days ending
 /// today: week columns (trailing 7-day blocks, HabitKit-pattern — not
 /// calendar weeks, so the window is always exactly `weeks * 7` elapsed
@@ -253,36 +282,34 @@ class HabitTileStrip extends StatelessWidget {
         // today, grouped into 7-day block columns; within a column rows run
         // from the locale week-start weekday (rotated), so every row holds
         // one weekday across all columns.
-        final windowStart = t.subtract(Duration(days: effectiveWeeks * 7 - 1));
+        final windowDays = habitTileStripWindowDays(
+          today: t,
+          weeks: effectiveWeeks,
+          firstWeekday: topWeekday,
+        );
 
         final days = <({DateTime day, HeatmapDayState state})>[];
         var completed = 0;
         var total = 0;
-        for (var w = 0; w < effectiveWeeks; w++) {
-          final blockStart = windowStart.add(Duration(days: w * 7));
-          for (var r = 0; r < 7; r++) {
-            final targetWeekday = ((topWeekday - 1 + r) % 7) + 1;
-            final offset = (targetWeekday - blockStart.weekday + 7) % 7;
-            final day = blockStart.add(Duration(days: offset));
-            final state = heatmapDayState(
-              day: day,
-              today: t,
-              startDate: start,
-              schedule: schedule,
-              checkins: checkins,
-              frozenDates: frozenDates,
-              targetAmount: targetAmount,
-              amounts: amounts,
-              kind: kind,
-              relapses: relapses,
-              pausedDates: pausedDates,
-              skippedDates: skippedDates,
-            );
-            days.add((day: day, state: state));
-            if (!day.isBefore(start) && !day.isAfter(t)) {
-              total++;
-              if (state == HeatmapDayState.done) completed++;
-            }
+        for (final day in windowDays) {
+          final state = heatmapDayState(
+            day: day,
+            today: t,
+            startDate: start,
+            schedule: schedule,
+            checkins: checkins,
+            frozenDates: frozenDates,
+            targetAmount: targetAmount,
+            amounts: amounts,
+            kind: kind,
+            relapses: relapses,
+            pausedDates: pausedDates,
+            skippedDates: skippedDates,
+          );
+          days.add((day: day, state: state));
+          if (!day.isBefore(start) && !day.isAfter(t)) {
+            total++;
+            if (state == HeatmapDayState.done) completed++;
           }
         }
 

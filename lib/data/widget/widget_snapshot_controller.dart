@@ -94,6 +94,12 @@ class WidgetSnapshotController {
         windowEnd: now,
       );
     }
+    final skips = await _habits.getAllSkips();
+    final skipsByHabit = <int, Set<String>>{};
+    for (final s in skips) {
+      (skipsByHabit[s.habitId] ??= <String>{}).add(s.date);
+    }
+
     final todayKey = formatDate(now);
     final vm = computeTodayViewModel(
       habits: active,
@@ -101,6 +107,10 @@ class WidgetSnapshotController {
       now: now,
       pausedHabitIds: {
         for (final entry in pausedByHabit.entries)
+          if (entry.value.contains(todayKey)) entry.key,
+      },
+      skippedHabitIds: {
+        for (final entry in skipsByHabit.entries)
           if (entry.value.contains(todayKey)) entry.key,
       },
     );
@@ -123,11 +133,6 @@ class WidgetSnapshotController {
     final relapsesByHabit = <int, Set<String>>{};
     for (final r in relapses) {
       (relapsesByHabit[r.habitId] ??= <String>{}).add(r.date);
-    }
-    final skips = await _habits.getAllSkips();
-    final skipsByHabit = <int, Set<String>>{};
-    for (final s in skips) {
-      (skipsByHabit[s.habitId] ??= <String>{}).add(s.date);
     }
     final streaks = <String, int>{};
     for (final habit in active) {

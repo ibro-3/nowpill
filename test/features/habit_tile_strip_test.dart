@@ -361,4 +361,30 @@ void main() {
     expect(tester.takeException(), isNull);
     await cleanup(tester);
   });
+
+  test('window is 35 consecutive calendar days across a spring-forward', () {
+    // Sunday 2026-03-15: the Monday-start trailing 5-week window spans
+    // the US spring-forward Sunday 2026-03-08. Expected sequence is
+    // built with UTC arithmetic, so the assertion pins consecutive
+    // calendar days under any local clock (incl. UTC CI), not a
+    // wall-clock-dependent rendering in a DST zone.
+    final days = habitTileStripWindowDays(
+      today: DateTime(2026, 3, 15),
+      weeks: 5,
+      firstWeekday: DateTime.monday,
+    );
+
+    final keys = days.map(formatDate).toList();
+    final utcStart = DateTime.utc(2026, 2, 9);
+    final expected = [
+      for (var i = 0; i < 35; i++) formatDate(utcStart.add(Duration(days: i))),
+    ];
+    expect(keys, expected);
+    expect(keys.toSet(), hasLength(35));
+    // The transition Sunday must be present (Duration arithmetic dropped
+    // it in DST zones, substituting the day before the window).
+    expect(keys, contains('2026-03-08'));
+    expect(keys.first, '2026-02-09');
+    expect(keys.last, '2026-03-15');
+  });
 }

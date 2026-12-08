@@ -101,6 +101,34 @@ void main() {
       expect(emitted.last, 1);
       await sub.cancel();
     });
+
+    test('re-emits habit skips after an out-of-band write', () async {
+      final db = createTestDatabase();
+      addTearDown(db.close);
+      final habits = HabitRepository(db);
+      final id = await habits.create(name: 'Read', color: 1);
+      final habit = await habits.getById(id);
+
+      final emitted = <int>[];
+      final sub = db
+          .select(db.habitSkips)
+          .watch()
+          .listen((rows) => emitted.add(rows.length));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(emitted.last, 0);
+
+      await db.customStatement(
+        'INSERT INTO habit_skips (uuid, updated_at, habit_id, habit_uuid, date, created_at) '
+        "VALUES ('bg-skip-uuid', 0, $id, '${habit!.uuid}', '2026-11-23', 0)",
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(emitted.last, 0);
+
+      refreshDatabaseStreams(db);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(emitted.last, 1);
+      await sub.cancel();
+    });
   });
 
   group('Done action semantics (repository level)', () {

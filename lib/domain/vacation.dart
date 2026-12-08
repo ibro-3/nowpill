@@ -123,7 +123,7 @@ bool isWeekFullyPaused({
   required Set<String> pausedDates,
 }) {
   final first = weekStart.isAfter(habitStart) ? weekStart : habitStart;
-  final weekEnd = weekStart.add(const Duration(days: 6));
+  final weekEnd = calendarDayOffset(weekStart, 6);
   final last = weekEnd.isBefore(today) ? weekEnd : today;
   var day = DateTime(first.year, first.month, first.day);
   final end = DateTime(last.year, last.month, last.day);
