@@ -219,6 +219,19 @@ void main() {
       expect(bridge.pushed.last.allDone, isTrue);
     });
 
+    test('habit skipped today is excluded from the due list', () async {
+      final habits = HabitRepository(db);
+      final readId = await habits.create(name: 'Read', color: 0xFF2DD4A8);
+      await habits.create(name: 'Run', color: 0xFF5B8DEF);
+      await habits.skipHabitDay(readId, formatDate(now));
+
+      await controller.refresh();
+
+      final snap = bridge.pushed.single;
+      expect(snap.total, 1);
+      expect(snap.habits.map((h) => h.name), ['Run']);
+    });
+
     test('archived habits are excluded', () async {
       final habits = HabitRepository(db);
       final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);

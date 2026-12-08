@@ -64,6 +64,17 @@
   "time": "Hora",
   "setReminder": "Fijar recordatorio",
   "clearReminder": "Quitar recordatorio",
+  "stackAfterHabit": "Después del hábito",
+  "stackNone": "Ninguno",
+  "stackDelay": "Retraso",
+  "stackDelayPreset": "{minutes} min",
+  "@stackDelayPreset": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "Nuevo hábito",
   "iconSpark": "Chispa",
   "iconRun": "Correr",
@@ -89,8 +100,15 @@
   "scheduleDaily": "A diario",
   "scheduleWeekdays": "Días concretos",
   "scheduleWeekly": "Semanal",
+  "scheduleMonthly": "Objetivo mensual",
+  "scheduleEveryNDays": "Cada N días",
+  "scheduleValidationWeekdays": "Elige al menos un día programado.",
+  "scheduleValidationMonthly": "El objetivo mensual debe estar entre 1 y 31.",
+  "scheduleValidationInterval": "El intervalo debe estar entre 2 y 14 días.",
   "everyDay": "Cada día",
   "perWeek": "{value, plural, =1{1× por semana} other{{value}× por semana}}",
+  "perMonth": "{value, plural, =1{1× por mes} other{{value}× por mes}}",
+  "everyNDays": "{value, plural, =1{Cada día} other{Cada {value} días}}",
   "weekdayMon": "lun",
   "weekdayTue": "mar",
   "weekdayWed": "mié",
@@ -100,6 +118,7 @@
   "weekdaySun": "dom",
   "goal": "Meta:",
   "goalPerWeek": "{value, plural, =1{1× / semana} other{{value}× / semana}}",
+  "goalPerMonth": "{value, plural, =1{1× / mes} other{{value}× / mes}}",
   "decrease": "Reducir",
   "increase": "Aumentar",
   "reminder": "Recordatorio",
@@ -119,6 +138,7 @@
   "walletEarnManual": "Gana una ficha cada {unit}-{unitLabel} de racha (faltan {toNext}). Toca un día fallado para gastar una ficha.",
   "unitDay": "día",
   "unitWeek": "semana",
+  "unitMonth": "mes",
   "heatmapHintAuto": "Toca un día de los últimos 30 para registrar una actividad.",
   "heatmapHintManual": "Toca un día de los últimos 30 para registrarlo o congelarlo.",
   "archive": "Archivar",
@@ -160,6 +180,22 @@
   "settingsRemindersWeek": "Recordatorios y semana",
   "defaultReminderTime": "Hora de recordatorio por defecto",
   "defaultReminderDesc": "Se rellena al añadir un recordatorio a un hábito.",
+  "briefingMorning": "Resumen matutino",
+  "briefingEvening": "Resumen vespertino",
+  "briefingDesc": "Un resumen diario de hábitos pendientes.",
+  "setMorningBriefing": "Definir resumen matutino",
+  "setEveningBriefing": "Definir resumen vespertino",
+  "clearMorningBriefing": "Borrar resumen matutino",
+  "clearEveningBriefing": "Borrar resumen vespertino",
+  "briefingDueToday": "{count, plural, =1{1 hábito pendiente hoy} other{{count} hábitos pendientes hoy}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Fijar por defecto",
   "clearDefaultReminder": "Quitar recordatorio por defecto",
   "weekStartsMonday": "La semana empieza en lunes",
@@ -422,6 +458,8 @@
   "todayPaused": "En pausa",
   "a11yHeatmapRelapsed": "Recaída",
   "a11yHeatmapPaused": "En pausa (vacaciones)",
+  "a11yHeatmapSkipped": "Omitido",
+  "a11yTileStripSummary": "{name}: {completed} de los últimos {total, plural, =1{1 día} other{{total} días}}",
   "settingsRoutines": "Rutinas",
   "routinesDescription": "Agrupa hábitos en rutinas. Las rutinas también permiten que unas vacaciones pausen solo parte de tu día.",
   "routineNew": "Nueva rutina",
@@ -432,6 +470,65 @@
   "@a11yInsightProgress": {
     "placeholders": {
       "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthTitle": "Fuerza",
+  "@strengthTitle": {
+    "description": "Title of the habit-strength score card on the detail screen."
+  },
+  "strengthUpThisWeek": "Subió {delta} esta semana",
+  "@strengthUpThisWeek": {
+    "description": "Visible week-over-week strength gain on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthDownThisWeek": "Bajó {delta} esta semana",
+  "@strengthDownThisWeek": {
+    "description": "Visible week-over-week strength loss on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthSameThisWeek": "Sin cambios esta semana",
+  "@strengthSameThisWeek": {
+    "description": "Visible note when the strength score is unchanged this week."
+  },
+  "a11yStrengthUp": "Fuerza {score} de 100, subió {delta} esta semana",
+  "@a11yStrengthUp": {
+    "description": "Screen-reader announcement of the strength score and its weekly gain.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthDown": "Fuerza {score} de 100, bajó {delta} esta semana",
+  "@a11yStrengthDown": {
+    "description": "Screen-reader announcement of the strength score and its weekly loss.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthSame": "Fuerza {score} de 100, sin cambios esta semana",
+  "@a11yStrengthSame": {
+    "description": "Screen-reader announcement of the strength score when it is unchanged this week.",
+    "placeholders": {
+      "score": {
         "type": "int"
       }
     }
@@ -463,6 +560,17 @@
   "vacationSummaryAll": "Pausando todos los hábitos",
   "vacationSummarySome": "Pausando {names}",
   "todayPausedCount": "En pausa por vacaciones ({count})",
+  "anyTime": "A cualquier hora",
+  "skipToday": "Omitir hoy",
+  "a11ySkipToday": "Omitir {name} hoy",
+  "skipTodayBody": "¿Omitir {name} hoy? No contará como un fallo.",
+  "habitSkipped": "{name} omitido por hoy.",
+  "timeBlockNow": "Ahora",
+  "routineBlockStart": "Comienza",
+  "routineBlockEnd": "Termina",
+  "routineBlockUnset": "Sin configurar",
+  "routineBlockClear": "Borrar horario",
+  "routineBlockInvalid": "La hora de inicio debe ser anterior a la de fin, y ambas son obligatorias.",
   "a11yExpandPaused": "Mostrar hábitos en pausa por vacaciones",
   "a11yResizePanes": "Redimensionar paneles",
   "detailEmptyTitle": "Selecciona un hábito",
@@ -485,6 +593,7 @@
   "statsCompletionEmpty": "Todavía no hay historial de hábitos.",
   "insightDays": "{tracked, plural, =1{{completed} de 1 día} other{{completed} de {tracked} días}}",
   "insightWeeks": "{tracked, plural, =1{{completed} de 1 semana} other{{completed} de {tracked} semanas}}",
+  "insightMonths": "{tracked, plural, =1{{completed} de 1 mes} other{{completed} de {tracked} meses}}",
   "insightCleanDays": "{tracked, plural, =1{{completed} de 1 día limpio} other{{completed} de {tracked} días limpios}}",
   "insightRelapses": "{count, plural, =1{Recaída: 1} other{Recaídas: {count}}}",
   "insightBestDay": "Mejor día: {day}",
@@ -555,5 +664,30 @@
   "lockFailed": "No se pudo desbloquear. Inténtalo de nuevo.",
   "lockCancelled": "Se canceló el desbloqueo.",
   "lockLockedOut": "Demasiados intentos. Inténtalo más tarde.",
-  "lockUnavailable": "El bloqueo del dispositivo no está disponible. Revisa los ajustes del dispositivo."
+  "lockUnavailable": "El bloqueo del dispositivo no está disponible. Revisa los ajustes del dispositivo.",
+  "templateCategoryHealth": "Salud",
+  "templateCategoryMind": "Mente",
+  "templateCategoryWork": "Trabajo",
+  "templateCategoryHome": "Hogar",
+  "templateCategoryQuit": "Dejar",
+  "templateStretch": "Estirarse cinco minutos",
+  "templateVitamins": "Tomar vitaminas",
+  "templateWalk": "Dar un paseo corto",
+  "templateMeditate": "Sentarse en silencio unos minutos",
+  "templateJournal": "Escribir tres líneas en un diario",
+  "templateScreenFree": "Mantener la última hora sin pantallas",
+  "templateStudy": "Estudiar un tema pequeño",
+  "templateFocus": "Hacer un bloque de trabajo concentrado",
+  "templatePlanWeek": "Planificar la semana siguiente",
+  "templateShutdown": "Cerrar el día con un ritual de cierre",
+  "templateTidy": "Ordenar una superficie",
+  "templateWashUp": "Lavar los platos después de comer",
+  "templateHouseplants": "Regar las plantas de casa",
+  "templateNoSugar": "Sin azúcar añadido",
+  "templateNoScrolling": "Sin desplazamiento infinito",
+  "startFromTemplate": "Empezar desde una plantilla",
+  "templateMoreTitle": "Más ideas para probar",
+  "onboardingTemplateHint": "Toca una plantilla para editarla antes de crearla.",
+  "shareYearCard": "Compartir tarjeta anual",
+  "shareYearCardFailed": "No se pudo crear la tarjeta anual. Inténtalo de nuevo."
 }

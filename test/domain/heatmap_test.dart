@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/domain/date_utils.dart';
+import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/habit_schedule.dart';
 import 'package:nowpill/domain/heatmap.dart';
 
@@ -101,6 +102,78 @@ void main() {
       expect(
         stateFor(DateTime(2026, 11, 20), schedule: weekly),
         HeatmapDayState.unscheduled,
+      );
+    });
+  });
+
+  group('skipped days (schema v10)', () {
+    HeatmapDayState state(
+      DateTime day, {
+      Set<String> skipped = const {},
+      Set<String> paused = const {},
+      Set<String> frozen = const {},
+      Set<String> checkins = const {},
+      HabitKind kind = HabitKind.build,
+    }) {
+      return heatmapDayState(
+        day: day,
+        today: today,
+        startDate: start,
+        schedule: daily,
+        checkins: checkins,
+        frozenDates: frozen,
+        kind: kind,
+        pausedDates: paused,
+        skippedDates: skipped,
+      );
+    }
+
+    test('explicit skip renders as skipped, before the paused check', () {
+      expect(
+        state(DateTime(2026, 11, 20), skipped: {'2026-11-20'}),
+        HeatmapDayState.skipped,
+      );
+      // Skip wins over paused when both are marked.
+      expect(
+        state(
+          DateTime(2026, 11, 20),
+          skipped: {'2026-11-20'},
+          paused: {'2026-11-20'},
+        ),
+        HeatmapDayState.skipped,
+      );
+    });
+
+    test('a check-in on a skipped day still counts as done', () {
+      expect(
+        state(
+          DateTime(2026, 11, 20),
+          skipped: {'2026-11-20'},
+          checkins: {'2026-11-20'},
+        ),
+        HeatmapDayState.done,
+      );
+    });
+
+    test('frozen wins over paused', () {
+      expect(
+        state(
+          DateTime(2026, 11, 20),
+          frozen: {'2026-11-20'},
+          paused: {'2026-11-20'},
+        ),
+        HeatmapDayState.frozen,
+      );
+    });
+
+    test('quit habits render skipped days distinctly', () {
+      expect(
+        state(
+          DateTime(2026, 11, 20),
+          skipped: {'2026-11-20'},
+          kind: HabitKind.quit,
+        ),
+        HeatmapDayState.skipped,
       );
     });
   });

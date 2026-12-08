@@ -61,6 +61,30 @@ void main() {
     expect(await ChatRepository(db).deleteWithUndo(999), isNull);
   });
 
+  test('undo restores a habit with its skips (controller-carried)', () async {
+    final habits = HabitRepository(db);
+    final id = await habits.create(name: 'Stretch', color: 0xFF0088FF);
+    await habits.skipHabitDay(id, '2026-12-03');
+    await habits.skipHabitDay(id, '2026-12-05');
+    final skipUuids = (await habits.getSkips(id)).map((s) => s.uuid).toList();
+    expect(skipUuids, hasLength(2));
+
+    final snapshot = await habits.deleteWithUndo(id);
+    expect(snapshot, isA<HabitUndoSnapshot>());
+    expect(await habits.getById(id), isNull);
+    expect(await habits.getSkips(id), isEmpty);
+    for (final uuid in skipUuids) {
+      expect(await tombstoneExists(uuid), isTrue);
+    }
+
+    await restoreDeleted(db, snapshot!);
+    final restoredSkips = await habits.getSkips(id);
+    expect(restoredSkips.map((s) => s.date), ['2026-12-03', '2026-12-05']);
+    for (final uuid in skipUuids) {
+      expect(await tombstoneExists(uuid), isFalse);
+    }
+  });
+
   test('quit habits keep their relapses through undo', () async {
     final habits = HabitRepository(db);
     final id = await habits.create(

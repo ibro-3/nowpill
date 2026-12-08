@@ -80,6 +80,43 @@ void main() {
     expect(prefs.containsKey('settings.defaultReminderMinutes'), isFalse);
   });
 
+  test('briefing minutes persist, reload, and clear independently', () async {
+    final container = await loadContainer();
+    final notifier = container.read(appSettingsProvider.notifier);
+    expect(
+      container.read(currentSettingsProvider).briefingMorningMinute,
+      isNull,
+    );
+    expect(
+      container.read(currentSettingsProvider).briefingEveningMinute,
+      isNull,
+    );
+
+    notifier.setBriefingMorningMinute(8 * 60);
+    notifier.setBriefingEveningMinute(20 * 60);
+    expect(container.read(currentSettingsProvider).briefingMorningMinute, 480);
+    expect(container.read(currentSettingsProvider).briefingEveningMinute, 1200);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('settings.briefingMorningMinute'), 480);
+    expect(prefs.getInt('settings.briefingEveningMinute'), 1200);
+
+    final reloaded = ProviderContainer();
+    addTearDown(reloaded.dispose);
+    await reloaded.read(appSettingsProvider.future);
+    expect(reloaded.read(currentSettingsProvider).briefingMorningMinute, 480);
+    expect(reloaded.read(currentSettingsProvider).briefingEveningMinute, 1200);
+
+    reloaded.read(appSettingsProvider.notifier).setBriefingMorningMinute(null);
+    expect(
+      reloaded.read(currentSettingsProvider).briefingMorningMinute,
+      isNull,
+    );
+    expect(reloaded.read(currentSettingsProvider).briefingEveningMinute, 1200);
+    expect(prefs.containsKey('settings.briefingMorningMinute'), isFalse);
+    expect(prefs.getInt('settings.briefingEveningMinute'), 1200);
+  });
+
   test('week start persists and reloads', () async {
     final container = await loadContainer();
     container.read(appSettingsProvider.notifier).setWeekStartsOnMonday(false);

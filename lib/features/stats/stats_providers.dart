@@ -34,6 +34,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
       ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
   final relapses =
       ref.watch(allRelapsesProvider).value ?? const <HabitRelapse>[];
+  final skips = ref.watch(allSkipsProvider).value ?? const <HabitSkip>[];
   final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
   final range = ref.watch(statsRangeProvider);
 
@@ -57,6 +58,10 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   for (final r in relapses) {
     (relapsesByHabit[r.habitId] ??= <String>{}).add(r.date);
   }
+  final skipsByHabit = <int, Set<String>>{};
+  for (final s in skips) {
+    (skipsByHabit[s.habitId] ??= <String>{}).add(s.date);
+  }
 
   final entries = <LeaderboardEntry>[];
   final quitHabitIds = <int>{};
@@ -69,6 +74,8 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
       type: habit.scheduleType,
       weekdays: habit.weekdays,
       targetPerWeek: habit.targetPerWeek,
+      intervalDays: habit.intervalDays,
+      targetPerMonth: habit.targetPerMonth,
     );
     final pausedForHabit = ref.watch(
       pausedDaysProvider((
@@ -87,6 +94,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
       kind: habit.kind,
       relapses: relapsesByHabit[habit.id] ?? const <String>{},
       pausedDates: pausedForHabit,
+      skippedDates: skipsByHabit[habit.id] ?? const <String>{},
     );
     allPausedDates.addAll(pausedForHabit);
     pausedByHabit[habit.id] = pausedForHabit;
@@ -136,12 +144,15 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
         type: habit.scheduleType,
         weekdays: habit.weekdays,
         targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        targetPerMonth: habit.targetPerMonth,
       ),
       kind: habit.kind,
       startDate: habit.createdAt.toLocal(),
       today: now,
       checkins: checkinsByHabit[habit.id] ?? const <String>{},
       pausedDates: pausedByHabit[habit.id] ?? const <String>{},
+      skippedDates: skipsByHabit[habit.id] ?? const <String>{},
       frozenDates: {for (final f in freezes) f.date},
       relapseDates: relapsesByHabit[habit.id] ?? const <String>{},
       targetAmount: habit.targetAmount,

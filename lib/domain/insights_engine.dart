@@ -71,6 +71,11 @@ class HabitInsight {
 
   bool get hasHistory => tracked > 0;
   bool get isWeekly => scheduleType == HabitScheduleType.weeklyTarget;
+  bool get isMonthly => scheduleType == HabitScheduleType.monthlyTarget;
+
+  /// Period-based schedules (weekly/monthly): completion is counted per
+  /// period, not per day.
+  bool get isPeriodBased => isWeekly || isMonthly;
   bool get isQuit => kind == HabitKind.quit;
 }
 
@@ -78,8 +83,9 @@ class HabitInsight {
 ///
 /// [checkins] contains `yyyy-MM-dd` keys (presence = checked in), [amounts]
 /// carries logged values for measurable habits, [pausedDates] are vacation
-/// days, [frozenDates] are explicitly placed freezes, and [relapseDates] are
-/// quit-habit relapse events.
+/// days, [skippedDates] are explicit user skips (neutral in exactly the same
+/// way, mirroring the streak engine), [frozenDates] are explicitly placed
+/// freezes, and [relapseDates] are quit-habit relapse events.
 HabitInsight buildHabitInsight({
   required HabitSchedule schedule,
   required HabitKind kind,
@@ -92,6 +98,7 @@ HabitInsight buildHabitInsight({
   required double? targetAmount,
   required Map<String, double> amounts,
   InsightRange range = InsightRange.last30Days,
+  Set<String> skippedDates = const {},
 }) {
   final end = DateTime(today.year, today.month, today.day);
   final start = DateTime(startDate.year, startDate.month, startDate.day);
@@ -107,7 +114,9 @@ HabitInsight buildHabitInsight({
   }
 
   bool isNeutral(String key) =>
-      pausedDates.contains(key) || frozenDates.contains(key);
+      pausedDates.contains(key) ||
+      skippedDates.contains(key) ||
+      frozenDates.contains(key);
 
   if (schedule.type == HabitScheduleType.weeklyTarget) {
     return _weeklyInsight(
@@ -124,8 +133,19 @@ HabitInsight buildHabitInsight({
       first: first,
       end: end,
       pausedDates: pausedDates,
+      skippedDates: skippedDates,
       relapseDates: relapseDates,
       scheduleType: schedule.type,
+    );
+  }
+
+  if (schedule.type == HabitScheduleType.monthlyTarget) {
+    return _monthlyInsight(
+      schedule: schedule,
+      first: first,
+      end: end,
+      isComplete: isComplete,
+      isNeutral: isNeutral,
     );
   }
 
@@ -134,6 +154,7 @@ HabitInsight buildHabitInsight({
     kind: kind,
     first: first,
     end: end,
+    anchor: start,
     isComplete: isComplete,
     isNeutral: isNeutral,
   );
@@ -144,6 +165,7 @@ HabitInsight _dayInsight({
   required HabitKind kind,
   required DateTime first,
   required DateTime end,
+  required DateTime anchor,
   required bool Function(String key) isComplete,
   required bool Function(String key) isNeutral,
 }) {
@@ -153,7 +175,8 @@ HabitInsight _dayInsight({
   var completed = 0;
 
   for (var day = first; !day.isAfter(end); day = nextDay(day)) {
-    if (!schedule.isDueOn(day)) continue;
+    // Every-N-days schedules anchor on the habit's start date.
+    if (!schedule.isDueOn(day, anchor: anchor)) continue;
     final key = formatDate(day);
     if (isNeutral(key)) continue;
     tracked++;
@@ -238,6 +261,57 @@ HabitInsight _weeklyInsight({
   );
 }
 
+/// Monthly-target insight, mirroring [_weeklyInsight] with the calendar
+/// month as the period (locale-independent, like streaks). A shortened
+/// month (window edge or neutral days) needs a proportionally smaller goal.
+HabitInsight _monthlyInsight({
+  required HabitSchedule schedule,
+  required DateTime first,
+  required DateTime end,
+  required bool Function(String key) isComplete,
+  required bool Function(String key) isNeutral,
+}) {
+  final target = schedule.targetPerMonth ?? 1;
+  var tracked = 0;
+  var completed = 0;
+  final checkinsByWeekday = <int, int>{};
+
+  var month = DateTime(first.year, first.month, 1);
+  final lastMonth = DateTime(end.year, end.month, 1);
+  while (!month.isAfter(lastMonth)) {
+    var available = 0;
+    var met = 0;
+    final days = daysInMonth(month.year, month.month);
+    for (var d = 1; d <= days; d++) {
+      final day = DateTime(month.year, month.month, d);
+      if (day.isBefore(first) || day.isAfter(end)) continue;
+      final key = formatDate(day);
+      if (isNeutral(key)) continue;
+      available++;
+      if (isComplete(key)) {
+        met++;
+        checkinsByWeekday[day.weekday] =
+            (checkinsByWeekday[day.weekday] ?? 0) + 1;
+      }
+    }
+    if (available > 0) {
+      tracked++;
+      if (met >= (target < available ? target : available)) completed++;
+    }
+    month = DateTime(month.year, month.month + 1, 1);
+  }
+
+  return HabitInsight(
+    completed: completed,
+    tracked: tracked,
+    bestWeekday: _mostActiveWeekday(checkinsByWeekday),
+    bestWeekdayRate: null,
+    relapses: 0,
+    scheduleType: schedule.type,
+    kind: HabitKind.build,
+  );
+}
+
 int? _mostActiveWeekday(Map<int, int> counts) {
   int? best;
   var bestCount = 0;
@@ -256,6 +330,7 @@ HabitInsight _quitInsight({
   required DateTime first,
   required DateTime end,
   required Set<String> pausedDates,
+  required Set<String> skippedDates,
   required Set<String> relapseDates,
   required HabitScheduleType scheduleType,
 }) {
@@ -264,7 +339,7 @@ HabitInsight _quitInsight({
   var relapses = 0;
   for (var day = first; !day.isAfter(end); day = nextDay(day)) {
     final key = formatDate(day);
-    if (pausedDates.contains(key)) continue;
+    if (pausedDates.contains(key) || skippedDates.contains(key)) continue;
     tracked++;
     if (relapseDates.contains(key)) {
       relapses++;
@@ -281,6 +356,29 @@ HabitInsight _quitInsight({
     scheduleType: scheduleType,
     kind: HabitKind.quit,
   );
+}
+
+/// Change in habit strength over the trailing week: the latest series
+/// score at or before [today] minus the latest score at or before seven
+/// days earlier. Habits younger than a week compare against their first
+/// recorded score. Returns null for an empty series. Series entries are
+/// `(day, score)` records as produced by `computeHabitStrength`, oldest
+/// first (for period habits `day` is the period key).
+double? strengthWeekDelta(
+  List<({DateTime day, double score})> series,
+  DateTime today,
+) {
+  if (series.isEmpty) return null;
+  final end = DateTime(today.year, today.month, today.day);
+  final cutoff = DateTime(end.year, end.month, end.day - 7);
+  var current = series.first;
+  var baseline = series.first;
+  for (final entry in series) {
+    final day = DateTime(entry.day.year, entry.day.month, entry.day.day);
+    if (!day.isAfter(end)) current = entry;
+    if (!day.isAfter(cutoff)) baseline = entry;
+  }
+  return current.score - baseline.score;
 }
 
 /// One routine's aggregate completion standing. Null [key] means Unrouted.

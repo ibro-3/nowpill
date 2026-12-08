@@ -10,6 +10,8 @@ const _kThemeMode = 'settings.themeMode';
 const _kMotionMode = 'settings.motionMode';
 const _kDynamicColor = 'settings.dynamicColor';
 const _kDefaultReminderMinutes = 'settings.defaultReminderMinutes';
+const _kBriefingMorningMinute = 'settings.briefingMorningMinute';
+const _kBriefingEveningMinute = 'settings.briefingEveningMinute';
 const _kWeekStartsOnMonday = 'settings.weekStartsOnMonday';
 const _kLocaleCode = 'settings.localeCode';
 const _kSyncEnabled = 'settings.syncEnabled';
@@ -38,6 +40,8 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
       motionMode: _decodeMotion(prefs.getString(_kMotionMode)),
       dynamicColor: prefs.getBool(_kDynamicColor) ?? true,
       defaultReminderMinutes: prefs.getInt(_kDefaultReminderMinutes),
+      briefingMorningMinute: prefs.getInt(_kBriefingMorningMinute),
+      briefingEveningMinute: prefs.getInt(_kBriefingEveningMinute),
       // Null means "follow the active locale"; only an explicit user choice
       // is stored, so existing installs keep their saved value.
       weekStartsOnMonday: prefs.getBool(_kWeekStartsOnMonday),
@@ -79,6 +83,24 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
     (p, s) => s.defaultReminderMinutes == null
         ? p.remove(_kDefaultReminderMinutes)
         : p.setInt(_kDefaultReminderMinutes, s.defaultReminderMinutes!),
+  );
+
+  void setBriefingMorningMinute(int? minutes) => _update(
+    (s) => minutes == null
+        ? s.clearBriefingMorning()
+        : s.copyWith(briefingMorningMinute: minutes),
+    (p, s) => s.briefingMorningMinute == null
+        ? p.remove(_kBriefingMorningMinute)
+        : p.setInt(_kBriefingMorningMinute, s.briefingMorningMinute!),
+  );
+
+  void setBriefingEveningMinute(int? minutes) => _update(
+    (s) => minutes == null
+        ? s.clearBriefingEvening()
+        : s.copyWith(briefingEveningMinute: minutes),
+    (p, s) => s.briefingEveningMinute == null
+        ? p.remove(_kBriefingEveningMinute)
+        : p.setInt(_kBriefingEveningMinute, s.briefingEveningMinute!),
   );
 
   /// Explicitly sets the calendar week start. Passing [monday] false means

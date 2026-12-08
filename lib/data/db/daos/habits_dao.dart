@@ -17,6 +17,7 @@ part 'habits_dao.g.dart';
     Habits,
     HabitCheckins,
     HabitFreezes,
+    HabitSkips,
     HabitRelapses,
     VacationPeriods,
     VacationScopes,
@@ -80,6 +81,9 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
       final freezes = await (select(
         habitFreezes,
       )..where((f) => f.habitId.equals(id))).get();
+      final skips = await (select(
+        habitSkips,
+      )..where((s) => s.habitId.equals(id))).get();
       final relapses = await (select(
         habitRelapses,
       )..where((r) => r.habitId.equals(id))).get();
@@ -112,6 +116,13 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
               deletedAt: now,
               deviceId: deviceId,
             ),
+          for (final s in skips)
+            TombstonesCompanion.insert(
+              uuid: s.uuid,
+              sourceTable: 'habit_skips',
+              deletedAt: now,
+              deviceId: deviceId,
+            ),
           for (final r in relapses)
             TombstonesCompanion.insert(
               uuid: r.uuid,
@@ -134,6 +145,17 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
                 s.targetUuid.equals(habit.uuid),
           ))
           .go();
+      // Habits stacked after this one lose their (presentation-only) link,
+      // mirroring how deleteRoutine clears routineUuid — never the habit.
+      await (update(
+        habits,
+      )..where((h) => h.stackAfterHabitUuid.equals(habit.uuid))).write(
+        HabitsCompanion(
+          stackAfterHabitId: const Value(null),
+          stackAfterHabitUuid: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
       return (delete(habits)..where((h) => h.id.equals(id))).go();
     });
   }
@@ -347,6 +369,80 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
       return (delete(
         habitFreezes,
       )..where((f) => f.habitId.equals(habitId) & f.date.equals(date))).go();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Habit skips (schema v10)
+  // ---------------------------------------------------------------------------
+
+  /// Explicit skips for a habit, oldest first.
+  Stream<List<HabitSkip>> watchSkips(int habitId) {
+    return (select(habitSkips)
+          ..where((s) => s.habitId.equals(habitId))
+          ..orderBy([(s) => OrderingTerm(expression: s.date)]))
+        .watch();
+  }
+
+  /// All skips across habits (for export).
+  Stream<List<HabitSkip>> watchAllSkips() {
+    return (select(
+      habitSkips,
+    )..orderBy([(s) => OrderingTerm(expression: s.date)])).watch();
+  }
+
+  Future<List<HabitSkip>> getSkips(int habitId) {
+    return (select(habitSkips)
+          ..where((s) => s.habitId.equals(habitId))
+          ..orderBy([(s) => OrderingTerm(expression: s.date)]))
+        .get();
+  }
+
+  /// All skips (for export).
+  Future<List<HabitSkip>> getAllSkips() => select(habitSkips).get();
+
+  /// Records an explicit skip for a day. Returns the new row id, or -1 if one
+  /// already exists for that habit+date (idempotent, mirrors [placeFreeze]).
+  Future<int> skipHabitDay(HabitSkipsCompanion entry) async {
+    final existing =
+        await (select(habitSkips)..where(
+              (s) =>
+                  s.habitId.equals(entry.habitId.value) &
+                  s.date.equals(entry.date.value),
+            ))
+            .getSingleOrNull();
+    if (existing != null) return -1;
+    final habit = await getHabit(entry.habitId.value);
+    if (habit == null) {
+      throw StateError('Cannot skip missing habit ${entry.habitId.value}');
+    }
+    return into(habitSkips).insert(
+      entry.copyWith(habitUuid: Value(habit.uuid)),
+      onConflict: DoNothing(target: [habitSkips.habitId, habitSkips.date]),
+    );
+  }
+
+  /// Removes an explicit skip. Returns rows removed. Tombstones the row so
+  /// the removal propagates to other devices.
+  Future<int> unskipHabitDay(int habitId, String date) async {
+    return attachedDatabase.transaction(() async {
+      final row =
+          await (select(habitSkips)
+                ..where((s) => s.habitId.equals(habitId) & s.date.equals(date)))
+              .getSingleOrNull();
+      if (row == null) return 0;
+      await into(tombstones).insert(
+        TombstonesCompanion.insert(
+          uuid: row.uuid,
+          sourceTable: 'habit_skips',
+          deletedAt: DateTime.now().toUtc(),
+          deviceId: attachedDatabase.deviceId,
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+      return (delete(
+        habitSkips,
+      )..where((s) => s.habitId.equals(habitId) & s.date.equals(date))).go();
     });
   }
 

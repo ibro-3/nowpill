@@ -22,6 +22,7 @@ class ServiceStrings {
     required this.shareBackup,
     required this.pickSyncFolder,
     required this.folderFallback,
+    required this.briefingSummary,
   });
 
   static ServiceStrings current = const ServiceStrings(
@@ -37,7 +38,11 @@ class ServiceStrings {
     shareBackup: 'NowPill backup',
     pickSyncFolder: 'Choose the NowPill sync folder',
     folderFallback: 'Folder',
+    briefingSummary: _defaultBriefingSummary,
   );
+
+  static String _defaultBriefingSummary(int count) =>
+      count == 1 ? '1 habit due today' : '$count habits due today';
 
   final String channelName;
   final String channelDescription;
@@ -51,6 +56,10 @@ class ServiceStrings {
   final String shareBackup;
   final String pickSyncFolder;
   final String folderFallback;
+
+  /// Localized "N habits due today" briefing label, formatted at schedule
+  /// time (the text is baked into the scheduled notification).
+  final String Function(int count) briefingSummary;
 
   static void updateFrom(AppLocalizations l10n) {
     current = ServiceStrings(
@@ -66,6 +75,7 @@ class ServiceStrings {
       shareBackup: l10n.backupShareSubject,
       pickSyncFolder: l10n.syncFolderPickerLabel,
       folderFallback: l10n.syncFolderFallback,
+      briefingSummary: l10n.briefingDueToday,
     );
   }
 }

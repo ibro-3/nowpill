@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:motor/motor.dart';
 
+import '../../../core/motion/app_motion.dart';
+import '../../../core/motion/motion_scheme_provider.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../domain/date_utils.dart';
 
@@ -31,7 +34,8 @@ class WeekDayCarousel extends StatefulWidget {
   State<WeekDayCarousel> createState() => _WeekDayCarouselState();
 }
 
-class _WeekDayCarouselState extends State<WeekDayCarousel> {
+class _WeekDayCarouselState extends State<WeekDayCarousel>
+    with TickerProviderStateMixin {
   static const int _anchorPage = 1000;
 
   /// Widest a single day pill gets. Beyond this the strip stays a fixed size
@@ -49,6 +53,28 @@ class _WeekDayCarouselState extends State<WeekDayCarousel> {
     initialPage: _pageFor(widget.selectedDay),
   );
 
+  /// Drives programmatic page changes with the scheme's spatial spring:
+  /// each tick jumps the [PageController] to the spring's page offset.
+  /// (PageController.animateToPage would need a fixed-duration curve,
+  /// breaking the no-ad-hoc-curves rule documented in doc/motion_audit.md.)
+  late final SingleMotionController _pageMotion = SingleMotionController(
+    motion: MotionTokens.expressive.spatialDefault,
+    vsync: this,
+    initialValue: _pageFor(widget.selectedDay).toDouble(),
+  )..addListener(_applySpringPage);
+
+  /// Tokens last applied to the spring. Updated in [didChangeDependencies]
+  /// (not build), so didUpdateWidget never reads a stale scheme — e.g. a
+  /// reduced-motion toggle landing in the same frame as a day change.
+  MotionTokens _tokens = MotionTokens.expressive;
+
+  void _applySpringPage() {
+    if (!_controller.hasClients) return;
+    final viewport = _controller.position.viewportDimension;
+    if (viewport <= 0) return;
+    _controller.jumpTo(_pageMotion.value * viewport);
+  }
+
   int _pageFor(DateTime day) {
     final week = startOfWeek(dateOnly(day), firstWeekday: widget.firstWeekday);
     return _anchorPage + (daysBetween(_baseWeekStart, week) ~/ 7);
@@ -61,23 +87,41 @@ class _WeekDayCarouselState extends State<WeekDayCarousel> {
   );
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tokens = MotionScope.of(context);
+    // MotionScope hands out the canonical const token sets, so identity is
+    // the guard: only retarget the spring when the scheme actually changed,
+    // not on every dependency notification or parent rebuild.
+    if (identical(tokens, _tokens)) return;
+    _tokens = tokens;
+    _pageMotion.motion = tokens.spatialDefault;
+  }
+
+  @override
   void didUpdateWidget(covariant WeekDayCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
     final dayChanged =
         formatDate(oldWidget.selectedDay) != formatDate(widget.selectedDay);
     if (!dayChanged && oldWidget.firstWeekday == widget.firstWeekday) return;
     final target = _pageFor(widget.selectedDay);
-    if (_controller.hasClients && _controller.page?.round() != target) {
-      _controller.animateToPage(
-        target,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
+    if (!_controller.hasClients) return;
+    if (_controller.page?.round() == target && !_pageMotion.isAnimating) {
+      return;
+    }
+    if (_tokens.reduced) {
+      // Reduced motion: static/instant page change, no travel.
+      _pageMotion.value = target.toDouble();
+      _controller.jumpToPage(target);
+    } else {
+      _pageMotion.motion = _tokens.spatialDefault;
+      _pageMotion.animateTo(target.toDouble());
     }
   }
 
   @override
   void dispose() {
+    _pageMotion.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -100,36 +144,56 @@ class _WeekDayCarouselState extends State<WeekDayCarousel> {
           // Shrink only when seven pills would not fit a narrow phone.
           final cellWidth = math.min(_maxCellWidth, constraints.maxWidth / 7);
           final squircleSize = math.min(_maxSquircle, cellWidth - 6);
-          return PageView.builder(
-            controller: _controller,
-            itemCount: 2001,
-            itemBuilder: (context, page) {
-              final weekStart = _weekStartFor(page);
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 7; i++)
-                    SizedBox(
-                      width: cellWidth,
-                      child: WeekDayChip(
-                        day: DateTime(
-                          weekStart.year,
-                          weekStart.month,
-                          weekStart.day + i,
-                        ),
-                        locale: locale,
-                        selectedKey: selectedKey,
-                        todayKey: todayKey,
-                        hasActivity: widget.hasActivity,
-                        onTap: widget.onSelect,
-                        theme: theme,
-                        cellWidth: cellWidth,
-                        squircleSize: squircleSize,
-                      ),
-                    ),
-                ],
-              );
+          return NotificationListener<ScrollNotification>(
+            // A user drag interrupts any programmatic spring flight: hand
+            // control to the swipe and re-sync the spring to the page the
+            // user grabbed, so a later programmatic move starts from
+            // where the carousel actually is. When a manual fling settles
+            // (scroll end with no spring flight running) re-sync again, so
+            // the spring never targets the grab page from a page away.
+            onNotification: (notification) {
+              if (notification is ScrollStartNotification &&
+                  notification.dragDetails != null &&
+                  _controller.page != null) {
+                _pageMotion.value = _controller.page!;
+              } else if (notification is ScrollEndNotification &&
+                  !_pageMotion.isAnimating &&
+                  _controller.page != null) {
+                _pageMotion.value = _controller.page!;
+              }
+              return false;
             },
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: 2001,
+              itemBuilder: (context, page) {
+                final weekStart = _weekStartFor(page);
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      SizedBox(
+                        width: cellWidth,
+                        child: WeekDayChip(
+                          day: DateTime(
+                            weekStart.year,
+                            weekStart.month,
+                            weekStart.day + i,
+                          ),
+                          locale: locale,
+                          selectedKey: selectedKey,
+                          todayKey: todayKey,
+                          hasActivity: widget.hasActivity,
+                          onTap: widget.onSelect,
+                          theme: theme,
+                          cellWidth: cellWidth,
+                          squircleSize: squircleSize,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           );
         },
       ),

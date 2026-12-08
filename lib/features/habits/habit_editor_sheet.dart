@@ -4,6 +4,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/shape_morph.dart';
+import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_press.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/chip_hit_area.dart';
@@ -12,26 +13,37 @@ import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+import '../../domain/habit_templates.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'habit_icons.dart';
 import 'habit_providers.dart';
+import 'widgets/template_picker.dart';
 
 /// Opens the habit editor sheet. Pass [habit] to edit, or null to create.
-Future<void> showHabitEditor(BuildContext context, {Habit? habit}) {
+/// A [template] pre-fills a *new* habit; nothing is saved until the user
+/// confirms with the editor's save button.
+Future<void> showHabitEditor(
+  BuildContext context, {
+  Habit? habit,
+  HabitTemplate? template,
+}) {
   final l10n = AppLocalizations.of(context);
   return M3EBottomSheet.showAdaptive<void>(
     context,
     title: habit == null ? l10n.newHabit : l10n.editHabit,
     initialValue: M3EBottomSheetValue.expanded,
     expandToFullScreen: true,
-    builder: (context) => HabitEditorForm(habit: habit),
+    builder: (context) => HabitEditorForm(habit: habit, template: template),
   );
 }
 
 class HabitEditorForm extends ConsumerStatefulWidget {
-  const HabitEditorForm({this.habit, super.key});
+  const HabitEditorForm({this.habit, this.template, super.key});
 
   final Habit? habit;
+
+  /// Catalogue template to pre-fill a new habit from (ignored when editing).
+  final HabitTemplate? template;
 
   @override
   ConsumerState<HabitEditorForm> createState() => HabitEditorFormState();
@@ -46,7 +58,12 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late HabitScheduleType _scheduleType;
   late Set<int> _weekdays;
   late int _targetPerWeek;
+  late int _targetPerMonth;
+  late int _intervalDays;
   DateTime? _reminderTime;
+  int? _stackAfterHabitId;
+  String? _stackAfterHabitUuid;
+  int _stackDelayMinutes = 0;
   late FreezeMode _freezeMode;
   late HabitKind _kind;
   DateTime? _quitDate;
@@ -54,6 +71,45 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   bool _saving = false;
 
   bool get _isEdit => widget.habit != null;
+
+  /// Editor-valid ranges for the schedule steppers (local decisions).
+  static const int kMonthlyMin = 1;
+  static const int kMonthlyMax = 31;
+  static const int kIntervalMin = 2;
+  static const int kIntervalMax = 14;
+
+  /// Whether the current (build-kind) schedule selection may be saved.
+  /// Out-of-range stored values (e.g. from an import) stay invalid until
+  /// the user steps them back into range — never silently coerced.
+  bool get _scheduleValid {
+    if (_kind == HabitKind.quit) return true;
+    switch (_scheduleType) {
+      case HabitScheduleType.daily:
+      case HabitScheduleType.weeklyTarget:
+        return true;
+      case HabitScheduleType.weekdays:
+        return _weekdays.isNotEmpty;
+      case HabitScheduleType.monthlyTarget:
+        return _targetPerMonth >= kMonthlyMin && _targetPerMonth <= kMonthlyMax;
+      case HabitScheduleType.everyNDays:
+        return _intervalDays >= kIntervalMin && _intervalDays <= kIntervalMax;
+    }
+  }
+
+  String? _scheduleValidationMessage(AppLocalizations l10n) {
+    if (_scheduleValid) return null;
+    switch (_scheduleType) {
+      case HabitScheduleType.weekdays:
+        return l10n.scheduleValidationWeekdays;
+      case HabitScheduleType.monthlyTarget:
+        return l10n.scheduleValidationMonthly;
+      case HabitScheduleType.everyNDays:
+        return l10n.scheduleValidationInterval;
+      case HabitScheduleType.daily:
+      case HabitScheduleType.weeklyTarget:
+        return null;
+    }
+  }
 
   @override
   void initState() {
@@ -74,13 +130,92 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _scheduleType = h?.scheduleType ?? HabitScheduleType.daily;
     _weekdays = (h?.weekdays ?? const []).toSet();
     _targetPerWeek = h?.targetPerWeek ?? 3;
+    // Stored values are kept as-is (even out-of-range ones from imports):
+    // validation blocks saving until the user fixes them — never coerce.
+    _targetPerMonth = h?.targetPerMonth ?? 1;
+    _intervalDays = h?.intervalDays ?? 2;
     _reminderTime = h?.reminderTime;
+    _stackAfterHabitId = h?.stackAfterHabitId;
+    _stackAfterHabitUuid = h?.stackAfterHabitUuid;
+    _stackDelayMinutes = h?.stackDelayMinutes ?? 0;
     _freezeMode = h?.freezeMode ?? FreezeMode.auto;
     _kind = h?.kind ?? HabitKind.build;
     _quitDate = _kind == HabitKind.quit
         ? (h?.createdAt.toLocal() ?? DateTime.now())
         : null;
     _routineId = h?.routineId;
+  }
+
+  bool _templateApplied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Applying a template needs the localizations, which may only be read
+    // from a dependency ancestor after initState has completed.
+    final template = widget.template;
+    if (!_templateApplied && widget.habit == null && template != null) {
+      _templateApplied = true;
+      _applyTemplateFields(template, AppLocalizations.of(context));
+    }
+  }
+
+  /// Copies a template's fields into the form state. Pure pre-fill: the
+  /// habit is only created once the user taps the editor's save button.
+  void _applyTemplateFields(HabitTemplate template, AppLocalizations l10n) {
+    _name.text = templateNameFor(l10n, template);
+    final amount = template.targetAmount;
+    _targetAmount.text = amount == null
+        ? ''
+        : (amount == amount.roundToDouble()
+              ? amount.toInt().toString()
+              : amount.toString());
+    _iconKey = kHabitIcons.any((h) => h.key == template.iconKey)
+        ? template.iconKey
+        : 'spark';
+    _color = kHabitColors[template.colorRole];
+    _scheduleType = template.scheduleType;
+    _weekdays = (template.weekdays ?? const []).toSet();
+    _targetPerWeek = template.targetPerWeek ?? 3;
+    _targetPerMonth = template.targetPerMonth ?? 1;
+    _intervalDays = template.intervalDays ?? 2;
+    _kind = template.kind;
+    _quitDate = _kind == HabitKind.quit ? DateTime.now() : null;
+  }
+
+  /// Sets (or clears, with null) the stacking parent, keeping the local
+  /// id and its cross-device uuid twin in step.
+  void _setStackTrigger(Habit? trigger) {
+    _stackAfterHabitId = trigger?.id;
+    _stackAfterHabitUuid = trigger?.uuid;
+  }
+
+  Future<void> _pickTemplate() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await M3EDialog.show<HabitTemplate>(
+      context,
+      dialog: M3EDialog(
+        title: l10n.startFromTemplate,
+        content: SizedBox(
+          height: 440,
+          child: SingleChildScrollView(
+            child: TemplatePicker(
+              onPick: (template) => Navigator.of(context).pop(template),
+            ),
+          ),
+        ),
+        actions: [
+          M3EButton(
+            style: M3EButtonStyle.text,
+            label: Text(l10n.cancel),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _applyTemplateFields(picked, l10n));
+    }
   }
 
   Future<void> _createRoutine() async {
@@ -173,9 +308,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty || _saving) return;
-    if (_scheduleType == HabitScheduleType.weekdays && _weekdays.isEmpty) {
-      return;
-    }
+    if (!_scheduleValid) return;
     setState(() => _saving = true);
 
     final repo = ref.read(habitRepositoryProvider);
@@ -197,6 +330,12 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     final target = _scheduleType == HabitScheduleType.weeklyTarget
         ? _targetPerWeek
         : null;
+    final interval = _scheduleType == HabitScheduleType.everyNDays
+        ? _intervalDays
+        : null;
+    final monthly = _scheduleType == HabitScheduleType.monthlyTarget
+        ? _targetPerMonth
+        : null;
     final reminderUtc = _reminderTime?.toUtc();
     final amountText = _targetAmount.text.trim().replaceAll(',', '.');
     final parsedAmount = double.tryParse(amountText);
@@ -217,7 +356,14 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           scheduleType: _scheduleType,
           weekdays: Value(weekdays),
           targetPerWeek: Value(target),
+          intervalDays: Value(interval),
+          targetPerMonth: Value(monthly),
           reminderTime: Value(reminderUtc),
+          stackAfterHabitId: Value(_stackAfterHabitId),
+          stackAfterHabitUuid: Value(_stackAfterHabitUuid),
+          stackDelayMinutes: Value(
+            _stackAfterHabitId == null ? 0 : _stackDelayMinutes,
+          ),
           freezeMode: isQuit ? FreezeMode.auto : _freezeMode,
           targetAmount: Value(targetAmount),
           kind: kind,
@@ -233,7 +379,12 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         scheduleType: _scheduleType,
         weekdays: weekdays,
         targetPerWeek: target,
+        intervalDays: interval,
+        targetPerMonth: monthly,
         reminderTime: reminderUtc,
+        stackAfterHabitId: _stackAfterHabitId,
+        stackAfterHabitUuid: _stackAfterHabitUuid,
+        stackDelayMinutes: _stackAfterHabitId == null ? 0 : _stackDelayMinutes,
         freezeMode: isQuit ? FreezeMode.auto : _freezeMode,
         targetAmount: targetAmount,
         kind: kind,
@@ -249,12 +400,49 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
+    final scheduleError = _scheduleValidationMessage(l10n);
+
+    // Stacking triggers: active build habits other than this one. A stored
+    // trigger that has since been archived stays listed so the current
+    // selection still renders (and can be cleared).
+    final stackTriggers =
+        (ref.watch(activeHabitsProvider).value ?? const <Habit>[])
+            .where((h) => h.kind == HabitKind.build && h.id != widget.habit?.id)
+            .toList();
+    if (_stackAfterHabitId != null &&
+        !stackTriggers.any((h) => h.id == _stackAfterHabitId)) {
+      final stored = (ref.watch(allHabitsProvider).value ?? const <Habit>[])
+          .where((h) => h.id == _stackAfterHabitId)
+          .firstOrNull;
+      if (stored != null) stackTriggers.add(stored);
+    }
+    // Delay presets; a stored non-preset delay (e.g. from an import) stays
+    // listed so the current selection renders.
+    final delayOptions = <int>[0, 5, 15, 30];
+    if (!delayOptions.contains(_stackDelayMinutes)) {
+      delayOptions
+        ..add(_stackDelayMinutes)
+        ..sort();
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: ListView(
         shrinkWrap: true,
         children: [
+          if (!_isEdit) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: M3EButton.icon(
+                key: const ValueKey('editor-start-from-template'),
+                onPressed: _pickTemplate,
+                style: M3EButtonStyle.tonal,
+                icon: const Icon(M3EIcons.auto_awesome),
+                label: Text(l10n.startFromTemplate),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           M3ETextField(
             controller: _name,
             label: l10n.habitName,
@@ -404,31 +592,85 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             _SectionLabel(l10n.schedule, theme),
             const SizedBox(height: 8),
             ConnectedChoiceGroup<HabitScheduleType>(
-              values: HabitScheduleType.values,
+              values: const [
+                HabitScheduleType.daily,
+                HabitScheduleType.weekdays,
+                HabitScheduleType.weeklyTarget,
+                HabitScheduleType.monthlyTarget,
+                HabitScheduleType.everyNDays,
+              ],
               labels: [
                 l10n.scheduleDaily,
                 l10n.scheduleWeekdays,
                 l10n.scheduleWeekly,
+                l10n.scheduleMonthly,
+                l10n.scheduleEveryNDays,
               ],
               selected: _scheduleType,
               onChanged: (value) => setState(() => _scheduleType = value),
             ),
             if (_scheduleType == HabitScheduleType.weekdays) ...[
               const SizedBox(height: 12),
-              _WeekdayPicker(
-                selected: _weekdays,
-                onToggle: (d) => setState(() {
-                  _weekdays.contains(d)
-                      ? _weekdays.remove(d)
-                      : _weekdays.add(d);
-                }),
+              SpringEntrance(
+                child: _WeekdayPicker(
+                  selected: _weekdays,
+                  onToggle: (d) => setState(() {
+                    _weekdays.contains(d)
+                        ? _weekdays.remove(d)
+                        : _weekdays.add(d);
+                  }),
+                ),
               ),
             ],
             if (_scheduleType == HabitScheduleType.weeklyTarget) ...[
               const SizedBox(height: 12),
-              _TargetPicker(
-                value: _targetPerWeek,
-                onChanged: (v) => setState(() => _targetPerWeek = v),
+              SpringEntrance(
+                child: _TargetPicker(
+                  value: _targetPerWeek,
+                  minValue: 1,
+                  maxValue: 7,
+                  valueLabel: l10n.goalPerWeek(_targetPerWeek),
+                  onChanged: (v) => setState(() => _targetPerWeek = v),
+                ),
+              ),
+            ],
+            if (_scheduleType == HabitScheduleType.monthlyTarget) ...[
+              const SizedBox(height: 12),
+              SpringEntrance(
+                child: _TargetPicker(
+                  value: _targetPerMonth,
+                  minValue: kMonthlyMin,
+                  maxValue: kMonthlyMax,
+                  valueLabel: l10n.goalPerMonth(_targetPerMonth),
+                  onChanged: (v) => setState(() => _targetPerMonth = v),
+                ),
+              ),
+            ],
+            if (_scheduleType == HabitScheduleType.everyNDays) ...[
+              const SizedBox(height: 12),
+              SpringEntrance(
+                child: _TargetPicker(
+                  value: _intervalDays,
+                  minValue: kIntervalMin,
+                  maxValue: kIntervalMax,
+                  valueLabel: l10n.everyNDays(_intervalDays),
+                  showGoalPrefix: false,
+                  onChanged: (v) => setState(() => _intervalDays = v),
+                ),
+              ),
+            ],
+            if (scheduleError != null) ...[
+              const SizedBox(height: 8),
+              Semantics(
+                container: true,
+                liveRegion: true,
+                label: scheduleError,
+                child: Text(
+                  scheduleError,
+                  style: theme.typography.baseline.bodySmall.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 20),
@@ -479,6 +721,67 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           ),
           if (_kind == HabitKind.build) ...[
             const SizedBox(height: 20),
+            _SectionLabel(l10n.stackAfterHabit, theme),
+            const SizedBox(height: 8),
+            // 48dp-tall scrollable chip row (ChipHitArea), like the routine
+            // picker above — habit names can outgrow a connected group.
+            SizedBox(
+              height: 48 * MediaQuery.textScalerOf(context).scale(1.0),
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  ChipHitArea(
+                    onTap: () => setState(() => _setStackTrigger(null)),
+                    child: M3EChip(
+                      label: l10n.stackNone,
+                      type: M3EChipType.filter,
+                      selected: _stackAfterHabitId == null,
+                      onPressed: () => setState(() => _setStackTrigger(null)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  for (final trigger in stackTriggers)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChipHitArea(
+                        onTap: () => setState(() => _setStackTrigger(trigger)),
+                        child: M3EChip(
+                          label: trigger.name,
+                          type: M3EChipType.filter,
+                          selected: _stackAfterHabitId == trigger.id,
+                          onPressed: () =>
+                              setState(() => _setStackTrigger(trigger)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_stackAfterHabitId != null) ...[
+              const SizedBox(height: 12),
+              _SectionLabel(l10n.stackDelay, theme),
+              const SizedBox(height: 8),
+              // Filter chips (48dp via ChipHitArea) rather than a connected
+              // group: the group's buttons are 40dp tall.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final minutes in delayOptions)
+                    ChipHitArea(
+                      onTap: () => setState(() => _stackDelayMinutes = minutes),
+                      child: M3EChip(
+                        label: l10n.stackDelayPreset(minutes),
+                        type: M3EChipType.filter,
+                        selected: _stackDelayMinutes == minutes,
+                        onPressed: () =>
+                            setState(() => _stackDelayMinutes = minutes),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 20),
             _SectionLabel(l10n.freezeTokens, theme),
             const SizedBox(height: 8),
             ConnectedChoiceGroup<FreezeMode>(
@@ -501,7 +804,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: M3EButton(
-              onPressed: _saving ? null : _save,
+              onPressed: _saving || scheduleError != null ? null : _save,
               label: Text(_isEdit ? l10n.save : l10n.addHabit),
             ),
           ),
@@ -663,11 +966,44 @@ class _WeekdayPicker extends StatelessWidget {
   }
 }
 
+/// Bounded stepper for the weekly / monthly / interval schedule goals.
+///
+/// Bounds only disable the outward direction: an out-of-range stored
+/// [value] (e.g. from an import) renders as-is so the editor validation can
+/// block saving until the user steps it back into range.
 class _TargetPicker extends StatelessWidget {
-  const _TargetPicker({required this.value, required this.onChanged});
+  const _TargetPicker({
+    required this.value,
+    required this.minValue,
+    required this.maxValue,
+    required this.valueLabel,
+    required this.onChanged,
+    this.showGoalPrefix = true,
+  });
 
   final int value;
+  final int minValue;
+  final int maxValue;
+  final String valueLabel;
   final ValueChanged<int> onChanged;
+  final bool showGoalPrefix;
+
+  Widget _stepButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+  }) {
+    // 48dp hit area around the tonal icon button (ChipHitArea pattern).
+    return ChipHitArea(
+      onTap: onPressed ?? () {},
+      child: M3EIconButton(
+        variant: M3EIconButtonVariant.tonal,
+        icon: Icon(icon),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -675,26 +1011,35 @@ class _TargetPicker extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Row(
       children: [
-        Text(l10n.goal, style: theme.typography.baseline.bodyMedium),
-        const SizedBox(width: 12),
-        M3EIconButton(
-          variant: M3EIconButtonVariant.tonal,
-          icon: const Icon(M3EIcons.remove),
+        if (showGoalPrefix) ...[
+          Text(l10n.goal, style: theme.typography.baseline.bodyMedium),
+          const SizedBox(width: 12),
+        ],
+        _stepButton(
+          icon: M3EIcons.remove,
           tooltip: l10n.decrease,
-          onPressed: value > 1 ? () => onChanged(value - 1) : null,
+          onPressed: value > minValue ? () => onChanged(value - 1) : null,
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            l10n.goalPerWeek(value),
-            style: theme.typography.baseline.titleMedium,
+        // Flexible + scale-down: at 360dp (and at large text scales) the
+        // fixed buttons plus the full value label exceed the row width —
+        // shrink the label instead of overflowing or truncating it.
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                valueLabel,
+                maxLines: 1,
+                style: theme.typography.baseline.titleMedium,
+              ),
+            ),
           ),
         ),
-        M3EIconButton(
-          variant: M3EIconButtonVariant.tonal,
-          icon: const Icon(M3EIcons.add),
+        _stepButton(
+          icon: M3EIcons.add,
           tooltip: l10n.increase,
-          onPressed: value < 7 ? () => onChanged(value + 1) : null,
+          onPressed: value < maxValue ? () => onChanged(value + 1) : null,
         ),
       ],
     );

@@ -193,11 +193,12 @@ class _AppShellState extends ConsumerState<AppShell>
         final useRail =
             width >= AppBreakpoints.compactMax &&
             constraints.maxHeight >= _kShortHeight;
-        // M3 says an expanded rail is best suited to large/extra-large
-        // windows. Keep secondary destinations reachable at 840–1199dp even
-        // though the rail itself is collapsed there.
-        final expanded = width >= AppBreakpoints.largeMin;
-        final showSecondary = width >= AppBreakpoints.mediumMax;
+        // M3's layout reference assigns the standard expanded rail to
+        // expanded windows (840dp and up); medium windows (600–839dp) use
+        // the collapsed rail. The secondary destinations are part of the
+        // expanded rail, so they share this threshold.
+        final expanded = width >= AppBreakpoints.mediumMax;
+        final showSecondary = expanded;
         final index = widget.navigationShell.currentIndex;
         final l10n = AppLocalizations.of(context);
         final railTheme = M3ETheme.of(context);

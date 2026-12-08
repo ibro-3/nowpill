@@ -33,5 +33,24 @@ void main() {
       expect(const HabitSchedule.weekdays([1]).isDayBased, isTrue);
       expect(const HabitSchedule.weeklyTarget(3).isDayBased, isFalse);
     });
+
+    test('everyNDays is day-based and due only on anchored interval days', () {
+      const s = HabitSchedule.everyNDays(2);
+      final anchor = DateTime(2026, 11, 16);
+      expect(s.isDayBased, isTrue);
+      expect(s.isDueOn(DateTime(2026, 11, 16), anchor: anchor), isTrue);
+      expect(s.isDueOn(DateTime(2026, 11, 17), anchor: anchor), isFalse);
+      expect(s.isDueOn(DateTime(2026, 11, 18), anchor: anchor), isTrue);
+      // Without an anchor an interval habit is never silently due.
+      expect(s.isDueOn(DateTime(2026, 11, 16)), isFalse);
+    });
+
+    test('monthlyTarget is due any day and not day-based', () {
+      const s = HabitSchedule.monthlyTarget(10);
+      expect(s.isDayBased, isFalse);
+      expect(s.isDueOn(DateTime(2026, 11, 21)), isTrue);
+      expect(s.isDueOn(DateTime(2026, 11, 22)), isTrue);
+      expect(s.targetPerMonth, 10);
+    });
   });
 }

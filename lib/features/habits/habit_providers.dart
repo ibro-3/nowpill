@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
+import '../../domain/habit_strength_engine.dart';
 import '../../domain/insights_engine.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
@@ -72,6 +73,19 @@ final allCheckinsProvider = StreamProvider<List<HabitCheckin>>((ref) {
 /// All relapse events across quit habits, reactive.
 final allRelapsesProvider = StreamProvider<List<HabitRelapse>>((ref) {
   return ref.watch(habitRepositoryProvider).watchAllRelapses();
+});
+
+/// Explicit user skips for a habit, reactive (schema v10).
+final habitSkipsProvider = StreamProvider.family<List<HabitSkip>, int>((
+  ref,
+  habitId,
+) {
+  return ref.watch(habitRepositoryProvider).watchSkips(habitId);
+});
+
+/// All explicit skips across habits, reactive.
+final allSkipsProvider = StreamProvider<List<HabitSkip>>((ref) {
+  return ref.watch(habitRepositoryProvider).watchAllSkips();
 });
 
 /// Planned vacation ranges, reactive (now scoped in v7).
@@ -170,6 +184,8 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
       ref.watch(habitFreezesProvider(habitId)).value ?? const <HabitFreeze>[];
   final relapses =
       ref.watch(habitRelapsesProvider(habitId)).value ?? const <HabitRelapse>[];
+  final skips =
+      ref.watch(habitSkipsProvider(habitId)).value ?? const <HabitSkip>[];
   final start = habit.createdAt.toLocal();
   final paused = ref.watch(
     pausedDaysProvider((
@@ -182,6 +198,8 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
   );
 
   return replayStreak(
@@ -199,6 +217,64 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
     kind: habit.kind,
     relapses: relapses.map((r) => r.date).toSet(),
     pausedDates: paused,
+    skippedDates: skips.map((s) => s.date).toSet(),
+  );
+});
+
+/// The derived habit-strength score and series, replayed from check-in
+/// history exactly like the streak (see [habitStreakProvider]).
+final habitStrengthProvider = Provider.family<StrengthResult, int>((
+  ref,
+  habitId,
+) {
+  final habit = ref.watch(habitProvider(habitId)).value;
+  if (habit == null) return StrengthResult.empty;
+
+  final checkins =
+      ref.watch(habitCheckinsProvider(habitId)).value ?? const <HabitCheckin>[];
+  final freezes =
+      ref.watch(habitFreezesProvider(habitId)).value ?? const <HabitFreeze>[];
+  final relapses =
+      ref.watch(habitRelapsesProvider(habitId)).value ?? const <HabitRelapse>[];
+  final skips =
+      ref.watch(habitSkipsProvider(habitId)).value ?? const <HabitSkip>[];
+  final start = habit.createdAt.toLocal();
+  final paused = ref.watch(
+    pausedDaysProvider((
+      start: start,
+      habitUuid: habit.uuid,
+      routineUuid: habit.routineUuid,
+    )),
+  );
+  final schedule = scheduleFromFields(
+    type: habit.scheduleType,
+    weekdays: habit.weekdays,
+    targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
+  );
+  // Persisted freeze rows exist only in manual mode; in auto mode the
+  // streak replay derives the bridged dates (and in manual mode replays
+  // the same rows). Union both so token-bridged misses observe the frozen
+  // value instead of 0.0. The streak provider never watches this one, so
+  // there is no dependency cycle.
+  final replayFrozen = ref.watch(habitStreakProvider(habitId)).frozenDates;
+
+  return computeHabitStrength(
+    schedule: schedule,
+    checkins: checkins.map((c) => c.date).toSet(),
+    today: DateTime.now(),
+    startDate: start,
+    targetAmount: habit.targetAmount,
+    amounts: {
+      for (final c in checkins)
+        if (c.amount != null) c.date: c.amount!,
+    },
+    frozenDates: {...freezes.map((f) => f.date), ...replayFrozen},
+    skippedDates: skips.map((s) => s.date).toSet(),
+    pausedDates: paused,
+    kind: habit.kind,
+    relapses: relapses.map((r) => r.date).toSet(),
   );
 });
 
@@ -228,6 +304,8 @@ final habitScheduleProvider = Provider.family<HabitSchedule, int>((
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
   );
 });
 
@@ -247,6 +325,8 @@ final habitInsightProvider =
           ref.watch(habitFreezesProvider(key.habitId)).value ?? const [];
       final relapses =
           ref.watch(habitRelapsesProvider(key.habitId)).value ?? const [];
+      final skips =
+          ref.watch(habitSkipsProvider(key.habitId)).value ?? const [];
       final paused = ref.watch(
         pausedDaysProvider((
           start: habit.createdAt.toLocal(),
@@ -262,6 +342,7 @@ final habitInsightProvider =
         today: DateTime.now(),
         checkins: checkins.map((c) => c.date).toSet(),
         pausedDates: paused,
+        skippedDates: skips.map((s) => s.date).toSet(),
         frozenDates: freezes.map((f) => f.date).toSet(),
         relapseDates: relapses.map((r) => r.date).toSet(),
         targetAmount: habit.targetAmount,

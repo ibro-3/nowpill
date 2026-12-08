@@ -12,5 +12,7 @@ bool habitIsDueOn(Habit habit, DateTime day) {
     type: habit.scheduleType,
     weekdays: habit.weekdays,
     targetPerWeek: habit.targetPerWeek,
-  ).isDueOn(day);
+    intervalDays: habit.intervalDays,
+    targetPerMonth: habit.targetPerMonth,
+  ).isDueOn(day, anchor: habit.createdAt.toLocal());
 }

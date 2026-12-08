@@ -522,3 +522,147 @@ removed end to end (schema v9); `CheckPill` moved to `core/widgets/`.
 `flutter analyze` clean; `flutter test` passes (561 tests, incl. new
 `bubble_burst_test`, the `SpringPress` overshoot regression, and the habits
 entrance settle test); Linux integration (app + backup round-trip) green.
+
+## Competitor-upgrade plan baseline (2026-12-07)
+
+Baseline verification of the complete v0.16 tracker before the M3
+Expressive habit-tracker upgrade (schema/UI changes owned by later tasks).
+No production code changes in this pass.
+
+### Baseline suite
+
+`test/core/plan_baseline_test.dart` (8 tests) pins current behaviour so
+later tasks must supersede it explicitly rather than drift silently:
+
+- Adaptive navigation: at 599dp the shell shows `M3ENavigationBar`; at
+  600dp it swaps to a collapsed `M3ENavigationRail` (the exact M3
+  boundary). Recorded verbatim — later tasks change the *expanded*
+  threshold, not this bar/rail boundary.
+- Expanded rail: collapsed at 1199dp, expanded at 1200dp (`AppBreakpoints.
+  largeMin`). This is the current threshold; the task that moves it must
+  update this test in the same commit.
+- `AppBreakpoints.ofWidth` window classes at 599/600, 839/840, 1199/1200
+  and 1599/1600dp.
+- Motion tokens: `MotionTokens.expressive.spatialFast` is damping ratio
+  0.6 / stiffness 800 (mass 1), identical to `AppMotion.
+  expressiveSpatialFast`; the standard counterpart is 0.9 / 1400 with
+  `reduced: true`.
+- `replayStreak` canonical cases: empty history is zero, a 7-day run earns
+  one freeze token, a freeze bridges one missed day, and a missed day with
+  no tokens resets the streak.
+
+### Grep audit
+
+`grep -rn "Curves\.\|OrientationBuilder\|orientationOf" lib` — **one
+pre-existing match**, not introduced by this pass and contrary to the
+"still token-clean" verdicts above:
+
+- `lib/features/today/widgets/week_day_carousel.dart:74` —
+  `curve: Curves.easeOut` on a 250ms `PageController.animateToPage`.
+  Feature code is otherwise clean: no `OrientationBuilder`/`orientationOf`
+  anywhere in `lib/`, and no `Curves.*` in `lib/core/motion/`. Fixing the
+  carousel to a spring token is left to the later motion tasks; until then
+  this is the single known exception to the no-`Curves.*` rule.
+
+  **Fixed in Task 11 (2026-12-08):** the carousel now drives programmatic
+  page changes with a `SingleMotionController` on
+  `MotionTokens.spatialDefault`, jumping the `PageController` to the
+  spring's page offset each tick; a user drag interrupts the flight and
+  re-syncs the spring to the grabbed page; reduced motion jumps
+  instantly. `grep -rn "Curves\.\|OrientationBuilder\|orientationOf" lib`
+  now returns zero matches.
+
+### Verification
+
+`flutter analyze` clean; full `flutter test` passes (571 tests = the 563
+at v0.16 verified before this pass, plus the 8 new baseline tests).
+
+## M3 breakpoint reconciliation — expanded rail from 840dp (Task 10, 2026-12-08)
+
+Supersedes the 1200dp expanded-rail threshold recorded in the baseline
+section above (and the `plan_baseline_test.dart` assertion that pinned it).
+The expanded rail now starts at the M3 expanded-window threshold, 840dp.
+
+### From M3
+
+- M3's layout reference assigns the standard expanded navigation rail to
+  expanded windows (840–1199dp); medium windows (600–839dp) use the 96dp
+  collapsed rail, and compact windows (<600dp) the navigation bar.
+- Expanded rail width tokens span 220–360dp (`ContainerWidthMinimum 220 /
+  Maximum 360`); the collapsed width token is `ContainerWidth 96`.
+- The former local 1200dp threshold left the 840–1199dp expanded window
+  with a collapsed rail plus a secondary section — inconsistent with the
+  M3 assignment above.
+
+### My design decision (not in M3)
+
+- `expandedWidth` stays pinned at 220dp — the M3 minimum of the published
+  220–360dp range — so every expanded item container keeps one footprint.
+- The short-height fallback (`_kShortHeight = 500` in `app_shell.dart`) is
+  retained: M3 publishes width breakpoints, not height thresholds, so
+  short landscape windows still keep the compact bar even when wide enough
+  for a rail.
+- Search and Archived habits form the expanded rail's secondary section;
+  grouping those destinations there is ours (M3 positions the expanded
+  rail as the navigation-drawer replacement).
+
+### Verification
+
+`test/features/rail_threshold_test.dart` pins the full matrix at
+320/599/600/839/840/1199/1200/1599/1600dp (bar <600, collapsed rail
+600–839, expanded rail ≥840 with the secondary destinations present), plus
+a resize 840 → 500 → 840 check that branch and scroll state survive.
+`test/core/plan_baseline_test.dart`'s expanded-rail baseline now expects
+the 840dp threshold; its 599/600 bar/rail boundary test is unchanged.
+
+## M3 Expressive habit-tracker upgrade — final pass (Task 11, 2026-12-08)
+
+Closes the competitor-upgrade plan (schema v10: schedules, skips,
+strength, stacking, time blocks, templates/share card, briefings). No new
+tokens: every new surface rides the existing `MotionTokens` via
+`MotionScope`, and `grep -rn "Curves\.\|OrientationBuilder\|orientationOf"
+lib` now returns **zero matches** (the baseline exception above is fixed:
+the week carousel springs its page offset on `spatialDefault`, a user
+drag interrupts and re-syncs the spring, and reduced motion jumps
+instantly — arrival overshoot past the target page is clamped by the
+`PageController` itself).
+
+### From M3
+
+- Geometry (tile scale, label travel, page offset) rides spatial springs
+  and may overshoot; opacity/color/shade ride critically damped effects
+  springs and never do (tile strip fill = `effectsFast`, scale =
+  `spatialFast`; floating label rise vs fade split the same way).
+- Accent colors remain *fills* only, paired through `AppSurfaces.fill` /
+  `onAccent` so full-strength tiles clear 3:1; no accent-colored text.
+- The expanded rail starts at 840dp (previous section); connected
+  button groups continue to collapse overflowing schedule options into
+  their overflow menu instead of truncating labels.
+
+### My design decision (not in M3)
+
+- **Alpha values:** paused-tile outline at 0.7 alpha of `outline`;
+  unselected month labels in the week carousel at 0.72 alpha of
+  `onSurfaceVariant`; frozen tiles are a 50% `Color.lerp` toward the
+  habit color on a smaller square; relapsed days lerp 0.55 toward
+  `error`, missed days 0.25. M3 publishes contrast floors, not these
+  decorative alphas.
+- **Shade steps:** measurable-day fractions quantize to
+  0 / 0.2 / 0.4 / 0.6 / 0.8 / 1.0 (any positive amount reads at least the
+  0.2 step) blended from `surfaceContainerHighest` toward the habit
+  color; the 1.0 step always passes through `AppSurfaces.fill`.
+- **Tile caps:** strip tiles are capped to 4–14dp by container width;
+  below 320dp container width the strip drops from 5 weeks to 3 rather
+  than shrinking tiles under 4dp. The strip carries exactly one
+  semantics node (the "X of last N days" summary); tiles are decoration.
+- **Floating-label travel:** the check-in "+1" rises 24dp on the spatial
+  spring while fading on the effects spring, and is removed entirely
+  under reduced motion (no travelling label at all).
+
+### Verification
+
+`flutter analyze` clean; full `flutter test` green including the new
+sync-skip merge matrix (skip survives B→A, deleted-habit skips never
+resurrect), the carousel spring/reduced-motion tests, the briefing
+calendar-arithmetic tests, and the 360dp editor test; Linux integration
+(backup round-trip + perf budgets) re-run unchanged at p90 ≤ 32ms.

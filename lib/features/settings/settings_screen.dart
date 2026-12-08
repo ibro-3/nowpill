@@ -253,6 +253,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .setDefaultReminderMinutes(picked.hour * 60 + picked.minute);
   }
 
+  Future<void> _pickBriefing({required bool morning}) async {
+    final settings = ref.read(currentSettingsProvider);
+    final minutes = morning
+        ? settings.briefingMorningMinute
+        : settings.briefingEveningMinute;
+    final picked = await M3ETimePicker.show(
+      context,
+      initialTime: M3ETime(
+        hour: minutes == null ? (morning ? 8 : 20) : minutes ~/ 60,
+        minute: minutes == null ? 0 : minutes % 60,
+      ),
+    );
+    if (picked == null) return;
+    final value = picked.hour * 60 + picked.minute;
+    final notifier = ref.read(appSettingsProvider.notifier);
+    if (morning) {
+      notifier.setBriefingMorningMinute(value);
+    } else {
+      notifier.setBriefingEveningMinute(value);
+    }
+    // Re-plan immediately so the new briefing replaces the old schedule.
+    await ref.read(reminderCoordinatorProvider).rescheduleAll();
+  }
+
+  Future<void> _clearBriefing({required bool morning}) async {
+    final notifier = ref.read(appSettingsProvider.notifier);
+    if (morning) {
+      notifier.setBriefingMorningMinute(null);
+    } else {
+      notifier.setBriefingEveningMinute(null);
+    }
+    await ref.read(reminderCoordinatorProvider).rescheduleAll();
+  }
+
+  Widget _briefingTimeRow({
+    required M3EThemeData theme,
+    required String title,
+    required int? minutes,
+    required String setLabel,
+    required String clearTooltip,
+    required VoidCallback onPick,
+    required VoidCallback onClear,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.typography.baseline.titleMedium),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: M3EButton.icon(
+                onPressed: onPick,
+                style: M3EButtonStyle.tonal,
+                icon: const Icon(M3EIcons.notifications),
+                label: Text(
+                  minutes == null ? setLabel : _formatMinutes(minutes),
+                ),
+              ),
+            ),
+            if (minutes != null) ...[
+              const SizedBox(width: 8),
+              M3EIconButton(
+                variant: M3EIconButtonVariant.standard,
+                icon: const Icon(M3EIcons.close),
+                tooltip: clearTooltip,
+                onPressed: onClear,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
   Future<void> _export() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -547,6 +622,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ],
                       ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.briefingDesc,
+                      style: theme.typography.baseline.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _briefingTimeRow(
+                      theme: theme,
+                      title: l10n.briefingMorning,
+                      minutes: settings.briefingMorningMinute,
+                      setLabel: l10n.setMorningBriefing,
+                      clearTooltip: l10n.clearMorningBriefing,
+                      onPick: () => _pickBriefing(morning: true),
+                      onClear: () => _clearBriefing(morning: true),
+                    ),
+                    const SizedBox(height: 20),
+                    _briefingTimeRow(
+                      theme: theme,
+                      title: l10n.briefingEvening,
+                      minutes: settings.briefingEveningMinute,
+                      setLabel: l10n.setEveningBriefing,
+                      clearTooltip: l10n.clearEveningBriefing,
+                      onPick: () => _pickBriefing(morning: false),
+                      onClear: () => _clearBriefing(morning: false),
                     ),
                     const SizedBox(height: 20),
                     _SwitchRow(

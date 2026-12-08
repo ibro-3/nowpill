@@ -111,6 +111,27 @@
   "time": "Time",
   "setReminder": "Set reminder",
   "clearReminder": "Clear reminder",
+  "stackAfterHabit": "After habit",
+  "@stackAfterHabit": {
+    "description": "Habit editor section label: this habit is prompted after another habit is completed."
+  },
+  "stackNone": "None",
+  "@stackNone": {
+    "description": "Stacking picker option: no trigger habit."
+  },
+  "stackDelay": "Delay",
+  "@stackDelay": {
+    "description": "Habit editor label for the delay after the trigger habit is completed."
+  },
+  "stackDelayPreset": "{minutes} min",
+  "@stackDelayPreset": {
+    "description": "Delay preset in minutes after the trigger habit is completed.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "New habit",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -136,8 +157,46 @@
   "scheduleDaily": "Daily",
   "scheduleWeekdays": "Weekdays",
   "scheduleWeekly": "Weekly",
+  "scheduleMonthly": "Monthly target",
+  "@scheduleMonthly": {
+    "description": "Schedule picker option: complete the habit a set number of times per calendar month."
+  },
+  "scheduleEveryNDays": "Every N days",
+  "@scheduleEveryNDays": {
+    "description": "Schedule picker option: the habit is due every N days (stepper chooses N)."
+  },
+  "scheduleValidationWeekdays": "Pick at least one scheduled day.",
+  "@scheduleValidationWeekdays": {
+    "description": "Inline editor validation shown when the Weekdays schedule has no day selected."
+  },
+  "scheduleValidationMonthly": "Monthly target must be between 1 and 31.",
+  "@scheduleValidationMonthly": {
+    "description": "Inline editor validation shown when the monthly target is outside 1-31."
+  },
+  "scheduleValidationInterval": "Interval must be between 2 and 14 days.",
+  "@scheduleValidationInterval": {
+    "description": "Inline editor validation shown when the every-N-days interval is outside 2-14."
+  },
   "everyDay": "Every day",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perMonth": "{value, plural, =1{1× per month} other{{value}× per month}}",
+  "@perMonth": {
+    "description": "Schedule label for a monthly-target habit: how many completions per calendar month.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "everyNDays": "{value, plural, =1{Every day} other{Every {value} days}}",
+  "@everyNDays": {
+    "description": "Schedule label for an every-N-days habit: one completion every N days.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -155,6 +214,15 @@
   "goal": "Goal:",
   "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
   "@goalPerWeek": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "goalPerMonth": "{value, plural, =1{1× / month} other{{value}× / month}}",
+  "@goalPerMonth": {
+    "description": "Monthly stepper value in the habit editor: completions per calendar month.",
     "placeholders": {
       "value": {
         "type": "int"
@@ -213,6 +281,10 @@
   },
   "unitDay": "day",
   "unitWeek": "week",
+  "unitMonth": "month",
+  "@unitMonth": {
+    "description": "Singular month unit used in token-earn hints (e.g. 'earn a token every 2 months')."
+  },
   "heatmapHintAuto": "Tap a day within the last 30 days to backfill a check-in.",
   "heatmapHintManual": "Tap a day within the last 30 days to backfill or freeze it.",
   "archive": "Archive",
@@ -278,6 +350,43 @@
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
   "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
+  "briefingMorning": "Morning briefing",
+  "@briefingMorning": {
+    "description": "Settings row label for the morning summary notification time."
+  },
+  "briefingEvening": "Evening briefing",
+  "@briefingEvening": {
+    "description": "Settings row label for the evening summary notification time."
+  },
+  "briefingDesc": "A daily summary of habits due.",
+  "@briefingDesc": {
+    "description": "Settings description for the daily morning/evening briefing notifications."
+  },
+  "setMorningBriefing": "Set morning briefing",
+  "@setMorningBriefing": {
+    "description": "Button label shown when no morning briefing time is set."
+  },
+  "setEveningBriefing": "Set evening briefing",
+  "@setEveningBriefing": {
+    "description": "Button label shown when no evening briefing time is set."
+  },
+  "clearMorningBriefing": "Clear morning briefing",
+  "@clearMorningBriefing": {
+    "description": "Tooltip for clearing the morning briefing time."
+  },
+  "clearEveningBriefing": "Clear evening briefing",
+  "@clearEveningBriefing": {
+    "description": "Tooltip for clearing the evening briefing time."
+  },
+  "briefingDueToday": "{count, plural, =1{1 habit due today} other{{count} habits due today}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
@@ -639,6 +748,25 @@
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
+  "a11yHeatmapSkipped": "Skipped",
+  "@a11yHeatmapSkipped": {
+    "description": "Screen-reader label for a heatmap day the user explicitly skipped."
+  },
+  "a11yTileStripSummary": "{name}: {completed} of last {total, plural, =1{1 day} other{{total} days}}",
+  "@a11yTileStripSummary": {
+    "description": "Screen-reader summary for a habit card's tile strip: how many of the tracked days in the strip window are fully done. {total} is the elapsed tracked days shown (up to 35).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
@@ -649,6 +777,65 @@
   "@a11yInsightProgress": {
     "placeholders": {
       "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthTitle": "Strength",
+  "@strengthTitle": {
+    "description": "Title of the habit-strength score card on the detail screen."
+  },
+  "strengthUpThisWeek": "Up {delta} this week",
+  "@strengthUpThisWeek": {
+    "description": "Visible week-over-week strength gain on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthDownThisWeek": "Down {delta} this week",
+  "@strengthDownThisWeek": {
+    "description": "Visible week-over-week strength loss on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthSameThisWeek": "No change this week",
+  "@strengthSameThisWeek": {
+    "description": "Visible note when the strength score is unchanged this week."
+  },
+  "a11yStrengthUp": "Strength {score} out of 100, up {delta} this week",
+  "@a11yStrengthUp": {
+    "description": "Screen-reader announcement of the strength score and its weekly gain.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthDown": "Strength {score} out of 100, down {delta} this week",
+  "@a11yStrengthDown": {
+    "description": "Screen-reader announcement of the strength score and its weekly loss.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthSame": "Strength {score} out of 100, no change this week",
+  "@a11yStrengthSame": {
+    "description": "Screen-reader announcement of the strength score when it is unchanged this week.",
+    "placeholders": {
+      "score": {
         "type": "int"
       }
     }
@@ -694,6 +881,65 @@
       }
     }
   },
+  "anyTime": "Any time",
+  "@anyTime": {
+    "description": "Today section header for habits that belong to no routine (and therefore to no time block)."
+  },
+  "skipToday": "Skip today",
+  "@skipToday": {
+    "description": "Action label for explicitly skipping a due habit for the selected day. Also the confirmation dialog's action button."
+  },
+  "a11ySkipToday": "Skip {name} today",
+  "@a11ySkipToday": {
+    "description": "Screen-reader/tooltip label for the Skip action on one habit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skipTodayBody": "Skip {name} for today? It will not count as a miss.",
+  "@skipTodayBody": {
+    "description": "Confirmation body explaining that an explicit skip is neutral (not a miss, no freeze token spent).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "habitSkipped": "Skipped {name} for today.",
+  "@habitSkipped": {
+    "description": "Snackbar message after a habit was explicitly skipped for today; shown with an Undo action.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "timeBlockNow": "Now",
+  "@timeBlockNow": {
+    "description": "Badge on the Today section whose routine time block contains the current time."
+  },
+  "routineBlockStart": "Starts",
+  "@routineBlockStart": {
+    "description": "Label for the routine editor's time-block start picker."
+  },
+  "routineBlockEnd": "Ends",
+  "@routineBlockEnd": {
+    "description": "Label for the routine editor's time-block end picker."
+  },
+  "routineBlockUnset": "Not set",
+  "@routineBlockUnset": {
+    "description": "Placeholder shown on a routine time-block picker button when no time is chosen."
+  },
+  "routineBlockClear": "Clear time block",
+  "@routineBlockClear": {
+    "description": "Tooltip for clearing one endpoint of a routine's time block in the editor."
+  },
+  "routineBlockInvalid": "Start must be before end, and both times are required.",
+  "@routineBlockInvalid": {
+    "description": "Validation message when a routine time block has only one endpoint or the start is not before the end."
+  },
   "a11yExpandPaused": "Show habits paused for vacation",
   "a11yResizePanes": "Resize panes",
   "detailEmptyTitle": "Select a habit",
@@ -733,6 +979,18 @@
     }
   },
   "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightMonths": "{tracked, plural, =1{{completed} of 1 month} other{{completed} of {tracked} months}}",
+  "@insightMonths": {
+    "description": "Monthly-target insight detail: completed months out of tracked months in the window.",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "tracked": {
+        "type": "int"
+      }
+    }
+  },
   "@insightWeeks": {
     "placeholders": {
       "completed": {
@@ -879,5 +1137,105 @@
   "lockFailed": "Couldn't unlock. Try again.",
   "lockCancelled": "Unlock was cancelled.",
   "lockLockedOut": "Too many attempts. Try again later.",
-  "lockUnavailable": "Device lock isn't available. Check your device settings."
+  "lockUnavailable": "Device lock isn't available. Check your device settings.",
+  "templateCategoryHealth": "Health",
+  "@templateCategoryHealth": {
+    "description": "Header for the Health group in the habit template picker."
+  },
+  "templateCategoryMind": "Mind",
+  "@templateCategoryMind": {
+    "description": "Header for the Mind group in the habit template picker."
+  },
+  "templateCategoryWork": "Work",
+  "@templateCategoryWork": {
+    "description": "Header for the Work group in the habit template picker."
+  },
+  "templateCategoryHome": "Home",
+  "@templateCategoryHome": {
+    "description": "Header for the Home group in the habit template picker."
+  },
+  "templateCategoryQuit": "Quit",
+  "@templateCategoryQuit": {
+    "description": "Header for the Quit group in the habit template picker."
+  },
+  "templateStretch": "Stretch for five minutes",
+  "@templateStretch": {
+    "description": "Habit template name: a short morning stretch."
+  },
+  "templateVitamins": "Take vitamins",
+  "@templateVitamins": {
+    "description": "Habit template name: taking vitamins every other day."
+  },
+  "templateWalk": "Take a short walk",
+  "@templateWalk": {
+    "description": "Habit template name: a short walk on weekday lunch breaks or commutes."
+  },
+  "templateMeditate": "Sit quietly for a few minutes",
+  "@templateMeditate": {
+    "description": "Habit template name: a brief seated meditation."
+  },
+  "templateJournal": "Write three lines in a journal",
+  "@templateJournal": {
+    "description": "Habit template name: writing three lines in a journal."
+  },
+  "templateScreenFree": "Keep the last hour screen-free",
+  "@templateScreenFree": {
+    "description": "Habit template name: no screens during the last hour before bed."
+  },
+  "templateStudy": "Study one small topic",
+  "@templateStudy": {
+    "description": "Habit template name: studying one small topic on weekdays."
+  },
+  "templateFocus": "Do one focused work block",
+  "@templateFocus": {
+    "description": "Habit template name: one focused work block on weekdays."
+  },
+  "templatePlanWeek": "Plan the week ahead",
+  "@templatePlanWeek": {
+    "description": "Habit template name: planning the week, four times a week."
+  },
+  "templateShutdown": "Close the day with a shutdown ritual",
+  "@templateShutdown": {
+    "description": "Habit template name: an end-of-workday shutdown ritual on weekdays."
+  },
+  "templateTidy": "Tidy one surface",
+  "@templateTidy": {
+    "description": "Habit template name: tidying a single surface at home."
+  },
+  "templateWashUp": "Wash up after meals",
+  "@templateWashUp": {
+    "description": "Habit template name: washing dishes after meals."
+  },
+  "templateHouseplants": "Water the houseplants",
+  "@templateHouseplants": {
+    "description": "Habit template name: watering houseplants twice a week."
+  },
+  "templateNoSugar": "No added sugar",
+  "@templateNoSugar": {
+    "description": "Quit-habit template name: avoiding added sugar."
+  },
+  "templateNoScrolling": "No endless scrolling",
+  "@templateNoScrolling": {
+    "description": "Quit-habit template name: avoiding endless social-media scrolling."
+  },
+  "startFromTemplate": "Start from a template",
+  "@startFromTemplate": {
+    "description": "Habit editor entry that opens the template picker; picking one pre-fills the editor."
+  },
+  "templateMoreTitle": "More ideas to try",
+  "@templateMoreTitle": {
+    "description": "Onboarding section header above the additional habit templates."
+  },
+  "onboardingTemplateHint": "Tap a template to make it yours in the editor first.",
+  "@onboardingTemplateHint": {
+    "description": "Hint under the onboarding template section explaining that tapping opens the editor for confirmation."
+  },
+  "shareYearCard": "Share year card",
+  "@shareYearCard": {
+    "description": "Overflow menu action on the habit detail screen that renders and shares a year-card image."
+  },
+  "shareYearCardFailed": "Could not create the year card. Please try again.",
+  "@shareYearCardFailed": {
+    "description": "Snackbar shown when rendering or sharing the year card fails."
+  }
 }

@@ -1,5 +1,53 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Database schema v10** — interval and monthly-target schedule fields,
+  explicit habit skips, habit stacking links, and routine time blocks.
+  Existing habits keep their classic schedules (new fields null, stack
+  delay 0) and routines stay unblocked, so every derived streak is
+  unchanged by the migration.
+- **Strength score** — a 0–100 habit-strength card on the detail screen
+  with a 30-day trend chart and a week-over-week delta; skipped days are
+  neutral. Check-ins float a "+1" score label on Today and Habits.
+- **Schedules** — habits can now repeat every N days (anchored on the
+  creation date) or aim at a monthly target (1–31 per calendar month,
+  fully-paused months excused), alongside daily, weekdays, and
+  weekly-target.
+- **Time blocks** — routines can carry a start/end window; Today groups
+  due habits into those blocks (plus an "any time" section) and
+  highlights the current block.
+- **Habit stacking** — a habit can be prompted a chosen delay (0/5/15/30
+  minutes) after another habit is checked in, via notification; cycles
+  are allowed and never loop.
+- **Explicit skips** — skip today from a habit card's overflow menu (or
+  Today) with undo; a skipped day is neutral in streaks, strength, and
+  insights, and syncs like a freeze.
+- **Templates & share card** — a starter-template catalogue in the habit
+  editor (including interval/monthly/quit/measurement presets), and a
+  shareable rendered year-card image for a habit.
+- **Briefings** — optional morning/evening summary notifications with
+  the count of habits due that day.
+
+### Changed
+- **Backup schema v10** — exports carry the new schedule fields,
+  stacking links (local id + cross-device uuid), routine time blocks,
+  and skips; v1–v9 payloads still import with null/0 defaults. Folder
+  sync merges at schema v10: skips merge last-write-wins with
+  tombstones like freezes, and a deleted habit's skips never resurrect.
+- **Expanded navigation rail from 840dp** (was 1200dp), per M3's
+  expanded-window breakpoint; 600–839dp keeps the collapsed rail.
+
+### Fixed
+- The week-day carousel's page animation is spring-driven (no
+  fixed-duration curve); a user swipe interrupts it, and reduced
+  motion jumps instantly.
+- Briefing scheduling uses calendar-day arithmetic, so fall-back DST
+  days can no longer duplicate or skip a briefing date.
+- The habit editor's schedule stepper no longer overflows at 360dp /
+  large text scales — the value label scales down to fit.
+
 ## v0.16.0 — 2026-12-07
 
 NowPill is now a habit tracker only: the Tasks feature is removed end to end

@@ -38,7 +38,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 9);
+      expect(version, 11);
       expect(await db.select(db.chatNotes).get(), isEmpty);
       final surviving = await db
           .customSelect(

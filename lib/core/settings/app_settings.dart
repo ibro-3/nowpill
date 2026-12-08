@@ -34,6 +34,8 @@ class AppSettings {
     this.motionMode = AppMotionMode.expressive,
     this.dynamicColor = true,
     this.defaultReminderMinutes,
+    this.briefingMorningMinute,
+    this.briefingEveningMinute,
     this.weekStartsOnMonday,
     this.localeCode,
     this.syncEnabled = false,
@@ -54,6 +56,15 @@ class AppSettings {
   /// Default reminder time-of-day for new habits, as minutes since
   /// midnight (e.g. 540 = 09:00). Null = no default reminder.
   final int? defaultReminderMinutes;
+
+  /// Morning briefing time-of-day, as minutes since midnight. Null = no
+  /// morning briefing. The briefing is a summary notification ("3 habits
+  /// due today") computed when reminders are scheduled.
+  final int? briefingMorningMinute;
+
+  /// Evening briefing time-of-day, as minutes since midnight. Null = no
+  /// evening briefing.
+  final int? briefingEveningMinute;
 
   /// First weekday for calendar views. `true` = Monday (ISO), `false` =
   /// Sunday, `null` = follow the active locale (v0.16). Streaks and stats
@@ -95,6 +106,8 @@ class AppSettings {
     AppMotionMode? motionMode,
     bool? dynamicColor,
     int? defaultReminderMinutes,
+    int? briefingMorningMinute,
+    int? briefingEveningMinute,
     bool? weekStartsOnMonday,
     String? localeCode,
     bool? syncEnabled,
@@ -111,6 +124,10 @@ class AppSettings {
       dynamicColor: dynamicColor ?? this.dynamicColor,
       defaultReminderMinutes:
           defaultReminderMinutes ?? this.defaultReminderMinutes,
+      briefingMorningMinute:
+          briefingMorningMinute ?? this.briefingMorningMinute,
+      briefingEveningMinute:
+          briefingEveningMinute ?? this.briefingEveningMinute,
       weekStartsOnMonday: weekStartsOnMonday ?? this.weekStartsOnMonday,
       localeCode: localeCode ?? this.localeCode,
       syncEnabled: syncEnabled ?? this.syncEnabled,
@@ -131,6 +148,50 @@ class AppSettings {
       motionMode: motionMode,
       dynamicColor: dynamicColor,
       defaultReminderMinutes: null,
+      briefingMorningMinute: briefingMorningMinute,
+      briefingEveningMinute: briefingEveningMinute,
+      weekStartsOnMonday: weekStartsOnMonday,
+      localeCode: localeCode,
+      syncEnabled: syncEnabled,
+      syncFolderHandle: syncFolderHandle,
+      onboardingComplete: onboardingComplete,
+      updateCheckMode: updateCheckMode,
+      lastUpdateCheckAt: lastUpdateCheckAt,
+      appLockEnabled: appLockEnabled,
+      screenshotPrivacy: screenshotPrivacy,
+    );
+  }
+
+  /// Returns a copy with the morning briefing cleared.
+  AppSettings clearBriefingMorning() {
+    return AppSettings(
+      themeMode: themeMode,
+      motionMode: motionMode,
+      dynamicColor: dynamicColor,
+      defaultReminderMinutes: defaultReminderMinutes,
+      briefingMorningMinute: null,
+      briefingEveningMinute: briefingEveningMinute,
+      weekStartsOnMonday: weekStartsOnMonday,
+      localeCode: localeCode,
+      syncEnabled: syncEnabled,
+      syncFolderHandle: syncFolderHandle,
+      onboardingComplete: onboardingComplete,
+      updateCheckMode: updateCheckMode,
+      lastUpdateCheckAt: lastUpdateCheckAt,
+      appLockEnabled: appLockEnabled,
+      screenshotPrivacy: screenshotPrivacy,
+    );
+  }
+
+  /// Returns a copy with the evening briefing cleared.
+  AppSettings clearBriefingEvening() {
+    return AppSettings(
+      themeMode: themeMode,
+      motionMode: motionMode,
+      dynamicColor: dynamicColor,
+      defaultReminderMinutes: defaultReminderMinutes,
+      briefingMorningMinute: briefingMorningMinute,
+      briefingEveningMinute: null,
       weekStartsOnMonday: weekStartsOnMonday,
       localeCode: localeCode,
       syncEnabled: syncEnabled,
@@ -150,6 +211,8 @@ class AppSettings {
       motionMode: motionMode,
       dynamicColor: dynamicColor,
       defaultReminderMinutes: defaultReminderMinutes,
+      briefingMorningMinute: briefingMorningMinute,
+      briefingEveningMinute: briefingEveningMinute,
       weekStartsOnMonday: weekStartsOnMonday,
       localeCode: null,
       syncEnabled: syncEnabled,
@@ -169,6 +232,8 @@ class AppSettings {
       motionMode: motionMode,
       dynamicColor: dynamicColor,
       defaultReminderMinutes: defaultReminderMinutes,
+      briefingMorningMinute: briefingMorningMinute,
+      briefingEveningMinute: briefingEveningMinute,
       weekStartsOnMonday: weekStartsOnMonday,
       localeCode: localeCode,
       syncEnabled: false,
@@ -188,6 +253,8 @@ class AppSettings {
         other.motionMode == motionMode &&
         other.dynamicColor == dynamicColor &&
         other.defaultReminderMinutes == defaultReminderMinutes &&
+        other.briefingMorningMinute == briefingMorningMinute &&
+        other.briefingEveningMinute == briefingEveningMinute &&
         other.weekStartsOnMonday == weekStartsOnMonday &&
         other.localeCode == localeCode &&
         other.syncEnabled == syncEnabled &&
@@ -205,6 +272,8 @@ class AppSettings {
     motionMode,
     dynamicColor,
     defaultReminderMinutes,
+    briefingMorningMinute,
+    briefingEveningMinute,
     weekStartsOnMonday,
     localeCode,
     syncEnabled,

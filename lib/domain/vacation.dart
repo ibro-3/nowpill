@@ -123,8 +123,31 @@ bool isWeekFullyPaused({
   required Set<String> pausedDates,
 }) {
   final first = weekStart.isAfter(habitStart) ? weekStart : habitStart;
-  final weekEnd = weekStart.add(const Duration(days: 6));
+  final weekEnd = calendarDayOffset(weekStart, 6);
   final last = weekEnd.isBefore(today) ? weekEnd : today;
+  var day = DateTime(first.year, first.month, first.day);
+  final end = DateTime(last.year, last.month, last.day);
+  if (day.isAfter(end)) return false;
+  while (!day.isAfter(end)) {
+    if (!pausedDates.contains(formatDate(day))) return false;
+    day = nextDay(day);
+  }
+  return true;
+}
+
+/// Whether [monthStart] (the first day of a calendar month) is fully paused:
+/// every active day of that month is in [pausedDates]. Active days are
+/// clamped to the habit's lifetime ([habitStart]) and elapsed time ([today]),
+/// mirroring [isWeekFullyPaused] for monthly-target habits.
+bool isMonthFullyPaused({
+  required DateTime monthStart,
+  required DateTime habitStart,
+  required DateTime today,
+  required Set<String> pausedDates,
+}) {
+  final first = monthStart.isAfter(habitStart) ? monthStart : habitStart;
+  final monthEnd = DateTime(monthStart.year, monthStart.month + 1, 0);
+  final last = monthEnd.isBefore(today) ? monthEnd : today;
   var day = DateTime(first.year, first.month, first.day);
   final end = DateTime(last.year, last.month, last.day);
   if (day.isAfter(end)) return false;

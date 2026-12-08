@@ -11,8 +11,11 @@ import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/deep_link_parser.dart';
+import '../../domain/habit_templates.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../habits/habit_editor_sheet.dart';
 import '../habits/habit_icons.dart';
+import '../habits/widgets/template_picker.dart';
 
 /// A lightweight first-run flow: what the app is, a few starter habits, and
 /// a hand-off to Today. Everything is optional and can be changed later.
@@ -59,6 +62,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _toggleStarter(String key) => setState(() {
     if (!_selected.remove(key)) _selected.add(key);
   });
+
+  /// Opens the editor pre-filled from a catalogue template. The template is
+  /// only created if the user confirms in the editor — tapping a template
+  /// here never creates a habit silently.
+  void _openTemplateEditor(HabitTemplate template) =>
+      showHabitEditor(context, template: template);
 
   Future<void> _finish({required bool seed}) async {
     if (_busy) return;
@@ -255,6 +264,44 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ),
                           ),
                         ),
+                      // The full template catalogue augments the three
+                      // starters above (Drink water / Move / Read stay the
+                      // first Health templates). Tapping one opens the
+                      // editor pre-filled; nothing is created until the
+                      // user confirms there.
+                      const SizedBox(height: 24),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          l10n.templateMoreTitle,
+                          style: theme.typography.emphasized.titleSmall
+                              .copyWith(color: theme.colorScheme.primary),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          l10n.onboardingTemplateHint,
+                          style: theme.typography.baseline.bodySmall.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      // Bounded-height viewport: the catalogue scrolls
+                      // internally so the page (and its Next/Skip actions)
+                      // stays reachable on short screens instead of
+                      // pushing the actions a full catalogue below the fold.
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 300,
+                        child: SingleChildScrollView(
+                          child: TemplatePicker(
+                            excludeIds: const {'water', 'move', 'read'},
+                            onPick: _openTemplateEditor,
+                          ),
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 24),
                     // Wrap instead of Row + Spacer: at 2× text on a compact

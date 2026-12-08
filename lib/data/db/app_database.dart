@@ -12,17 +12,25 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 9 (habit-only: v9 drops the task tables; earlier versions
-/// are historical — v3 sync identity, v4 measurable habits, v6 quit habits +
-/// vacations, v7 routines + scoped vacations, v8 personal chat).
+/// DB schema version 11 (habit-only; the export/sync envelope schema is a
+/// separate axis and stays v10 — see `kExportSchemaVersion` in
+/// export_service.dart: the twin column rides inside habit rows).
+/// v11 only adds `stack_after_habit_uuid` to DBs created by interim v10
+/// builds of this branch (their habits table lacks the column and, sitting
+/// at user_version 10, no migration would ever run for them — no shipped
+/// users). v10 adds interval/monthly schedule fields, habit skips, stacking
+/// links, and routine time blocks; v9 drops the task tables; earlier
+/// versions are historical — v3 sync identity, v4 measurable habits, v6 quit
+/// habits + vacations, v7 routines + scoped vacations, v8 personal chat.
 /// Foreign keys are enabled in [migration] so cascade deletes (checkins,
-/// freezes) work.
+/// freezes, skips) work.
 @DriftDatabase(
   tables: [
     Routines,
     Habits,
     HabitCheckins,
     HabitFreezes,
+    HabitSkips,
     HabitRelapses,
     VacationPeriods,
     VacationScopes,
@@ -43,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -77,6 +85,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 9) {
         await _migrateToV9();
+      }
+      if (from < 10) {
+        await _migrateToV10(m);
+      }
+      if (from < 11) {
+        await _migrateToV11(m);
       }
     },
     beforeOpen: (details) async {
@@ -151,6 +165,56 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         "DELETE FROM tombstones WHERE source_table IN ('tasks', 'subtasks', 'task_lists', 'tags', 'task_tags')",
       );
+    }
+  }
+
+  /// Schema v10: interval/monthly schedule fields, explicit skips, stacking
+  /// links, and routine time blocks. Existing habits keep their classic
+  /// schedules (interval/target/stack fields null, stackDelayMinutes 0) and
+  /// routines stay unblocked (null start/end), so every derived streak is
+  /// byte-identical to v9.
+  Future<void> _migrateToV10(Migrator m) async {
+    if (!await _tableExists('habit_skips')) {
+      await m.createTable(habitSkips);
+    }
+    if (await _tableExists('habits')) {
+      if (!await _columnExists('habits', 'interval_days')) {
+        await m.addColumn(habits, habits.intervalDays);
+      }
+      if (!await _columnExists('habits', 'target_per_month')) {
+        await m.addColumn(habits, habits.targetPerMonth);
+      }
+      if (!await _columnExists('habits', 'stack_after_habit_id')) {
+        await m.addColumn(habits, habits.stackAfterHabitId);
+      }
+      if (!await _columnExists('habits', 'stack_after_habit_uuid')) {
+        await m.addColumn(habits, habits.stackAfterHabitUuid);
+      }
+      if (!await _columnExists('habits', 'stack_delay_minutes')) {
+        await m.addColumn(habits, habits.stackDelayMinutes);
+      }
+    }
+    if (await _tableExists('routines')) {
+      if (!await _columnExists('routines', 'start_minute')) {
+        await m.addColumn(routines, routines.startMinute);
+      }
+      if (!await _columnExists('routines', 'end_minute')) {
+        await m.addColumn(routines, routines.endMinute);
+      }
+    }
+  }
+
+  /// DB schema v11 (export/sync envelope stays v10): interim v10 builds of
+  /// this branch created DBs at user_version 10 whose habits table lacks
+  /// `stack_after_habit_uuid` (added after those DBs were created), and
+  /// `_migrateToV10` never runs again for them (`from < 10` is false), so
+  /// every habits query selecting the twin would fail until the DB is wiped.
+  /// Guarded add here (also safe for from<10 upgraders, where `_migrateToV10`
+  /// already added it). No shipped users.
+  Future<void> _migrateToV11(Migrator m) async {
+    if (await _tableExists('habits') &&
+        !await _columnExists('habits', 'stack_after_habit_uuid')) {
+      await m.addColumn(habits, habits.stackAfterHabitUuid);
     }
   }
 

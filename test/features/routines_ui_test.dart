@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -109,6 +110,51 @@ void main() {
       (await HabitRepository(db).getAllRoutines()).map((r) => r.name),
       contains('Workout'),
     );
+
+    await cleanup(tester);
+  });
+
+  testWidgets('routine editor shows its block and clearing removes it', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final id = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    final routine = (await repo.getAllRoutines()).singleWhere(
+      (r) => r.id == id,
+    );
+    await repo.updateRoutine(
+      routine.copyWith(
+        startMinute: const Value(7 * 60),
+        endMinute: const Value(9 * 60),
+      ),
+    );
+
+    await pumpScreen(
+      tester,
+      const SettingsScreen(),
+      size: const Size(420, 1600),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('routine-edit-$id')),
+      300,
+    );
+    await tester.tap(find.byKey(ValueKey('routine-edit-$id')));
+    await settle(tester);
+
+    // The persisted block is presented in the editor (12h en formatting).
+    expect(find.text('7:00 AM'), findsOneWidget);
+    expect(find.text('9:00 AM'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('routine-block-start-clear')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('routine-block-end-clear')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('routine-save')));
+    await settle(tester);
+
+    final saved = (await repo.getAllRoutines()).singleWhere((r) => r.id == id);
+    expect(saved.startMinute, isNull);
+    expect(saved.endMinute, isNull);
 
     await cleanup(tester);
   });

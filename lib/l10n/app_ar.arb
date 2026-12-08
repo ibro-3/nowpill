@@ -93,6 +93,17 @@
   "time": "الوقت",
   "setReminder": "تحديد تذكير",
   "clearReminder": "مسح التذكير",
+  "stackAfterHabit": "بعد عادة",
+  "stackNone": "لا شيء",
+  "stackDelay": "تأخير",
+  "stackDelayPreset": "{minutes} دقيقة",
+  "@stackDelayPreset": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "عادة جديدة",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -118,8 +129,15 @@
   "scheduleDaily": "يومي",
   "scheduleWeekdays": "أيام العمل",
   "scheduleWeekly": "أسبوعي",
+  "scheduleMonthly": "الهدف الشهري",
+  "scheduleEveryNDays": "كل N يوم",
+  "scheduleValidationWeekdays": "اختر يومًا مجدولًا واحدًا على الأقل.",
+  "scheduleValidationMonthly": "يجب أن يكون الهدف الشهري بين 1 و31.",
+  "scheduleValidationInterval": "يجب أن يكون الفاصل بين يومين و14 يومًا.",
   "everyDay": "كل يوم",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perMonth": "{value, plural, =1{مرة واحدة شهريًا} other{{value} مرات شهريًا}}",
+  "everyNDays": "{value, plural, =1{كل يوم} other{كل {value} أيام}}",
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -136,6 +154,7 @@
   "weekdaySun": "أحد",
   "goal": "الهدف:",
   "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
+  "goalPerMonth": "{value, plural, =1{مرة واحدة في الشهر} other{{value}× في الشهر}}",
   "@goalPerWeek": {
     "placeholders": {
       "value": {
@@ -195,6 +214,7 @@
   },
   "unitDay": "يوم",
   "unitWeek": "أسبوع",
+  "unitMonth": "شهر",
   "heatmapHintAuto": "اضغط يومًا من آخر 30 يومًا لتسجيل حضور سابق.",
   "heatmapHintManual": "اضغط يومًا من آخر 30 يومًا للتسجيل أو الحماية.",
   "archive": "أرشفة",
@@ -259,7 +279,23 @@
   "motionStandard": "Standard",
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
-  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
+  "defaultReminderDesc": "يُملأ مسبقًا عند إضافة تذكير إلى عادة.",
+  "briefingMorning": "ملخص الصباح",
+  "briefingEvening": "ملخص المساء",
+  "briefingDesc": "ملخص يومي للعادات المستحقة.",
+  "setMorningBriefing": "تعيين ملخص الصباح",
+  "setEveningBriefing": "تعيين ملخص المساء",
+  "clearMorningBriefing": "مسح ملخص الصباح",
+  "clearEveningBriefing": "مسح ملخص المساء",
+  "briefingDueToday": "{count, plural, =1{عادة واحدة مستحقة اليوم} other{{count} عادات مستحقة اليوم}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
@@ -615,6 +651,8 @@
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
+  "a11yHeatmapSkipped": "تم التخطي",
+  "a11yTileStripSummary": "{name}: {completed} من آخر {total, plural, =1{يوم واحد} other{{total} يوم}}",
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
@@ -625,6 +663,65 @@
   "@a11yInsightProgress": {
     "placeholders": {
       "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthTitle": "القوة",
+  "@strengthTitle": {
+    "description": "Title of the habit-strength score card on the detail screen."
+  },
+  "strengthUpThisWeek": "ارتفع {delta} هذا الأسبوع",
+  "@strengthUpThisWeek": {
+    "description": "Visible week-over-week strength gain on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthDownThisWeek": "انخفض {delta} هذا الأسبوع",
+  "@strengthDownThisWeek": {
+    "description": "Visible week-over-week strength loss on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthSameThisWeek": "لا تغيير هذا الأسبوع",
+  "@strengthSameThisWeek": {
+    "description": "Visible note when the strength score is unchanged this week."
+  },
+  "a11yStrengthUp": "القوة {score} من 100، ارتفع {delta} هذا الأسبوع",
+  "@a11yStrengthUp": {
+    "description": "Screen-reader announcement of the strength score and its weekly gain.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthDown": "القوة {score} من 100، انخفض {delta} هذا الأسبوع",
+  "@a11yStrengthDown": {
+    "description": "Screen-reader announcement of the strength score and its weekly loss.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthSame": "القوة {score} من 100، لا تغيير هذا الأسبوع",
+  "@a11yStrengthSame": {
+    "description": "Screen-reader announcement of the strength score when it is unchanged this week.",
+    "placeholders": {
+      "score": {
         "type": "int"
       }
     }
@@ -670,6 +767,17 @@
       }
     }
   },
+  "anyTime": "في أي وقت",
+  "skipToday": "تخطي اليوم",
+  "a11ySkipToday": "تخطي {name} اليوم",
+  "skipTodayBody": "تخطي {name} اليوم؟ لن يُحتسب فشلاً.",
+  "habitSkipped": "تم تخطي {name} اليوم.",
+  "timeBlockNow": "الآن",
+  "routineBlockStart": "يبدأ",
+  "routineBlockEnd": "ينتهي",
+  "routineBlockUnset": "غير محدد",
+  "routineBlockClear": "مسح الوقت",
+  "routineBlockInvalid": "يجب أن يكون وقت البدء قبل وقت الانتهاء، وكلاهما مطلوب.",
   "a11yExpandPaused": "Show habits paused for vacation",
   "a11yResizePanes": "Resize panes",
   "detailEmptyTitle": "Select a habit",
@@ -709,6 +817,7 @@
     }
   },
   "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightMonths": "{tracked, plural, =1{{completed} من شهر واحد} other{{completed} من {tracked} أشهر}}",
   "@insightWeeks": {
     "placeholders": {
       "completed": {
@@ -879,5 +988,30 @@
   },
   "@languageArabic": {
     "description": "Endonym for Arabic in the language picker"
-  }
+  },
+  "templateCategoryHealth": "الصحة",
+  "templateCategoryMind": "الذهن",
+  "templateCategoryWork": "العمل",
+  "templateCategoryHome": "المنزل",
+  "templateCategoryQuit": "الإقلاع",
+  "templateStretch": "التمدد لخمس دقائق",
+  "templateVitamins": "تناول الفيتامينات",
+  "templateWalk": "المشي لفترة قصيرة",
+  "templateMeditate": "الجلوس بهدوء لبضع دقائق",
+  "templateJournal": "كتابة ثلاثة أسطر في دفتر يوميات",
+  "templateScreenFree": "إبقاء الساعة الأخيرة خالية من الشاشات",
+  "templateStudy": "دراسة موضوع صغير",
+  "templateFocus": "إنجاز كتلة عمل مركزة",
+  "templatePlanWeek": "تخطيط الأسبوع المقبل",
+  "templateShutdown": "إنهاء اليوم بطقوس إغلاق",
+  "templateTidy": "ترتيب سطح واحد",
+  "templateWashUp": "غسل الصحون بعد الوجبات",
+  "templateHouseplants": "ري نباتات المنزل",
+  "templateNoSugar": "بدون سكر مضاف",
+  "templateNoScrolling": "بدون تمرير لا نهائي",
+  "startFromTemplate": "البدء من قالب",
+  "templateMoreTitle": "أفكار أخرى لتجرّبها",
+  "onboardingTemplateHint": "انقر قالبًا لتعديله قبل إنشائه.",
+  "shareYearCard": "مشاركة بطاقة العام",
+  "shareYearCardFailed": "تعذر إنشاء بطاقة العام. حاول مرة أخرى."
 }

@@ -93,6 +93,17 @@
   "time": "Hora",
   "setReminder": "Definir lembrete",
   "clearReminder": "Limpar lembrete",
+  "stackAfterHabit": "Depois do hábito",
+  "stackNone": "Nenhum",
+  "stackDelay": "Atraso",
+  "stackDelayPreset": "{minutes} min",
+  "@stackDelayPreset": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "newHabit": "Novo hábito",
   "iconSpark": "Spark",
   "iconRun": "Run",
@@ -118,8 +129,15 @@
   "scheduleDaily": "Diária",
   "scheduleWeekdays": "Dias úteis",
   "scheduleWeekly": "Semanal",
+  "scheduleMonthly": "Meta mensal",
+  "scheduleEveryNDays": "A cada N dias",
+  "scheduleValidationWeekdays": "Escolha pelo menos um dia agendado.",
+  "scheduleValidationMonthly": "A meta mensal deve ficar entre 1 e 31.",
+  "scheduleValidationInterval": "O intervalo deve ficar entre 2 e 14 dias.",
   "everyDay": "Todos os dias",
   "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perMonth": "{value, plural, =1{1× por mês} other{{value}× por mês}}",
+  "everyNDays": "{value, plural, =1{Todos os dias} other{A cada {value} dias}}",
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -136,6 +154,7 @@
   "weekdaySun": "Dom",
   "goal": "Meta:",
   "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
+  "goalPerMonth": "{value, plural, =1{1× / mês} other{{value}× / mês}}",
   "@goalPerWeek": {
     "placeholders": {
       "value": {
@@ -195,6 +214,7 @@
   },
   "unitDay": "dia",
   "unitWeek": "semana",
+  "unitMonth": "mês",
   "heatmapHintAuto": "Toque em um dia dos últimos 30 para registrar retroativamente.",
   "heatmapHintManual": "Toque em um dia dos últimos 30 para registrar ou proteger.",
   "archive": "Arquivar",
@@ -259,7 +279,23 @@
   "motionStandard": "Standard",
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
-  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
+  "defaultReminderDesc": "Preenchido ao adicionar um lembrete a um hábito.",
+  "briefingMorning": "Resumo da manhã",
+  "briefingEvening": "Resumo da noite",
+  "briefingDesc": "Um resumo diário de hábitos devidos.",
+  "setMorningBriefing": "Definir resumo da manhã",
+  "setEveningBriefing": "Definir resumo da noite",
+  "clearMorningBriefing": "Limpar resumo da manhã",
+  "clearEveningBriefing": "Limpar resumo da noite",
+  "briefingDueToday": "{count, plural, =1{1 hábito devido hoje} other{{count} hábitos devidos hoje}}",
+  "@briefingDueToday": {
+    "description": "Morning/evening briefing notification text, computed when the briefing is scheduled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "setDefaultValue": "Set default",
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
@@ -615,6 +651,8 @@
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
+  "a11yHeatmapSkipped": "Ignorado",
+  "a11yTileStripSummary": "{name}: {completed} dos últimos {total, plural, =1{1 dia} other{{total} dias}}",
   "settingsRoutines": "Routines",
   "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
   "routineNew": "New routine",
@@ -625,6 +663,65 @@
   "@a11yInsightProgress": {
     "placeholders": {
       "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthTitle": "Força",
+  "@strengthTitle": {
+    "description": "Title of the habit-strength score card on the detail screen."
+  },
+  "strengthUpThisWeek": "Subiu {delta} esta semana",
+  "@strengthUpThisWeek": {
+    "description": "Visible week-over-week strength gain on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthDownThisWeek": "Desceu {delta} esta semana",
+  "@strengthDownThisWeek": {
+    "description": "Visible week-over-week strength loss on the strength card.",
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthSameThisWeek": "Sem alteração esta semana",
+  "@strengthSameThisWeek": {
+    "description": "Visible note when the strength score is unchanged this week."
+  },
+  "a11yStrengthUp": "Força {score} de 100, subiu {delta} esta semana",
+  "@a11yStrengthUp": {
+    "description": "Screen-reader announcement of the strength score and its weekly gain.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthDown": "Força {score} de 100, desceu {delta} esta semana",
+  "@a11yStrengthDown": {
+    "description": "Screen-reader announcement of the strength score and its weekly loss.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yStrengthSame": "Força {score} de 100, sem alteração esta semana",
+  "@a11yStrengthSame": {
+    "description": "Screen-reader announcement of the strength score when it is unchanged this week.",
+    "placeholders": {
+      "score": {
         "type": "int"
       }
     }
@@ -670,6 +767,17 @@
       }
     }
   },
+  "anyTime": "A qualquer hora",
+  "skipToday": "Pular hoje",
+  "a11ySkipToday": "Pular {name} hoje",
+  "skipTodayBody": "Pular {name} hoje? Não conta como falha.",
+  "habitSkipped": "{name} pulado por hoje.",
+  "timeBlockNow": "Agora",
+  "routineBlockStart": "Começa",
+  "routineBlockEnd": "Termina",
+  "routineBlockUnset": "Não definido",
+  "routineBlockClear": "Limpar horário",
+  "routineBlockInvalid": "A hora de início deve ser anterior à de término, e ambas são obrigatórias.",
   "a11yExpandPaused": "Show habits paused for vacation",
   "a11yResizePanes": "Resize panes",
   "detailEmptyTitle": "Select a habit",
@@ -709,6 +817,7 @@
     }
   },
   "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightMonths": "{tracked, plural, =1{{completed} de 1 mês} other{{completed} de {tracked} meses}}",
   "@insightWeeks": {
     "placeholders": {
       "completed": {
@@ -879,5 +988,30 @@
   },
   "@languageArabic": {
     "description": "Endonym for Arabic in the language picker"
-  }
+  },
+  "templateCategoryHealth": "Saúde",
+  "templateCategoryMind": "Mente",
+  "templateCategoryWork": "Trabalho",
+  "templateCategoryHome": "Casa",
+  "templateCategoryQuit": "Parar",
+  "templateStretch": "Alongar-se por cinco minutos",
+  "templateVitamins": "Tomar vitaminas",
+  "templateWalk": "Fazer uma caminhada curta",
+  "templateMeditate": "Sentar em silêncio por alguns minutos",
+  "templateJournal": "Escrever três linhas num diário",
+  "templateScreenFree": "Manter a última hora sem telas",
+  "templateStudy": "Estudar um tema pequeno",
+  "templateFocus": "Fazer um bloco de trabalho concentrado",
+  "templatePlanWeek": "Planear a semana seguinte",
+  "templateShutdown": "Fechar o dia com um ritual de encerramento",
+  "templateTidy": "Arrumar uma superfície",
+  "templateWashUp": "Lavar a louça após as refeições",
+  "templateHouseplants": "Regar as plantas da casa",
+  "templateNoSugar": "Sem açúcar adicionado",
+  "templateNoScrolling": "Sem rolagem infinita",
+  "startFromTemplate": "Começar a partir de um modelo",
+  "templateMoreTitle": "Mais ideias para experimentar",
+  "onboardingTemplateHint": "Toque num modelo para o editar antes de o criar.",
+  "shareYearCard": "Partilhar cartão anual",
+  "shareYearCardFailed": "Não foi possível criar o cartão anual. Tente novamente."
 }

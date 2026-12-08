@@ -29,6 +29,9 @@ class HabitRepository {
   Stream<List<HabitRelapse>> watchRelapses(int habitId) =>
       _habits.watchRelapses(habitId);
   Stream<List<HabitRelapse>> watchAllRelapses() => _habits.watchAllRelapses();
+  Stream<List<HabitSkip>> watchSkips(int habitId) =>
+      _habits.watchSkips(habitId);
+  Stream<List<HabitSkip>> watchAllSkips() => _habits.watchAllSkips();
   Stream<List<VacationPeriod>> watchVacationPeriods() =>
       _habits.watchVacationPeriods();
   Stream<List<Routine>> watchRoutines() => _habits.watchRoutines();
@@ -53,7 +56,19 @@ class HabitRepository {
     int sortOrder = 0,
     HabitKind kind = HabitKind.build,
     DateTime? createdAt,
-  }) {
+    int? intervalDays,
+    int? targetPerMonth,
+    int? stackAfterHabitId,
+    String? stackAfterHabitUuid,
+    int stackDelayMinutes = 0,
+  }) async {
+    // The local stacking id is device-private; keep its uuid twin in step
+    // (resolved from the parent row when only the id was supplied).
+    var resolvedStackUuid = stackAfterHabitUuid;
+    if (stackAfterHabitId != null && resolvedStackUuid == null) {
+      resolvedStackUuid = (await getById(stackAfterHabitId))?.uuid;
+    }
+    if (resolvedStackUuid == null) stackAfterHabitId = null;
     return _habits.insertHabit(
       HabitsCompanion.insert(
         name: name,
@@ -63,6 +78,11 @@ class HabitRepository {
         scheduleType: scheduleType,
         weekdays: Value(weekdays),
         targetPerWeek: Value(targetPerWeek),
+        intervalDays: Value(intervalDays),
+        targetPerMonth: Value(targetPerMonth),
+        stackAfterHabitId: Value(stackAfterHabitId),
+        stackAfterHabitUuid: Value(resolvedStackUuid),
+        stackDelayMinutes: Value(stackDelayMinutes),
         reminderTime: Value(reminderTime),
         freezeMode: Value(freezeMode),
         targetAmount: Value(targetAmount),
@@ -74,7 +94,30 @@ class HabitRepository {
     );
   }
 
-  Future<bool> update(Habit habit) => _habits.updateHabit(habit);
+  Future<bool> update(Habit habit) async {
+    // Keep the stacking uuid twin in step with the local id: fill it from
+    // the parent row when only the id changed, and drop dangling or self
+    // links instead of persisting a pointer at a deleted habit.
+    var normalized = habit;
+    final stackId = habit.stackAfterHabitId;
+    if (stackId != null && habit.stackAfterHabitUuid == null) {
+      final parentUuid = (await getById(stackId))?.uuid;
+      normalized = habit.copyWith(
+        stackAfterHabitId: parentUuid == null
+            ? const Value(null)
+            : Value(stackId),
+        stackAfterHabitUuid: Value(parentUuid),
+      );
+    }
+    if (normalized.stackAfterHabitUuid != null &&
+        normalized.stackAfterHabitUuid == normalized.uuid) {
+      normalized = normalized.copyWith(
+        stackAfterHabitId: const Value(null),
+        stackAfterHabitUuid: const Value(null),
+      );
+    }
+    return _habits.updateHabit(normalized);
+  }
 
   /// Persists a new manual ordering (updatedAt is bumped by the DAO).
   Future<void> reorder(List<int> ids) async {
@@ -113,13 +156,14 @@ class HabitRepository {
   Future<int> delete(int id) => _habits.deleteHabit(id);
 
   /// Deletes a habit and returns a snapshot covering its check-ins, freezes,
-  /// relapses and vacation scopes so Undo can bring all of them back.
+  /// relapses, vacation scopes and skips so Undo can bring all of them back.
   Future<HabitUndoSnapshot?> deleteWithUndo(int id) async {
     final habit = await getById(id);
     if (habit == null) return null;
     final checkins = await _habits.getCheckins(id);
     final freezes = await _habits.getFreezes(id);
     final relapses = await _habits.getRelapses(id);
+    final skips = await _habits.getSkips(id);
     final scopes = (await _habits.getAllVacationScopes())
         .where(
           (scope) =>
@@ -134,6 +178,7 @@ class HabitRepository {
       freezes: freezes,
       relapses: relapses,
       scopes: scopes,
+      skips: skips,
     );
   }
 
@@ -211,6 +256,31 @@ class HabitRepository {
       _habits.removeFreeze(habitId, date);
 
   // ---------------------------------------------------------------------------
+  // Habit skips (schema v10)
+  // ---------------------------------------------------------------------------
+
+  /// Records an explicit skip for a local day (`yyyy-MM-dd`). Idempotent:
+  /// skipping an already-skipped day is a no-op.
+  Future<void> skipHabitDay(int habitId, String date) async {
+    await _habits.skipHabitDay(
+      HabitSkipsCompanion(
+        habitId: Value(habitId),
+        date: Value(date),
+        createdAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  /// Removes an explicit skip for a local day. No-op when not skipped.
+  Future<void> unskipHabitDay(int habitId, String date) async {
+    await _habits.unskipHabitDay(habitId, date);
+  }
+
+  Future<List<HabitSkip>> getSkips(int habitId) => _habits.getSkips(habitId);
+
+  Future<List<HabitSkip>> getAllSkips() => _habits.getAllSkips();
+
+  // ---------------------------------------------------------------------------
   // Quit habits (schema v6)
   // ---------------------------------------------------------------------------
 
@@ -260,14 +330,21 @@ class HabitRepository {
 
   Future<List<Routine>> getAllRoutines() => _habits.getAllRoutines();
 
-  Future<int> createRoutine(String name, int color, {int sortOrder = 0}) =>
-      _habits.insertRoutine(
-        RoutinesCompanion.insert(
-          name: name,
-          color: color,
-          sortOrder: Value(sortOrder),
-        ),
-      );
+  Future<int> createRoutine(
+    String name,
+    int color, {
+    int sortOrder = 0,
+    int? startMinute,
+    int? endMinute,
+  }) => _habits.insertRoutine(
+    RoutinesCompanion.insert(
+      name: name,
+      color: color,
+      sortOrder: Value(sortOrder),
+      startMinute: Value(startMinute),
+      endMinute: Value(endMinute),
+    ),
+  );
 
   Future<bool> updateRoutine(Routine routine) => _habits.updateRoutine(routine);
 
