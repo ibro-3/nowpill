@@ -11,7 +11,7 @@ import '../../core/layout/content_pane.dart';
 import '../../core/motion/ambient_backdrop.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/motion/motion_scheme_provider.dart';
-import '../../core/motion/spring_switcher.dart';
+import '../../core/motion/shared_axis_switcher.dart';
 import '../../core/router/app_router.dart';
 import '../../data/notifications/reminder_coordinator.dart';
 import '../../data/repositories/providers.dart';
@@ -247,10 +247,12 @@ class _AppShellState extends ConsumerState<AppShell>
         }
 
         // The branch keeps its state (IndexedStack); only the incoming
-        // content's opacity/position springs. Cap its width so wide windows
-        // don't stretch every card and text block across the whole screen.
-        final branch = SpringSwitcher(
+        // content slides and fades, from the edge the tab came from. Cap its
+        // width so wide windows don't stretch every card and text block
+        // across the whole screen.
+        final branch = SharedAxisSwitcher(
           switchKey: index,
+          index: index,
           child: AppContentPane(child: widget.navigationShell),
         );
         Widget withBackdrop(Widget child) => Stack(
