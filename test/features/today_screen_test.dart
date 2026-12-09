@@ -9,6 +9,7 @@ import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
 import 'package:nowpill/features/today/selected_day.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/features/today/widgets/confetti_overlay.dart';
@@ -182,7 +183,7 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('a seventh check-in celebrates a streak milestone', (
+  testWidgets('a seventh check-in opens the milestone ceremony once', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -202,18 +203,23 @@ void main() {
     }
 
     await pumpScreen(tester);
-    expect(find.text('7-day streak!'), findsNothing);
+    expect(find.byType(MilestoneCeremony), findsNothing);
     await tester.tap(find.bySemanticsLabel('Check in Meditate').first);
     await settle(tester);
     await settle(tester);
-    expect(find.text('7-day streak!'), findsOneWidget);
+    expect(find.byType(MilestoneCeremony), findsOneWidget);
+    expect(find.text('7 days of showing up'), findsOneWidget);
 
-    // The milestone is one-shot: a later check-in does not repeat the banner.
+    // Dismiss, undo, and check in again: the milestone is consumed, so the
+    // ceremony does not replay.
+    await tester.tap(find.byKey(const ValueKey('milestone-ceremony-dismiss')));
+    await settle(tester);
     await tester.tap(find.bySemanticsLabel('Undo check-in for Meditate'));
     await settle(tester);
+    expect(find.byType(MilestoneCeremony), findsNothing);
     await tester.tap(find.bySemanticsLabel('Check in Meditate').first);
     await settle(tester);
-    expect(find.text('7-day streak!'), findsNothing);
+    expect(find.byType(MilestoneCeremony), findsNothing);
     await cleanup(tester);
   });
 

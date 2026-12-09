@@ -30,6 +30,7 @@ import '../habits/habit_providers.dart';
 import '../habits/mood_sheet.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
+import '../habits/widgets/milestone_ceremony.dart';
 import '../habits/widgets/streak_odometer.dart';
 import '../planner/planner_activity.dart';
 import '../shell/feature_placeholders.dart';
@@ -133,7 +134,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final today = formatDate(_selectedDay);
     if (item.checkedToday) {
       await repo.removeCheckIn(item.habit.id, today);
-      // Undoing the check-in clears the banner; the milestone itself stays
+      // Undoing the check-in clears the ceremony; the milestone itself stays
       // consumed so it cannot fire twice.
       if (mounted) setState(() => _milestone = 0);
     } else {
@@ -143,8 +144,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
   }
 
-  /// Fires a one-shot banner + confetti when a check-in completes a
-  /// 7/30/100-day streak. The persisted flag makes it fire only once.
+  /// Fires the one-shot milestone ceremony when a check-in completes a
+  /// 7/30/100/365-day streak. The persisted flag makes it fire only once.
   Future<void> _celebrateIfMilestone(TodayHabit item) async {
     // The derived provider may still hold the pre-check-in stream value, so
     // replay from freshly read rows instead of waiting for a stream tick.
@@ -190,7 +191,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     setState(() {
       _milestone = milestone;
       _milestoneHabitName = item.habit.name;
-      _confettiToken++;
     });
     unawaited(HapticFeedback.mediumImpact());
   }
@@ -430,255 +430,260 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) => Stack(
           children: [
-            Column(
-              children: [
-                Expanded(
-                  child: CustomScrollView(
-                    slivers: [
-                      // M3 large flexible app bar: the date is the page subtitle,
-                      // and the bar compresses to a small one while scrolling.
-                      M3EAppBar.sliver(
-                        // Let the shell's ambient backdrop show through the bar;
-                        // the package keeps this color at rest and on scroll.
-                        backgroundColor: Colors.transparent,
-                        titleText: l10n.navToday,
-                        // A compact skeleton keeps the collapsed app bar block
-                        // stable in locales whose full date is much longer.
-                        subtitleText: showBarSubtitle
-                            ? AppFormat.weekdayDay(selectedDay, locale)
-                            : null,
-                        variant: showBarSubtitle
-                            ? M3EAppBarVariant.largeFlexible
-                            : M3EAppBarVariant.small,
-                        actions: const [
-                          PlannerAction(),
-                          SearchAction(),
-                          SettingsAction(),
-                        ],
-                      ),
-                      // Week-day strip: swipe a week, tap a day.
-                      SliverToBoxAdapter(
-                        child: Padding(
+            // While hero #2 is up, the dashboard behind it must not keep
+            // keyboard focus: the ceremony is the only interactive surface.
+            ExcludeFocus(
+              excluding: _milestone > 0,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        // M3 large flexible app bar: the date is the page subtitle,
+                        // and the bar compresses to a small one while scrolling.
+                        M3EAppBar.sliver(
+                          // Let the shell's ambient backdrop show through the bar;
+                          // the package keeps this color at rest and on scroll.
+                          backgroundColor: Colors.transparent,
+                          titleText: l10n.navToday,
+                          // A compact skeleton keeps the collapsed app bar block
+                          // stable in locales whose full date is much longer.
+                          subtitleText: showBarSubtitle
+                              ? AppFormat.weekdayDay(selectedDay, locale)
+                              : null,
+                          variant: showBarSubtitle
+                              ? M3EAppBarVariant.largeFlexible
+                              : M3EAppBarVariant.small,
+                          actions: const [
+                            PlannerAction(),
+                            SearchAction(),
+                            SettingsAction(),
+                          ],
+                        ),
+                        // Week-day strip: swipe a week, tap a day.
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppBreakpoints.margin(
+                                constraints.maxWidth,
+                              ),
+                              vertical: 8,
+                            ),
+                            child: WeekDayCarousel(
+                              selectedDay: selectedDay,
+                              firstWeekday: firstWeekday,
+                              onSelect: (day) => ref
+                                  .read(selectedDayProvider.notifier)
+                                  .select(day),
+                              hasActivity: hasActivity,
+                            ),
+                          ),
+                        ),
+                        // M3 layout-grid margins: 16dp compact, 24dp from the
+                        // medium breakpoint the shell uses for its nav rail.
+                        SliverPadding(
                           padding: EdgeInsets.symmetric(
                             horizontal: AppBreakpoints.margin(
                               constraints.maxWidth,
                             ),
-                            vertical: 8,
                           ),
-                          child: WeekDayCarousel(
-                            selectedDay: selectedDay,
-                            firstWeekday: firstWeekday,
-                            onSelect: (day) => ref
-                                .read(selectedDayProvider.notifier)
-                                .select(day),
-                            hasActivity: hasActivity,
-                          ),
-                        ),
-                      ),
-                      // M3 layout-grid margins: 16dp compact, 24dp from the
-                      // medium breakpoint the shell uses for its nav rail.
-                      SliverPadding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: AppBreakpoints.margin(
-                            constraints.maxWidth,
-                          ),
-                        ),
-                        sliver: SliverList(
-                          delegate: SliverChildListDelegate([
-                            _Header(
-                              vm: vm,
-                              theme: theme,
-                              now: now,
-                              date: selectedDay,
-                              showDate: !showBarSubtitle,
-                            ),
-                            const SizedBox(height: 20),
-                            if (ref.watch(isViewingTodayProvider) &&
-                                vm.upNext != null) ...[
-                              SpringEntrance(
-                                key: ValueKey('up-next-${vm.upNext!.habit.id}'),
-                                index: 0,
-                                rise: 12,
-                                child: UpNextCard(
-                                  item: vm.upNext!,
-                                  onRunRoutine: runnerEntry == null
-                                      ? null
-                                      : () => context.pushNamed(
-                                          AppRouteNames.routineRunner,
-                                          pathParameters: {
-                                            'routineId':
-                                                '${runnerEntry.routineId}',
-                                          },
-                                        ),
-                                  runRoutineLabel: runnerEntry?.label,
-                                  stackedAfterName: _stackedAfterName(vm),
-                                  onToggle: () => _toggleUpNext(vm.upNext!),
-                                  onTap: () => context.pushNamed(
-                                    AppRouteNames.habitDetail,
-                                    pathParameters: {
-                                      'id': '${vm.upNext!.habit.id}',
-                                    },
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                            ],
-                            if (onVacation) ...[
-                              _VacationBanner(
+                          sliver: SliverList(
+                            delegate: SliverChildListDelegate([
+                              _Header(
+                                vm: vm,
                                 theme: theme,
-                                message: _vacationBannerMessage(
-                                  activePeriod,
-                                  scopes,
-                                ),
+                                now: now,
+                                date: selectedDay,
+                                showDate: !showBarSubtitle,
                               ),
-                              const SizedBox(height: 16),
-                            ],
-                            if (vm.total == 0 && quitHabits.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 32),
-                                // Creation lives on the Habits tab's FAB; a
-                                // second create target here would duplicate
-                                // the same primary action for assistive tech.
-                                child: FloatingPills(
-                                  icon: M3EIcons.wb_twilight,
-                                  message: l10n.todayEmpty,
-                                ),
-                              )
-                            else ...[
-                              if (vm.allDone) ...[
+                              const SizedBox(height: 20),
+                              if (ref.watch(isViewingTodayProvider) &&
+                                  vm.upNext != null) ...[
                                 SpringEntrance(
-                                  key: const ValueKey('today-all-done-banner'),
+                                  key: ValueKey(
+                                    'up-next-${vm.upNext!.habit.id}',
+                                  ),
                                   index: 0,
                                   rise: 12,
-                                  child: _AllDoneBanner(theme: theme),
-                                ),
-                                const SizedBox(height: 16),
-                              ],
-                              if (_milestone > 0) ...[
-                                SpringEntrance(
-                                  key: const ValueKey('today-milestone-banner'),
-                                  index: 0,
-                                  rise: 12,
-                                  child: _MilestoneBanner(
-                                    theme: theme,
-                                    l10n: l10n,
-                                    days: _milestone,
-                                    habitName: _milestoneHabitName ?? '',
+                                  child: UpNextCard(
+                                    item: vm.upNext!,
+                                    onRunRoutine: runnerEntry == null
+                                        ? null
+                                        : () => context.pushNamed(
+                                            AppRouteNames.routineRunner,
+                                            pathParameters: {
+                                              'routineId':
+                                                  '${runnerEntry.routineId}',
+                                            },
+                                          ),
+                                    runRoutineLabel: runnerEntry?.label,
+                                    stackedAfterName: _stackedAfterName(vm),
+                                    onToggle: () => _toggleUpNext(vm.upNext!),
+                                    onTap: () => context.pushNamed(
+                                      AppRouteNames.habitDetail,
+                                      pathParameters: {
+                                        'id': '${vm.upNext!.habit.id}',
+                                      },
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 16),
                               ],
-                              if (vm.habits.isNotEmpty) ...[
-                                _entrancedSection(0, 'habits', [
-                                  _SectionHeader(
-                                    title: l10n.sectionHabits,
-                                    count: vm.habits.length,
-                                    color: theme.colorScheme.primary,
-                                    theme: theme,
+                              if (onVacation) ...[
+                                _VacationBanner(
+                                  theme: theme,
+                                  message: _vacationBannerMessage(
+                                    activePeriod,
+                                    scopes,
                                   ),
-                                  DayTimeline(
-                                    sections: timelineSections,
-                                    onCheck: (habit) =>
-                                        _toggleUpNext(openById[habit.id]!),
-                                    itemBuilder: (context, habit, onCheck) =>
-                                        _habitRow(
-                                          openById[habit.id]!,
-                                          onCheck: onCheck,
-                                        ),
-                                  ),
-                                  // Done today stays at the bottom of the
-                                  // section so undo and mood stay reachable.
-                                  for (final item in doneHabits)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: _habitRow(item),
-                                    ),
-                                  const SizedBox(height: 12),
-                                ]),
+                                ),
+                                const SizedBox(height: 16),
                               ],
-                              if (quitHabits.isNotEmpty) ...[
-                                _entrancedSection(1, 'quit', [
-                                  _SectionHeader(
-                                    title: l10n.kindQuit,
-                                    count: quitHabits.length,
-                                    color: theme.colorScheme.tertiary,
-                                    theme: theme,
+                              if (vm.total == 0 && quitHabits.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 32),
+                                  // Creation lives on the Habits tab's FAB; a
+                                  // second create target here would duplicate
+                                  // the same primary action for assistive tech.
+                                  child: FloatingPills(
+                                    icon: M3EIcons.wb_twilight,
+                                    message: l10n.todayEmpty,
                                   ),
-                                  for (final habit in quitHabits)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: HabitCard(
-                                        key: ValueKey('today-quit-${habit.id}'),
-                                        habit: habit,
-                                        onTap: () => context.pushNamed(
-                                          AppRouteNames.habitDetail,
-                                          pathParameters: {'id': '${habit.id}'},
-                                        ),
-                                        onCheckIn: () {},
-                                        onLogRelapse: () =>
-                                            _logRelapse(habit.id),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 12),
-                                ]),
-                              ],
-                              if (pausedHabits.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Semantics(
-                                  button: true,
-                                  label: l10n.a11yExpandPaused,
-                                  child: ListTile(
+                                )
+                              else ...[
+                                if (vm.allDone) ...[
+                                  SpringEntrance(
                                     key: const ValueKey(
-                                      'today-paused-disclosure',
+                                      'today-all-done-banner',
                                     ),
-                                    leading: Icon(
-                                      M3EIcons.beach_access,
+                                    index: 0,
+                                    rise: 12,
+                                    child: _AllDoneBanner(theme: theme),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+                                if (vm.habits.isNotEmpty) ...[
+                                  _entrancedSection(0, 'habits', [
+                                    _SectionHeader(
+                                      title: l10n.sectionHabits,
+                                      count: vm.habits.length,
                                       color: theme.colorScheme.primary,
+                                      theme: theme,
                                     ),
-                                    title: Text(
-                                      l10n.todayPausedCount(
-                                        pausedHabits.length,
+                                    DayTimeline(
+                                      sections: timelineSections,
+                                      onCheck: (habit) =>
+                                          _toggleUpNext(openById[habit.id]!),
+                                      itemBuilder: (context, habit, onCheck) =>
+                                          _habitRow(
+                                            openById[habit.id]!,
+                                            onCheck: onCheck,
+                                          ),
+                                    ),
+                                    // Done today stays at the bottom of the
+                                    // section so undo and mood stay reachable.
+                                    for (final item in doneHabits)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        child: _habitRow(item),
                                       ),
+                                    const SizedBox(height: 12),
+                                  ]),
+                                ],
+                                if (quitHabits.isNotEmpty) ...[
+                                  _entrancedSection(1, 'quit', [
+                                    _SectionHeader(
+                                      title: l10n.kindQuit,
+                                      count: quitHabits.length,
+                                      color: theme.colorScheme.tertiary,
+                                      theme: theme,
                                     ),
-                                    trailing: Icon(
-                                      _showPaused
-                                          ? M3EIcons.expand_less
-                                          : M3EIcons.expand_more,
-                                    ),
-                                    onTap: () => setState(
-                                      () => _showPaused = !_showPaused,
+                                    for (final habit in quitHabits)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        child: HabitCard(
+                                          key: ValueKey(
+                                            'today-quit-${habit.id}',
+                                          ),
+                                          habit: habit,
+                                          onTap: () => context.pushNamed(
+                                            AppRouteNames.habitDetail,
+                                            pathParameters: {
+                                              'id': '${habit.id}',
+                                            },
+                                          ),
+                                          onCheckIn: () {},
+                                          onLogRelapse: () =>
+                                              _logRelapse(habit.id),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 12),
+                                  ]),
+                                ],
+                                if (pausedHabits.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Semantics(
+                                    button: true,
+                                    label: l10n.a11yExpandPaused,
+                                    child: ListTile(
+                                      key: const ValueKey(
+                                        'today-paused-disclosure',
+                                      ),
+                                      leading: Icon(
+                                        M3EIcons.beach_access,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      title: Text(
+                                        l10n.todayPausedCount(
+                                          pausedHabits.length,
+                                        ),
+                                      ),
+                                      trailing: Icon(
+                                        _showPaused
+                                            ? M3EIcons.expand_less
+                                            : M3EIcons.expand_more,
+                                      ),
+                                      onTap: () => setState(
+                                        () => _showPaused = !_showPaused,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (_showPaused)
-                                  for (final habit in pausedHabits)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: ListTile(
-                                        key: ValueKey(
-                                          'today-paused-${habit.id}',
+                                  if (_showPaused)
+                                    for (final habit in pausedHabits)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
                                         ),
-                                        leading: Icon(
-                                          habitIconForKey(habit.iconKey),
-                                          // Raw brand colors are ~1.7-2.4:1 on
-                                          // surface; a role color meets 3:1.
-                                          color: theme
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                        child: ListTile(
+                                          key: ValueKey(
+                                            'today-paused-${habit.id}',
+                                          ),
+                                          leading: Icon(
+                                            habitIconForKey(habit.iconKey),
+                                            // Raw brand colors are ~1.7-2.4:1 on
+                                            // surface; a role color meets 3:1.
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                          title: Text(habit.name),
+                                          subtitle: Text(l10n.todayPaused),
                                         ),
-                                        title: Text(habit.name),
-                                        subtitle: Text(l10n.todayPaused),
                                       ),
-                                    ),
+                                ],
                               ],
-                            ],
-                          ]),
+                            ]),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             Positioned.fill(
               child: ConfettiOverlay(
@@ -692,6 +697,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 ],
               ),
             ),
+            // Hero #2: the milestone ceremony sits above the dashboard (and
+            // above the all-done confetti) until dismissed. Undo clears
+            // [_milestone], which removes it.
+            if (_milestone > 0)
+              Positioned.fill(
+                child: MilestoneCeremony(
+                  key: ValueKey('today-milestone-ceremony-$_milestone'),
+                  days: _milestone,
+                  habitName: _milestoneHabitName ?? '',
+                  onDismiss: () => setState(() => _milestone = 0),
+                ),
+              ),
           ],
         ),
       ),
@@ -863,74 +880,6 @@ class _VacationBanner extends StatelessWidget {
                 style: theme.typography.emphasized.titleMedium.copyWith(
                   color: theme.colorScheme.onPrimaryContainer,
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Streak-milestone banner. One-shot per habit milestone; the rest of the
-/// celebration is the shared confetti overlay.
-class _MilestoneBanner extends StatelessWidget {
-  const _MilestoneBanner({
-    required this.theme,
-    required this.l10n,
-    required this.days,
-    required this.habitName,
-  });
-
-  final M3EThemeData theme;
-  final AppLocalizations l10n;
-  final int days;
-  final String habitName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: l10n.milestoneTitle(days),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(AppShape.panel),
-        ),
-        child: Row(
-          children: [
-            M3EShapeContainer(
-              kind: M3EShapeKind.cookie6Sided,
-              width: 40,
-              height: 40,
-              color: theme.colorScheme.primary,
-              child: Icon(
-                M3EIcons.local_fire_department,
-                size: 20,
-                color: theme.colorScheme.onPrimary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.milestoneTitle(days),
-                    style: theme.typography.emphasized.titleMedium.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.milestoneBody(habitName),
-                    style: theme.typography.baseline.bodySmall.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ],
               ),
             ),
           ],

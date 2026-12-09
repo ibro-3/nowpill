@@ -9,7 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract final class MilestoneService {
   const MilestoneService._();
 
-  static const milestones = <int>[7, 30, 100];
+  /// Streak milestones, ascending. One year is the last rung of the ladder.
+  static const milestones = <int>[7, 30, 100, 365];
 
   static const _keyPrefix = 'milestone.';
 
