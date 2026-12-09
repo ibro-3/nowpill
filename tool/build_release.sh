@@ -85,9 +85,11 @@ assets=(
   "nowpill-$version-arm64-v8a.apk"
   "nowpill-$version-armeabi-v7a.apk"
 )
+# Flutter names split APKs app-<abi>-<flavor>-release.apk (the universal one
+# has no ABI segment): app-arm64-v8a-github-release.apk.
 cp "$apk_dir/app-github-release.apk" "$dist/${assets[0]}"
-cp "$apk_dir/app-github-arm64-v8a-release.apk" "$dist/${assets[1]}"
-cp "$apk_dir/app-github-armeabi-v7a-release.apk" "$dist/${assets[2]}"
+cp "$apk_dir/app-arm64-v8a-github-release.apk" "$dist/${assets[1]}"
+cp "$apk_dir/app-armeabi-v7a-github-release.apk" "$dist/${assets[2]}"
 
 echo "==> Verifying signatures and versions"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
