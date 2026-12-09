@@ -37,6 +37,7 @@ import 'selected_day.dart';
 import 'today_providers.dart';
 import 'today_view_model.dart';
 import 'widgets/confetti_overlay.dart';
+import 'widgets/day_timeline.dart';
 import 'widgets/floating_pills.dart';
 import 'widgets/today_progress_ring.dart';
 import 'widgets/up_next_card.dart';
@@ -291,6 +292,70 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
   }
 
+  /// One dashboard habit row: swipe to check or skip, pill/stepper to act,
+  /// long-press a checked row for mood.
+  ///
+  /// [onCheck] is the timeline's check action for open rows; the done list
+  /// keeps the default undo behavior.
+  Widget _habitRow(TodayHabit item, {VoidCallback? onCheck}) {
+    final theme = M3ETheme.of(context);
+    final color = Color(item.habit.color);
+    final toggle = onCheck ?? () => _toggleHabit(item);
+    // Unchecked rows only: start-to-end (directional, so RTL mirrors) checks
+    // in; end-to-start skips today. A committed swipe runs the same callback
+    // as the pill/stepper and the row stays to re-sort into Done (or into the
+    // paused disclosure).
+    return Dismissible(
+      key: ValueKey('today-swipe-${item.habit.id}'),
+      direction: item.checkedToday
+          ? DismissDirection.none
+          : DismissDirection.horizontal,
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.endToStart) {
+          await _skipHabit(item);
+        } else if (item.targetAmount != null) {
+          await _completeGoal(item);
+        } else {
+          await _toggleHabit(item);
+        }
+        return false;
+      },
+      secondaryBackground: Container(
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: 20),
+        decoration: BoxDecoration(
+          color: AppSurfaces.tint(theme.colorScheme, color),
+          borderRadius: BorderRadius.circular(AppShape.card),
+        ),
+        child: Icon(
+          M3EIcons.skip_next,
+          color: AppSurfaces.graphic(theme.colorScheme, color),
+        ),
+      ),
+      background: Container(
+        alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsetsDirectional.only(start: 20),
+        decoration: BoxDecoration(
+          color: AppSurfaces.tint(theme.colorScheme, color),
+          borderRadius: BorderRadius.circular(AppShape.card),
+        ),
+        child: Icon(
+          M3EIcons.check,
+          color: AppSurfaces.graphic(theme.colorScheme, color),
+        ),
+      ),
+      child: _TodayHabitTile(
+        key: ValueKey('today-habit-${item.habit.id}'),
+        item: item,
+        onToggle: toggle,
+        onAddAmount: () => _addAmount(item),
+        onRemoveAmount: () => _removeAmount(item),
+        onCompleteGoal: () => _completeGoal(item),
+        onLongPress: item.checkedToday ? () => _pickMood(item) : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
@@ -319,6 +384,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         .where((h) => h.kind == HabitKind.quit && !pausedIds.contains(h.id))
         .toList();
     final runnerEntry = _runnerEntry(vm);
+    final openHabits = vm.habits.where((item) => !item.checkedToday).toList();
+    final doneHabits = vm.habits.where((item) => item.checkedToday).toList();
+    final openById = {for (final item in openHabits) item.habit.id: item};
+    final timelineSections = buildTimeline([
+      for (final item in openHabits) item.habit,
+    ], vm.reminderMinutes);
 
     // Fire the celebration once per transition into the all-done state.
     if (vm.allDone && !_wasAllDone) {
@@ -493,99 +564,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                     color: theme.colorScheme.primary,
                                     theme: theme,
                                   ),
-                                  for (final item in vm.habits)
+                                  DayTimeline(
+                                    sections: timelineSections,
+                                    onCheck: (habit) =>
+                                        _toggleUpNext(openById[habit.id]!),
+                                    itemBuilder: (context, habit, onCheck) =>
+                                        _habitRow(
+                                          openById[habit.id]!,
+                                          onCheck: onCheck,
+                                        ),
+                                  ),
+                                  // Done today stays at the bottom of the
+                                  // section so undo and mood stay reachable.
+                                  for (final item in doneHabits)
                                     Padding(
                                       padding: const EdgeInsets.only(bottom: 8),
-                                      child: Dismissible(
-                                        key: ValueKey(
-                                          'today-swipe-${item.habit.id}',
-                                        ),
-                                        // Unchecked rows only: start-to-end
-                                        // (directional, so RTL mirrors) checks
-                                        // in; end-to-start skips today. A
-                                        // committed swipe runs the same
-                                        // callback as the pill/stepper and the
-                                        // row stays to re-sort into Done (or
-                                        // into the paused disclosure).
-                                        direction: item.checkedToday
-                                            ? DismissDirection.none
-                                            : DismissDirection.horizontal,
-                                        confirmDismiss: (direction) async {
-                                          if (direction ==
-                                              DismissDirection.endToStart) {
-                                            await _skipHabit(item);
-                                          } else if (item.targetAmount !=
-                                              null) {
-                                            await _completeGoal(item);
-                                          } else {
-                                            await _toggleHabit(item);
-                                          }
-                                          return false;
-                                        },
-                                        secondaryBackground: Container(
-                                          alignment:
-                                              AlignmentDirectional.centerEnd,
-                                          padding:
-                                              const EdgeInsetsDirectional.only(
-                                                end: 20,
-                                              ),
-                                          decoration: BoxDecoration(
-                                            color: AppSurfaces.tint(
-                                              theme.colorScheme,
-                                              Color(item.habit.color),
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              AppShape.card,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            M3EIcons.skip_next,
-                                            color: AppSurfaces.graphic(
-                                              theme.colorScheme,
-                                              Color(item.habit.color),
-                                            ),
-                                          ),
-                                        ),
-                                        background: Container(
-                                          alignment:
-                                              AlignmentDirectional.centerStart,
-                                          padding:
-                                              const EdgeInsetsDirectional.only(
-                                                start: 20,
-                                              ),
-                                          decoration: BoxDecoration(
-                                            color: AppSurfaces.tint(
-                                              theme.colorScheme,
-                                              Color(item.habit.color),
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              AppShape.card,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            M3EIcons.check,
-                                            color: AppSurfaces.graphic(
-                                              theme.colorScheme,
-                                              Color(item.habit.color),
-                                            ),
-                                          ),
-                                        ),
-                                        child: _TodayHabitTile(
-                                          key: ValueKey(
-                                            'today-habit-${item.habit.id}',
-                                          ),
-                                          item: item,
-                                          onToggle: () => _toggleHabit(item),
-                                          onAddAmount: () => _addAmount(item),
-                                          onRemoveAmount: () =>
-                                              _removeAmount(item),
-                                          onCompleteGoal: () =>
-                                              _completeGoal(item),
-                                          onLongPress: item.checkedToday
-                                              ? () => _pickMood(item)
-                                              : null,
-                                        ),
-                                      ),
+                                      child: _habitRow(item),
                                     ),
                                   const SizedBox(height: 12),
                                 ]),

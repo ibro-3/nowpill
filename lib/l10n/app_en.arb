@@ -54,6 +54,22 @@
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
   "greetingWindingDown": "Winding down",
+  "dayPartMorning": "Morning",
+  "@dayPartMorning": {
+    "description": "Today timeline section label for habits due in the morning"
+  },
+  "dayPartAfternoon": "Afternoon",
+  "@dayPartAfternoon": {
+    "description": "Today timeline section label for habits due in the afternoon"
+  },
+  "dayPartEvening": "Evening",
+  "@dayPartEvening": {
+    "description": "Today timeline section label for habits due in the evening"
+  },
+  "dayPartAnytime": "Anytime",
+  "@dayPartAnytime": {
+    "description": "Today timeline section label for habits without a reminder time"
+  },
   "todayClearDay": "A clear day ahead",
   "todayAllDoneSubtitle": "Everything done — enjoy your day!",
   "todayProgress": "{remaining} to go · {done} done",

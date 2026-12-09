@@ -30,6 +30,18 @@ class TodayHabit {
     if (target == null || target <= 0) return checkedToday ? 1 : 0;
     return ((amountToday ?? 0) / target).clamp(0.0, 1.0);
   }
+
+  /// The habit's reminder as minutes since local midnight, or null.
+  ///
+  /// Reminder times are stored in UTC but mean a wall-clock time on the
+  /// device, so the conversion to the local zone happens here once for the
+  /// timeline instead of in each widget.
+  int? get reminderMinutes {
+    final reminder = habit.reminderTime;
+    if (reminder == null) return null;
+    final local = reminder.toLocal();
+    return local.hour * 60 + local.minute;
+  }
 }
 
 /// Everything the Today dashboard renders, derived reactively from habit
@@ -66,6 +78,15 @@ class TodayViewModel {
     }
     return null;
   }
+
+  /// Reminder minutes (local time of day) per habit id, for the day timeline.
+  ///
+  /// A null value is a habit without a reminder; the timeline groups those
+  /// under Anytime. This mirrors [TodayHabit.reminderMinutes] so the timeline
+  /// and the Up Next card read the same stored reminder.
+  Map<int, int?> get reminderMinutes => {
+    for (final item in habits) item.habit.id: item.reminderMinutes,
+  };
 
   /// 0…1 completion fraction (0 when there is nothing scheduled).
   double get progress => total == 0 ? 0 : done / total;
