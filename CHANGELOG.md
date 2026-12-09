@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.17.0 — 2026-12-09
 
 ### Features
 - **Habit Score** — a 0–100 strength score per habit, replayed from check-in

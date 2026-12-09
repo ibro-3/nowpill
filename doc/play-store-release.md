@@ -16,7 +16,7 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
   `android/key.properties`**. Keep an offline backup of the keystore +
   passwords. (A standalone `flutter build appbundle` still falls back to debug
   signing if `key.properties` is missing — never upload that.)
-- **SDK levels:** `minSdk=24`, **`targetSdk=36`** (Play min 36 for new apps +
+- **SDK levels:** `minSdk=26` (the health plugin requires Android 8.0+), **`targetSdk=36`** (Play min 36 for new apps +
   updates since 2026-08-31), `compileSdk=37`, NDK `28.2.13676358`.
 - **16 KB memory pages:** all native libs 16 KB-aligned; `zipalign -P 16`
   verified; requirement enforced 2027-02-01.
@@ -66,7 +66,10 @@ if you want update prompts on Play.
 5. **Sensitive-permission declarations:** `REQUEST_INSTALL_PACKAGES` (see
    blocker — remove for Play), **`SCHEDULE_EXACT_ALARM`** (reminders;
    graceful inexact fallback; `requestExactAlarmsPermission`),
-   `POST_NOTIFICATIONS`, `USE_BIOMETRIC`. No foreground services, no
+   `POST_NOTIFICATIONS`, `USE_BIOMETRIC`, **Health Connect**
+   (`READ_STEPS`, `READ_ACTIVE_CALORIES_BURNED`, `ACTIVITY_RECOGNITION` —
+   requires the Play Console Health apps declaration; opt-in, read-only,
+   on-device). No foreground services, no
    `MANAGE_EXTERNAL_STORAGE`, no `WRITE_EXTERNAL_STORAGE`, no location/
    camera/contacts.
 6. **Android 16 / API-36 smoke test** on real device + tablet; edge-to-edge,
