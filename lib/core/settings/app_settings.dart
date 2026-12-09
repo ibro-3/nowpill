@@ -43,6 +43,7 @@ class AppSettings {
     this.lastUpdateCheckAt,
     this.appLockEnabled = false,
     this.screenshotPrivacy = false,
+    this.wrapUpEnabled = true,
   });
 
   final AppThemeMode themeMode;
@@ -90,6 +91,10 @@ class AppSettings {
   /// Independent of [appLockEnabled].
   final bool screenshotPrivacy;
 
+  /// Whether the evening wrap-up ritual may open after 20:00 (v1.0). The
+  /// once-per-day marker lives in shared preferences, not here.
+  final bool wrapUpEnabled;
+
   AppSettings copyWith({
     AppThemeMode? themeMode,
     AppMotionMode? motionMode,
@@ -104,6 +109,7 @@ class AppSettings {
     DateTime? lastUpdateCheckAt,
     bool? appLockEnabled,
     bool? screenshotPrivacy,
+    bool? wrapUpEnabled,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -120,6 +126,7 @@ class AppSettings {
       lastUpdateCheckAt: lastUpdateCheckAt ?? this.lastUpdateCheckAt,
       appLockEnabled: appLockEnabled ?? this.appLockEnabled,
       screenshotPrivacy: screenshotPrivacy ?? this.screenshotPrivacy,
+      wrapUpEnabled: wrapUpEnabled ?? this.wrapUpEnabled,
     );
   }
 
@@ -140,6 +147,7 @@ class AppSettings {
       lastUpdateCheckAt: lastUpdateCheckAt,
       appLockEnabled: appLockEnabled,
       screenshotPrivacy: screenshotPrivacy,
+      wrapUpEnabled: wrapUpEnabled,
     );
   }
 
@@ -159,6 +167,7 @@ class AppSettings {
       lastUpdateCheckAt: lastUpdateCheckAt,
       appLockEnabled: appLockEnabled,
       screenshotPrivacy: screenshotPrivacy,
+      wrapUpEnabled: wrapUpEnabled,
     );
   }
 
@@ -178,6 +187,7 @@ class AppSettings {
       lastUpdateCheckAt: lastUpdateCheckAt,
       appLockEnabled: appLockEnabled,
       screenshotPrivacy: screenshotPrivacy,
+      wrapUpEnabled: wrapUpEnabled,
     );
   }
 
@@ -196,7 +206,8 @@ class AppSettings {
         other.updateCheckMode == updateCheckMode &&
         other.lastUpdateCheckAt == lastUpdateCheckAt &&
         other.appLockEnabled == appLockEnabled &&
-        other.screenshotPrivacy == screenshotPrivacy;
+        other.screenshotPrivacy == screenshotPrivacy &&
+        other.wrapUpEnabled == wrapUpEnabled;
   }
 
   @override
@@ -214,5 +225,6 @@ class AppSettings {
     lastUpdateCheckAt,
     appLockEnabled,
     screenshotPrivacy,
+    wrapUpEnabled,
   );
 }

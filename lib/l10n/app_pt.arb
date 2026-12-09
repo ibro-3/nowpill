@@ -351,6 +351,8 @@
   "clearDefaultReminder": "Clear default reminder",
   "weekStartsMonday": "Week starts on Monday",
   "weekStartDesc": "Streaks and stats always use Monday-start weeks; this sets the calendar week start. By default it follows your device language.",
+  "settingsDailyRitual": "Ritual diário",
+  "wrapUpEnabledDesc": "Um resumo da noite, uma linha para lembrar o dia e um olhar para amanhã.",
   "settingsNotifications": "Notifications",
   "notifEnabled": "Notifications are enabled.",
   "notifDisabled": "Notifications are disabled. Reminders will not appear.",
@@ -970,6 +972,10 @@
   "wrapUpTomorrow": "Amanhã",
   "wrapUpSave": "Salvar nota",
   "wrapUpDismiss": "Agora não",
+  "wrapUpSummary": "{done} de {total} feitos hoje",
+  "wrapUpStreakRisk": "{name} · sequência de {days} dias em risco",
+  "wrapUpTomorrowCount": "{count, plural, =0{Nada programado para amanhã} =1{1 hábito para amanhã} other{{count} hábitos para amanhã}}",
+  "wrapUpTomorrowFirst": "Primeiro: {name}",
   "@languagePortuguese": {
     "description": "Endonym for Portuguese in the language picker"
   },

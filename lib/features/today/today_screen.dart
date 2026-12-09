@@ -38,6 +38,7 @@ import 'today_providers.dart';
 import 'today_view_model.dart';
 import 'widgets/confetti_overlay.dart';
 import 'widgets/day_timeline.dart';
+import 'widgets/day_wrap_up_sheet.dart';
 import 'widgets/floating_pills.dart';
 import 'widgets/today_progress_ring.dart';
 import 'widgets/up_next_card.dart';
@@ -64,6 +65,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Streak milestone last celebrated in this tab session (0 = none).
   int _milestone = 0;
   String? _milestoneHabitName;
+
+  @override
+  void initState() {
+    super.initState();
+    // The evening wrap-up offers itself once the dashboard is on screen; the
+    // sheet owns the hour/once-a-day/enabled checks.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(DayWrapUpSheet.maybeShow(context, ref, clock: widget.clock));
+    });
+  }
 
   /// The day the dashboard is showing (real today unless the user picked one).
   DateTime get _selectedDay => ref.read(selectedDayValueProvider);

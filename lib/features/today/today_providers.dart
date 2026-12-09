@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/db/app_database.dart';
@@ -19,5 +20,17 @@ final todayViewModelProvider = Provider<TodayViewModel>((ref) {
     checkins: checkins,
     now: day,
     pausedHabitIds: pausedIds,
+  );
+});
+
+/// Whether Today may open the evening wrap-up on its own.
+///
+/// The ritual is wall-clock driven, which would make every widget test
+/// change behavior depending on the hour the suite runs at. Under the
+/// flutter_test binding this is off by default; the wrap-up's own tests
+/// override it to true and inject a clock. Real app runs always get `true`.
+final wrapUpAutoShowProvider = Provider<bool>((ref) {
+  return !WidgetsBinding.instance.runtimeType.toString().endsWith(
+    'TestWidgetsFlutterBinding',
   );
 });

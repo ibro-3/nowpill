@@ -19,6 +19,7 @@ const _kUpdateCheckMode = 'settings.updateCheckMode';
 const _kLastUpdateCheckAt = 'settings.lastUpdateCheckAt';
 const _kAppLockEnabled = 'settings.appLockEnabled';
 const _kScreenshotPrivacy = 'settings.screenshotPrivacy';
+const _kWrapUpEnabled = 'settings.wrapUpEnabled';
 
 /// Loads and persists [AppSettings].
 ///
@@ -48,6 +49,7 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
       updateCheckMode: _decodeUpdateMode(prefs.getString(_kUpdateCheckMode)),
       appLockEnabled: prefs.getBool(_kAppLockEnabled) ?? false,
       screenshotPrivacy: prefs.getBool(_kScreenshotPrivacy) ?? false,
+      wrapUpEnabled: prefs.getBool(_kWrapUpEnabled) ?? true,
       lastUpdateCheckAt: prefs.getInt(_kLastUpdateCheckAt) == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(
@@ -130,6 +132,12 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
   void setScreenshotPrivacy(bool enabled) => _update(
     (s) => s.copyWith(screenshotPrivacy: enabled),
     (p, s) => p.setBool(_kScreenshotPrivacy, s.screenshotPrivacy),
+  );
+
+  /// Turns the evening wrap-up ritual on or off.
+  void setWrapUpEnabled(bool enabled) => _update(
+    (s) => s.copyWith(wrapUpEnabled: enabled),
+    (p, s) => p.setBool(_kWrapUpEnabled, s.wrapUpEnabled),
   );
 
   void recordUpdateCheck(DateTime at) => _update(
