@@ -53,8 +53,9 @@ void main() {
 
   testWidgets('empty state shows when no habits', (tester) async {
     await pumpScreen(tester, const HabitsScreen());
+    expect(find.text('A place for what matters'), findsOneWidget);
     expect(
-      find.text('No habits yet. Tap + to build your first streak.'),
+      find.text('Your habits will live here. Tap + to add your first one.'),
       findsOneWidget,
     );
     await cleanup(tester);

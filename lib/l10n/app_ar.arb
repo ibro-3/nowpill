@@ -231,6 +231,8 @@
   "addHabit": "إضافة عادة",
   "habitsEmpty": "لا توجد عادات بعد. اضغط + لبدء سلسلتك الأولى.",
   "habitsEmptyActive": "لا توجد عادات نشطة بعد.",
+  "emptyHabitsTitle": "مكان لما يهمّك",
+  "emptyHabitsBody": "ستسكن عاداتك هنا. اضغط + لإضافة أول عادة.",
   "habitsViewList": "قائمة",
   "habitsViewGrid": "شبكة",
   "habitScore": "النقاط",
@@ -882,6 +884,8 @@
   "chatDeleteBody": "This note is permanently removed from this device and any devices you sync with.",
   "chatEmptyTitle": "A space for your thoughts",
   "chatEmptyBody": "Send short notes to yourself. They stay on your device and work offline.",
+  "emptyChatTitle": "زاوية هادئة لأفكارك",
+  "emptyChatBody": "اكتب ملاحظة قصيرة لنفسك. تبقى على جهازك وتعمل دون اتصال.",
   "chatWriteFirst": "Write your first note",
   "chatToday": "Today",
   "chatYesterday": "Yesterday",
@@ -955,6 +959,13 @@
       }
     }
   },
+  "milestoneCeremonyTitle": "{days, plural, =1{يوم واحد من الحضور} other{{days} يومًا من الحضور}}",
+  "milestoneCeremonyBody": "أنت و{habit} صنعتما هذا.",
+  "wrapUpTitle": "نطوي اليوم",
+  "wrapUpNoteHint": "سطر واحد عن اليوم…",
+  "wrapUpTomorrow": "غدًا",
+  "wrapUpSave": "احفظ الملاحظة",
+  "wrapUpDismiss": "ليس الآن",
   "@languagePortuguese": {
     "description": "Endonym for Portuguese in the language picker"
   },

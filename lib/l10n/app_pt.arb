@@ -231,6 +231,8 @@
   "addHabit": "Adicionar hábito",
   "habitsEmpty": "Nenhum hábito ainda. Toque + para criar sua primeira sequência.",
   "habitsEmptyActive": "Nenhum hábito ativo ainda.",
+  "emptyHabitsTitle": "Um lugar para o que importa",
+  "emptyHabitsBody": "Seus hábitos vão morar aqui. Toque em + para adicionar o primeiro.",
   "habitsViewList": "Lista",
   "habitsViewGrid": "Grade",
   "habitScore": "Pontuação",
@@ -882,6 +884,8 @@
   "chatDeleteBody": "This note is permanently removed from this device and any devices you sync with.",
   "chatEmptyTitle": "A space for your thoughts",
   "chatEmptyBody": "Send short notes to yourself. They stay on your device and work offline.",
+  "emptyChatTitle": "Um cantinho tranquilo para suas ideias",
+  "emptyChatBody": "Escreva uma nota curta para você. Ela fica no seu dispositivo e funciona sem conexão.",
   "chatWriteFirst": "Write your first note",
   "chatToday": "Today",
   "chatYesterday": "Yesterday",
@@ -955,6 +959,13 @@
       }
     }
   },
+  "milestoneCeremonyTitle": "{days, plural, =1{Um dia de constância} other{{days} dias de constância}}",
+  "milestoneCeremonyBody": "Você e {habit} construíram isto.",
+  "wrapUpTitle": "Fechando o dia",
+  "wrapUpNoteHint": "Uma linha sobre hoje…",
+  "wrapUpTomorrow": "Amanhã",
+  "wrapUpSave": "Salvar nota",
+  "wrapUpDismiss": "Agora não",
   "@languagePortuguese": {
     "description": "Endonym for Portuguese in the language picker"
   },

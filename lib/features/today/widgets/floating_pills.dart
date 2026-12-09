@@ -12,10 +12,19 @@ import '../../../core/motion/motion_scheme_provider.dart';
 /// shape circled by expressive satellites that breathe in and out. Static
 /// under reduced motion.
 class FloatingPills extends StatefulWidget {
-  const FloatingPills({required this.icon, required this.message, super.key});
+  const FloatingPills({
+    required this.icon,
+    required this.message,
+    this.title,
+    super.key,
+  });
 
   final IconData icon;
   final String message;
+
+  /// Optional heading above [message]; empty states with a title/body pair
+  /// pass both, single-line states keep just the message.
+  final String? title;
 
   @override
   State<FloatingPills> createState() => _FloatingPillsState();
@@ -81,7 +90,9 @@ class _FloatingPillsState extends State<FloatingPills>
     ];
 
     return Center(
-      child: Padding(
+      // Empty states can carry a title and body; at 2x text on a small phone
+      // the column outgrows the screen, so let it scroll instead of overflow.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -130,6 +141,16 @@ class _FloatingPillsState extends State<FloatingPills>
               ),
             ),
             const SizedBox(height: 20),
+            if (widget.title case final title?) ...[
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.typography.emphasized.titleMedium.copyWith(
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
             Text(
               widget.message,
               textAlign: TextAlign.center,

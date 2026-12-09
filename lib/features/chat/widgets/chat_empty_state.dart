@@ -31,7 +31,7 @@ class ChatEmptyState extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                l10n.chatEmptyTitle,
+                l10n.emptyChatTitle,
                 textAlign: TextAlign.center,
                 style: theme.typography.emphasized.titleMedium.copyWith(
                   color: theme.colorScheme.onSurface,
@@ -39,7 +39,7 @@ class ChatEmptyState extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                l10n.chatEmptyBody,
+                l10n.emptyChatBody,
                 textAlign: TextAlign.center,
                 style: theme.typography.baseline.bodyMedium.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

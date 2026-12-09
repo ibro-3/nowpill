@@ -517,9 +517,11 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FloatingPills(
       icon: M3EIcons.repeat,
-      message: AppLocalizations.of(context).habitsEmpty,
+      title: l10n.emptyHabitsTitle,
+      message: l10n.emptyHabitsBody,
     );
   }
 }

@@ -87,6 +87,44 @@
       }
     }
   },
+  "milestoneCeremonyTitle": "{days, plural, =1{One day of showing up} other{{days} days of showing up}}",
+  "@milestoneCeremonyTitle": {
+    "description": "Headline of the milestone ceremony overlay, naming the streak length",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneCeremonyBody": "You and {habit} made this.",
+  "@milestoneCeremonyBody": {
+    "description": "Supporting line under the milestone ceremony headline, naming the habit",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "wrapUpTitle": "Wrapping up the day",
+  "@wrapUpTitle": {
+    "description": "Title of the evening wrap-up sheet"
+  },
+  "wrapUpNoteHint": "One line about today…",
+  "@wrapUpNoteHint": {
+    "description": "Hint text in the evening wrap-up note field"
+  },
+  "wrapUpTomorrow": "Tomorrow",
+  "@wrapUpTomorrow": {
+    "description": "Section label above the tomorrow preview in the evening wrap-up"
+  },
+  "wrapUpSave": "Save note",
+  "@wrapUpSave": {
+    "description": "Primary action that saves the wrap-up note and closes the sheet"
+  },
+  "wrapUpDismiss": "Not now",
+  "@wrapUpDismiss": {
+    "description": "Secondary action that closes the evening wrap-up without saving"
+  },
   "sectionHabits": "Habits",
   "upNext": "Up next",
   "@upNext": {
@@ -570,6 +608,14 @@
   "addHabit": "Add habit",
   "habitsEmpty": "No habits yet. Tap + to build your first streak.",
   "habitsEmptyActive": "No active habits yet.",
+  "emptyHabitsTitle": "A place for what matters",
+  "@emptyHabitsTitle": {
+    "description": "Title of the Habits tab empty state when no habits exist yet"
+  },
+  "emptyHabitsBody": "Your habits will live here. Tap + to add your first one.",
+  "@emptyHabitsBody": {
+    "description": "Supporting line under the Habits tab empty-state title"
+  },
   "habitsViewList": "List",
   "@habitsViewList": {
     "description": "Habits tab view mode: grouped habit cards."
@@ -1244,6 +1290,14 @@
   "chatDeleteBody": "This note is permanently removed from this device and any devices you sync with.",
   "chatEmptyTitle": "A space for your thoughts",
   "chatEmptyBody": "Send short notes to yourself. They stay on your device and work offline.",
+  "emptyChatTitle": "A quiet corner for your thoughts",
+  "@emptyChatTitle": {
+    "description": "Title of the To me (chat) empty state"
+  },
+  "emptyChatBody": "Jot a short note to yourself. It stays on your device and works offline.",
+  "@emptyChatBody": {
+    "description": "Supporting line under the To me (chat) empty-state title"
+  },
   "chatWriteFirst": "Write your first note",
   "chatToday": "Today",
   "chatYesterday": "Yesterday",

@@ -44,7 +44,7 @@ void main() {
     final db = createTestDatabase();
     await boot(tester, db);
 
-    expect(find.text('A space for your thoughts'), findsOneWidget);
+    expect(find.text('A quiet corner for your thoughts'), findsOneWidget);
     expect(
       find.widgetWithText(M3EButton, 'Write your first note'),
       findsOneWidget,

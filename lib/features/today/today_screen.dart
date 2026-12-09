@@ -46,7 +46,10 @@ import 'widgets/week_day_carousel.dart';
 /// habits → done-today, with an all-done celebration. Creation lives on the
 /// Habits tab's FAB.
 class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({this.clock, super.key});
+
+  /// Optional clock override for tests; defaults to [DateTime.now].
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -324,7 +327,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
     _wasAllDone = vm.allDone;
 
-    final now = DateTime.now();
+    final now = (widget.clock ?? DateTime.now)();
     final locale = Localizations.localeOf(context).toLanguageTag();
     final firstWeekday = firstWeekdayOf(
       context,
@@ -709,6 +712,17 @@ Widget _entrancedSection(int index, String name, List<Widget> children) {
 String _dateLabel(DateTime now, String locale) =>
     AppFormat.fullDate(now, locale);
 
+/// The time-of-day greeting for [hour] (0–23), in NowPill's voice.
+///
+/// Pure so the widget test can pin any hour through [TodayScreen.clock].
+String _greetingForHour(AppLocalizations l10n, int hour) {
+  if (hour < 5) return l10n.greetingUpLate;
+  if (hour < 12) return l10n.greetingMorning;
+  if (hour < 17) return l10n.greetingAfternoon;
+  if (hour < 22) return l10n.greetingEvening;
+  return l10n.greetingWindingDown;
+}
+
 /// The dashboard hero: greeting, progress copy, and the spring ring. The date
 /// moved into the app bar subtitle, so this block stays compact while the bar
 /// collapses on scroll.
@@ -735,16 +749,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final h = now.hour;
-    final greeting = h < 5
-        ? l10n.greetingUpLate
-        : h < 12
-        ? l10n.greetingMorning
-        : h < 17
-        ? l10n.greetingAfternoon
-        : h < 22
-        ? l10n.greetingEvening
-        : l10n.greetingWindingDown;
+    final greeting = _greetingForHour(l10n, now.hour);
     // Keep the ring on the trailing edge at every width; the greeting wraps in
     // the Expanded column instead. Cap the diameter to a share of the card's
     // content width. M3 circular indicators top out at 240dp.
