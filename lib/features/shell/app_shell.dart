@@ -63,12 +63,6 @@ List<_SecondaryDestination> _secondaryDestinations(AppLocalizations l10n) => [
     selectedIcon: M3EIcons.search,
     route: AppRoutes.search,
   ),
-  _SecondaryDestination(
-    label: l10n.archivedHabits,
-    icon: M3EIcons.archive,
-    selectedIcon: M3EIcons.archive,
-    route: AppRoutes.archivedHabits,
-  ),
 ];
 
 class _Destination {

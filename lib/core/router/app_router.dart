@@ -66,6 +66,14 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
     redirect: redirect,
     errorBuilder: (context, state) => const NotFoundScreen(),
     routes: [
+      // Before the shell: `/habits/archived` would otherwise be captured by
+      // the Habits branch's `/habits/:id` detail route. Matching is order-
+      // based, and this static deep link must win over the parameterized one.
+      GoRoute(
+        path: AppRoutes.archivedHabits,
+        name: AppRouteNames.archivedHabits,
+        builder: (context, state) => const ArchivedHabitsScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -161,11 +169,6 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
         name: AppRouteNames.search,
         builder: (context, state) =>
             SearchScreen(initialQuery: state.uri.queryParameters['q']),
-      ),
-      GoRoute(
-        path: AppRoutes.archivedHabits,
-        name: AppRouteNames.archivedHabits,
-        builder: (context, state) => const ArchivedHabitsScreen(),
       ),
       // Top-level full-screen guided flow: not trapped in a shell branch.
       GoRoute(
