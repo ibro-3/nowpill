@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/widgets/soul_illustration.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -12,7 +13,6 @@ import 'package:nowpill/features/stats/widgets/streak_leaderboard.dart';
 import 'package:nowpill/features/stats/widgets/trend_chart.dart';
 import 'package:nowpill/features/stats/widgets/weekly_bars.dart';
 import 'package:nowpill/features/stats/widgets/weekly_review_card.dart';
-import 'package:nowpill/features/today/widgets/floating_pills.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -64,7 +64,7 @@ void main() {
 
   testWidgets('empty state shows when there is no data', (tester) async {
     await pumpScreen(tester);
-    expect(find.byType(FloatingPills), findsOneWidget);
+    expect(find.byType(SoulIllustration), findsOneWidget);
     expect(find.byType(TrendChart), findsNothing);
     await cleanup(tester);
   });
@@ -95,7 +95,7 @@ void main() {
     expect(find.byType(WeeklyBars), findsOneWidget);
     expect(find.byType(StreakLeaderboard), findsOneWidget);
     expect(find.byType(WeeklyReviewCard), findsOneWidget);
-    expect(find.byType(FloatingPills), findsNothing);
+    expect(find.byType(SoulIllustration), findsNothing);
 
     // Leaderboard + habit-completion list both name each habit.
     expect(find.text('Meditate'), findsWidgets);

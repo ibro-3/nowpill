@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
+import '../../../core/widgets/soul_illustration.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// Empty stream state: support copy on top, a single primary CTA below.
@@ -24,12 +25,8 @@ class ChatEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                M3EIcons.chat_bubble_outline,
-                size: 40,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 12),
+              const SoulIllustration(shape: M3EShapeKind.pill, size: 96),
+              const SizedBox(height: 16),
               Text(
                 l10n.emptyChatTitle,
                 textAlign: TextAlign.center,

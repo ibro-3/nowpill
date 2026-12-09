@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/soul_illustration.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
@@ -121,17 +122,15 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      // At 2x text on a small phone the column outgrows the screen; let it
+      // scroll instead of overflowing.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              M3EIcons.search,
-              size: 40,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 12),
+            const SoulIllustration(shape: M3EShapeKind.flower, size: 96),
+            const SizedBox(height: 16),
             Text(
               l10n.searchEmptyHint,
               textAlign: TextAlign.center,

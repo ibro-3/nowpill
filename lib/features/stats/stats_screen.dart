@@ -8,10 +8,10 @@ import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/route_query.dart';
 import '../../core/widgets/connected_choice_group.dart';
+import '../../core/widgets/soul_illustration.dart';
 import '../../domain/insights_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shell/feature_placeholders.dart';
-import '../today/widgets/floating_pills.dart';
 import 'stats_providers.dart';
 import 'widgets/habit_completion_list.dart';
 import 'widgets/routine_comparison.dart';
@@ -97,9 +97,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       if (!vm.hasData)
         Padding(
           padding: const EdgeInsets.only(top: 32),
-          child: FloatingPills(
-            icon: M3EIcons.insights,
-            message: l10n.statsEmpty,
+          child: Column(
+            children: [
+              const SoulIllustration(shape: M3EShapeKind.softBurst, size: 96),
+              const SizedBox(height: 16),
+              Text(
+                l10n.statsEmpty,
+                textAlign: TextAlign.center,
+                style: theme.typography.baseline.bodyLarge.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         )
       else ...[

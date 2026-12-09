@@ -14,6 +14,7 @@ import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/focusable_card.dart';
+import '../../core/widgets/soul_illustration.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/undo_delete.dart';
@@ -22,7 +23,6 @@ import '../../domain/enums.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../selection/selection_action_bar.dart';
 import '../shell/feature_placeholders.dart';
-import '../today/widgets/floating_pills.dart';
 import '../undo/undo_snackbar.dart';
 import 'habit_detail_screen.dart';
 import 'habit_editor_sheet.dart';
@@ -517,11 +517,36 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
-    return FloatingPills(
-      icon: M3EIcons.repeat,
-      title: l10n.emptyHabitsTitle,
-      message: l10n.emptyHabitsBody,
+    return Center(
+      // At 2x text on a small phone the column outgrows the screen; let it
+      // scroll instead of overflowing.
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SoulIllustration(shape: M3EShapeKind.cookie6Sided, size: 96),
+            const SizedBox(height: 20),
+            Text(
+              l10n.emptyHabitsTitle,
+              textAlign: TextAlign.center,
+              style: theme.typography.emphasized.titleMedium.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.emptyHabitsBody,
+              textAlign: TextAlign.center,
+              style: theme.typography.baseline.bodyLarge.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
