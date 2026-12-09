@@ -12,6 +12,7 @@ import 'package:nowpill/features/stats/stats_providers.dart';
 import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/features/today/widgets/day_wrap_up_sheet.dart';
+import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
@@ -232,5 +233,93 @@ void main() {
 
     expect(find.text('Wrapping up the day'), findsOneWidget);
     await cleanup(tester);
+  });
+
+  // The shell keeps Today alive in an IndexedStack, so initState runs once per
+  // session. These drive the resident-app triggers: app resume and re-tapping
+  // the Today destination.
+  group('resident app', () {
+    Future<void> pumpApp(
+      WidgetTester tester, {
+      required DateTime Function() clock,
+    }) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            wrapUpAutoShowProvider.overrideWithValue(true),
+            wrapUpClockProvider.overrideWithValue(clock),
+          ],
+          child: const NowPillApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    Future<void> resume(WidgetTester tester) async {
+      // Round-trip through inactive so the resumed notification always
+      // dispatches, even when the test binding starts resumed.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    testWidgets('resume before 20:00 keeps the ritual closed', (tester) async {
+      await pumpApp(tester, clock: () => DateTime(2026, 6, 1, 19));
+      await resume(tester);
+
+      expect(find.text('Wrapping up the day'), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('wrapUpLastShown'), isNull);
+      await cleanup(tester);
+    });
+
+    testWidgets('resume after 20:00 opens it once, then same-day suppression', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 6, 1, 19);
+      await pumpApp(tester, clock: () => now);
+      expect(find.text('Wrapping up the day'), findsNothing);
+
+      now = DateTime(2026, 6, 1, 21);
+      await resume(tester);
+      expect(find.text('Wrapping up the day'), findsOneWidget);
+
+      await tester.tap(find.text('Not now'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Wrapping up the day'), findsNothing);
+
+      // A second resume the same day stays quiet.
+      await resume(tester);
+      expect(find.text('Wrapping up the day'), findsNothing);
+      await cleanup(tester);
+    });
+
+    testWidgets('re-selecting Today after 20:00 opens it', (tester) async {
+      var now = DateTime(2026, 6, 1, 19);
+      await pumpApp(tester, clock: () => now);
+      await tester.tap(find.text('Habits').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      now = DateTime(2026, 6, 1, 21);
+      await tester.tap(find.text('Today').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('Wrapping up the day'), findsOneWidget);
+      await cleanup(tester);
+    });
   });
 }

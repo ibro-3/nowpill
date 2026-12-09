@@ -19,6 +19,7 @@ import '../../data/sync/sync_providers.dart';
 import '../../data/updates/update_coordinator.dart';
 import '../../features/today/selected_day.dart';
 import '../../features/today/today_providers.dart';
+import '../../features/today/widgets/day_wrap_up_sheet.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// Below this content height the rail would compete with the app bar, filter
@@ -117,6 +118,10 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
+  /// A wrap-up check is queued or the sheet is open; further triggers are
+  /// ignored until it closes.
+  bool _wrapUpCheckPending = false;
+
   @override
   void initState() {
     super.initState();
@@ -156,7 +161,31 @@ class _AppShellState extends ConsumerState<AppShell>
       // Health totals accrued while backgrounded (or a newly granted
       // permission) take effect on return.
       unawaited(ref.read(healthAutoCheckinProvider).run());
+      // Today stays alive while backgrounded, so its one-shot initState check
+      // cannot catch a ritual that became due while the app was away.
+      _maybeShowWrapUp();
     }
+  }
+
+  /// Offers the evening wrap-up after a resume or a Today re-selection.
+  ///
+  /// The shell keeps every branch alive in an IndexedStack, so Today's
+  /// `initState` check runs once per session. These triggers let a resident
+  /// app catch the ritual when the hour arrives. The sheet owns the
+  /// hour/once-a-day/enabled gates, and only the active Today branch asks.
+  void _maybeShowWrapUp() {
+    if (_wrapUpCheckPending) return;
+    _wrapUpCheckPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted || widget.navigationShell.currentIndex != 0) return;
+        await DayWrapUpSheet.maybeShow(context, ref);
+      } finally {
+        _wrapUpCheckPending = false;
+      }
+    });
+    // Lifecycle callbacks do not necessarily have a frame queued.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   void _onDestinationSelected(int index, {required bool expanded}) {
@@ -170,6 +199,9 @@ class _AppShellState extends ConsumerState<AppShell>
         // Tapping the active tab again pops to its root.
         initialLocation: index == widget.navigationShell.currentIndex,
       );
+      // Re-tapping Today is the other way a resident app reaches the ritual:
+      // the branch is not recreated, so Today's initState never runs again.
+      if (index == 0) _maybeShowWrapUp();
       return;
     }
     if (!expanded) return;

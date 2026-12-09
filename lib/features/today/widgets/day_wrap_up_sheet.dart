@@ -52,7 +52,8 @@ class DayWrapUpSheet extends ConsumerStatefulWidget {
     DateTime Function()? clock,
   }) async {
     if (!ref.read(wrapUpAutoShowProvider)) return;
-    final now = (clock ?? DateTime.now)();
+    final injected = clock;
+    final now = injected != null ? injected() : ref.read(wrapUpClockProvider)();
     if (now.hour < kWrapUpHour) return;
     if (!ref.read(isViewingTodayProvider)) return;
 

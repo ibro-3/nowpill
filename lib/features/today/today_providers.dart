@@ -34,3 +34,10 @@ final wrapUpAutoShowProvider = Provider<bool>((ref) {
     'TestWidgetsFlutterBinding',
   );
 });
+
+/// Clock used by wrap-up triggers outside the Today screen (app resume and
+/// re-tapping Today). Today still passes its own injectable clock, which
+/// takes precedence; this exists because the shell has no clock of its own.
+final wrapUpClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
