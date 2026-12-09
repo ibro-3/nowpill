@@ -9,10 +9,12 @@ import '../../core/motion/shape_morph.dart';
 import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/soul_illustration.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/deep_link_parser.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
+import '../habits/templates.dart';
 
 /// A lightweight first-run flow: what the app is, a few starter habits, and
 /// a hand-off to Today. Everything is optional and can be changed later.
@@ -43,16 +45,48 @@ const _starters = [
   _StarterHabit('read', 'read', 0xFF5B8DEF),
 ];
 
+/// Copy for each "what do you want more of?" choice.
+String _intentLabel(AppLocalizations l10n, StarterIntent intent) =>
+    switch (intent) {
+      StarterIntent.calm => l10n.onboardingIntentCalm,
+      StarterIntent.energy => l10n.onboardingIntentEnergy,
+      StarterIntent.focus => l10n.onboardingIntentFocus,
+    };
+
+/// Icon key for each intent, resolved through the curated habit icon set.
+String _intentIconKey(StarterIntent intent) => switch (intent) {
+  StarterIntent.calm => 'meditate',
+  StarterIntent.energy => 'run',
+  StarterIntent.focus => 'mind',
+};
+
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  static const _stepCount = 4;
+
   int _step = 0;
   final Set<String> _selected = {'water', 'read'};
+  StarterIntent? _intent;
   bool _busy = false;
 
   void _next() {
-    if (_step < 2) {
+    if (_step < _stepCount - 1) {
       setState(() => _step++);
     } else {
       _finish(seed: true);
+    }
+  }
+
+  void _skip() {
+    // On the intent question Skip only skips the question: the starter habits
+    // picked on the previous step are kept. Earlier steps skip onboarding
+    // itself, exactly as before.
+    if (_step == 2) {
+      setState(() {
+        _intent = null;
+        _step++;
+      });
+    } else {
+      _finish(seed: false);
     }
   }
 
@@ -64,18 +98,33 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
-    if (seed && _selected.isNotEmpty) {
+    if (seed) {
       final habits = ref.read(habitRepositoryProvider);
-      final labels = {for (final s in _starters) s.key: s.label(l10n)};
-      var order = 0;
-      for (final starter in _starters) {
-        if (!_selected.contains(starter.key)) continue;
-        await habits.create(
-          name: labels[starter.key]!,
-          iconKey: starter.iconKey,
-          color: starter.color,
-          sortOrder: order++,
+      // The chosen pack goes first: it is the more explicit choice, and a
+      // starter with the same name (Drink water) must not be created twice.
+      if (_intent != null) {
+        await applyTemplate(
+          habits,
+          packForIntent(templatePacks(l10n), _intent!),
         );
+      }
+      if (_selected.isNotEmpty) {
+        final existing = {
+          for (final habit in await habits.getAll()) habit.name.toLowerCase(),
+        };
+        final labels = {for (final s in _starters) s.key: s.label(l10n)};
+        var order = 0;
+        for (final starter in _starters) {
+          if (!_selected.contains(starter.key)) continue;
+          final label = labels[starter.key]!;
+          if (existing.contains(label.toLowerCase())) continue;
+          await habits.create(
+            name: label,
+            iconKey: starter.iconKey,
+            color: starter.color,
+            sortOrder: order++,
+          );
+        }
       }
     }
     ref.read(appSettingsProvider.notifier).setOnboardingComplete(true);
@@ -105,12 +154,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         l10n.onboardingHabitsBody,
         M3EIcons.checklist,
       ),
+      2 => (
+        l10n.onboardingIntentTitle,
+        l10n.onboardingIntentBody,
+        M3EIcons.auto_awesome,
+      ),
       _ => (
         l10n.onboardingReadyTitle,
         l10n.onboardingReadyBody,
         M3EIcons.check_circle,
       ),
     };
+    final packs = _step == 2 ? templatePacks(l10n) : const <TemplatePack>[];
 
     return Scaffold(
       body: SafeArea(
@@ -128,7 +183,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (var i = 0; i < 3; i++)
+                        for (var i = 0; i < _stepCount; i++)
                           SingleMotionBuilder(
                             value: i == _step ? 24.0 : 8.0,
                             motion: tokens.spatialDefault,
@@ -161,44 +216,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                       ],
                     ),
-                    SingleMotionBuilder(
-                      value: _step.toDouble(),
-                      motion: tokens.spatialDefault,
-                      builder: (context, step, child) {
-                        // cookie → soft burst → flower as the story advances. The
-                        // second morph starts where the first ends, so the swap at
-                        // the midpoint is invisible.
-                        final firstHalf = step <= 1;
-                        final morph = firstHalf
-                            ? shapeMorph(
-                                M3EShapeKind.cookie9Sided,
-                                M3EShapeKind.softBurst,
-                              )
-                            : shapeMorph(
-                                M3EShapeKind.softBurst,
-                                M3EShapeKind.flower,
-                              );
-                        final local = firstHalf ? step : step - 1;
-                        return CustomPaint(
-                          painter: MorphShapePainter(
-                            morph: morph,
-                            progress: local.clamp(0.0, 1.0),
-                            fill: theme.colorScheme.primaryContainer,
-                          ),
-                          child: SizedBox(
-                            width: 120,
-                            height: 120,
-                            child: Center(
-                              child: Icon(
-                                icon,
-                                size: 52,
-                                color: theme.colorScheme.primary,
+                    if (_step == 2)
+                      const SoulIllustration(
+                        shape: M3EShapeKind.flower,
+                        size: 120,
+                      )
+                    else
+                      SingleMotionBuilder(
+                        value: _step.toDouble(),
+                        motion: tokens.spatialDefault,
+                        builder: (context, step, child) {
+                          // cookie → soft burst → flower as the story advances. The
+                          // second morph starts where the first ends, so the swap at
+                          // the midpoint is invisible.
+                          final firstHalf = step <= 1;
+                          final morph = firstHalf
+                              ? shapeMorph(
+                                  M3EShapeKind.cookie9Sided,
+                                  M3EShapeKind.softBurst,
+                                )
+                              : shapeMorph(
+                                  M3EShapeKind.softBurst,
+                                  M3EShapeKind.flower,
+                                );
+                          final local = firstHalf ? step : step - 1;
+                          return CustomPaint(
+                            painter: MorphShapePainter(
+                              morph: morph,
+                              progress: local.clamp(0.0, 1.0),
+                              fill: theme.colorScheme.primaryContainer,
+                            ),
+                            child: SizedBox(
+                              width: 120,
+                              height: 120,
+                              child: Center(
+                                child: Icon(
+                                  icon,
+                                  size: 52,
+                                  color: theme.colorScheme.primary,
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
                     const SizedBox(height: 32),
                     Text(
                       title,
@@ -256,6 +317,71 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                         ),
                     ],
+                    if (_step == 2) ...[
+                      const SizedBox(height: 24),
+                      for (final intent in StarterIntent.values)
+                        Semantics(
+                          container: true,
+                          inMutuallyExclusiveGroup: true,
+                          checked: _intent == intent,
+                          label: _intentLabel(l10n, intent),
+                          child: M3ECard(
+                            key: ValueKey('intent-${intent.name}'),
+                            variant: M3ECardVariant.filled,
+                            onPressed: () => setState(
+                              () => _intent = _intent == intent ? null : intent,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  habitIconForKey(_intentIconKey(intent)),
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _intentLabel(l10n, intent),
+                                        style: theme
+                                            .typography
+                                            .baseline
+                                            .titleMedium,
+                                      ),
+                                      Text(
+                                        packForIntent(packs, intent).title,
+                                        style: theme
+                                            .typography
+                                            .baseline
+                                            .bodySmall
+                                            .copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IgnorePointer(
+                                  child: M3ERadio<StarterIntent>(
+                                    value: intent,
+                                    groupValue: _intent,
+                                    onChanged: (_) {},
+                                    focusable: false,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                     const SizedBox(height: 24),
                     // Wrap instead of Row + Spacer: at 2× text on a compact
                     // window the three labels cannot share one line.
@@ -270,20 +396,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             onPressed: () => setState(() => _step--),
                             label: Text(l10n.onboardingBack),
                           ),
-                        if (_step < 2)
+                        if (_step < _stepCount - 1)
                           M3EButton(
                             key: const ValueKey('onboarding-skip'),
                             style: M3EButtonStyle.text,
-                            onPressed: _busy
-                                ? null
-                                : () => _finish(seed: false),
+                            onPressed: _busy ? null : _skip,
                             label: Text(l10n.onboardingSkip),
                           ),
                         M3EButton(
                           key: const ValueKey('onboarding-next'),
                           onPressed: _busy ? null : _next,
                           label: Text(
-                            _step == 2
+                            _step == _stepCount - 1
                                 ? l10n.onboardingStart
                                 : l10n.onboardingNext,
                           ),

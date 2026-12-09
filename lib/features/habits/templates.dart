@@ -24,25 +24,46 @@ class TemplateHabit {
   final double? targetAmount;
 }
 
+/// Stable identity for a pack, independent of its localized title and of its
+/// position in [templatePacks].
+enum TemplatePackId { morningCalm, movement, eveningWindDown }
+
 /// A named bundle of habits applied in one go. [challengeDays] set turns
 /// the pack into a challenge: every habit gets that inclusive end date.
 class TemplatePack {
   const TemplatePack({
+    required this.id,
     required this.title,
     required this.routineName,
     required this.habits,
     this.challengeDays,
   });
 
+  final TemplatePackId id;
   final String title;
   final String routineName;
   final List<TemplateHabit> habits;
   final int? challengeDays;
 }
 
+/// The "what do you want more of?" choices offered at the end of onboarding.
+enum StarterIntent { calm, energy, focus }
+
+/// The template pack that seeds [intent]. Callers pass the catalog from
+/// [templatePacks] so the pack stays localized.
+TemplatePack packForIntent(List<TemplatePack> packs, StarterIntent intent) {
+  final id = switch (intent) {
+    StarterIntent.calm => TemplatePackId.morningCalm,
+    StarterIntent.energy => TemplatePackId.movement,
+    StarterIntent.focus => TemplatePackId.eveningWindDown,
+  };
+  return packs.firstWhere((pack) => pack.id == id);
+}
+
 /// The starter catalog. Localized through [l10n] at call time.
 List<TemplatePack> templatePacks(AppLocalizations l10n) => [
   TemplatePack(
+    id: TemplatePackId.morningCalm,
     title: l10n.templatePackMorning,
     routineName: l10n.templatePackMorning,
     habits: [
@@ -57,6 +78,7 @@ List<TemplatePack> templatePacks(AppLocalizations l10n) => [
     ],
   ),
   TemplatePack(
+    id: TemplatePackId.movement,
     title: l10n.templatePackMovement,
     routineName: l10n.templatePackMovement,
     challengeDays: 28,
@@ -77,6 +99,7 @@ List<TemplatePack> templatePacks(AppLocalizations l10n) => [
     ],
   ),
   TemplatePack(
+    id: TemplatePackId.eveningWindDown,
     title: l10n.templatePackEvening,
     routineName: l10n.templatePackEvening,
     habits: [

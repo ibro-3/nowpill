@@ -1039,6 +1039,26 @@
   "onboardingWelcomeBody": "NowPill is a local-first habit tracker. No account, no cloud, no tracking — your data stays on your device.",
   "onboardingHabitsTitle": "Start with a few habits",
   "onboardingHabitsBody": "Pick any that fit. You can change or remove them later.",
+  "onboardingIntentTitle": "What do you want more of?",
+  "@onboardingIntentTitle": {
+    "description": "Title of the onboarding step that seeds a themed starter pack."
+  },
+  "onboardingIntentBody": "Pick one and we'll add a matching starter pack. You can change it later.",
+  "@onboardingIntentBody": {
+    "description": "Body text under the onboarding intent question."
+  },
+  "onboardingIntentCalm": "Calm",
+  "@onboardingIntentCalm": {
+    "description": "Onboarding choice that seeds the Morning calm template pack."
+  },
+  "onboardingIntentEnergy": "Energy",
+  "@onboardingIntentEnergy": {
+    "description": "Onboarding choice that seeds the Move more challenge pack."
+  },
+  "onboardingIntentFocus": "Focus",
+  "@onboardingIntentFocus": {
+    "description": "Onboarding choice that seeds the Evening wind-down template pack."
+  },
   "onboardingReadyTitle": "You're ready",
   "onboardingReadyBody": "Check off a habit or just explore. Streaks, freezes, and stats build up as you go.",
   "onboardingNext": "Next",
