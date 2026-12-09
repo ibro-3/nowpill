@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/motion/container_transform.dart';
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/check_pill.dart';
@@ -43,6 +44,27 @@ class HabitCard extends ConsumerWidget {
     final color = Color(habit.color);
     final isQuit = habit.kind == HabitKind.quit;
 
+    // Captured so a tap can hand the badge geometry to the detail route.
+    BuildContext? badgeContext;
+    final badge = Builder(
+      builder: (context) {
+        badgeContext = context;
+        return MorphingShape(
+          from: M3EShapeKind.cookie6Sided,
+          to: M3EShapeKind.cookie9Sided,
+          active: checkedToday,
+          size: 44,
+          color: color.withValues(alpha: 0.18),
+          activeColor: color.withValues(alpha: 0.28),
+          childBuilder: (t) => Icon(
+            habitIconForKey(habit.iconKey),
+            size: 22 * (0.96 + 0.04 * t),
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        );
+      },
+    );
+
     return M3ECard(
       variant: M3ECardVariant.filled,
       // The habit's own color is an accent fill/border, never body text.
@@ -52,24 +74,15 @@ class HabitCard extends ConsumerWidget {
           : checkedToday
           ? null
           : BorderSide(color: AppSurfaces.accentBorder(color)),
-      onPressed: onTap,
+      onPressed: () {
+        _publishBadgeSource(badgeContext, checkedToday);
+        onTap();
+      },
       onLongPress: onLongPress,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          MorphingShape(
-            from: M3EShapeKind.cookie6Sided,
-            to: M3EShapeKind.cookie9Sided,
-            active: checkedToday,
-            size: 44,
-            color: color.withValues(alpha: 0.18),
-            activeColor: color.withValues(alpha: 0.28),
-            childBuilder: (t) => Icon(
-              habitIconForKey(habit.iconKey),
-              size: 22 * (0.96 + 0.04 * t),
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
+          badge,
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -158,6 +171,26 @@ class HabitCard extends ConsumerWidget {
                   : AppLocalizations.of(context).checkInHabit(habit.name),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Records the badge's on-screen rect so the detail route can fly from it.
+  ///
+  /// The mailbox is consumed once by the route; deep links and cards without a
+  /// live badge simply find nothing and use the fade-forwards fallback.
+  void _publishBadgeSource(BuildContext? badgeContext, bool checkedToday) {
+    final box = badgeContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return;
+    ContainerTransformSources.register(
+      habit.id,
+      ContainerTransformSource(
+        rect: box.localToGlobal(Offset.zero) & box.size,
+        shape: checkedToday
+            ? M3EShapeKind.cookie9Sided
+            : M3EShapeKind.cookie6Sided,
+        color: Color(habit.color),
+        icon: habitIconForKey(habit.iconKey),
       ),
     );
   }

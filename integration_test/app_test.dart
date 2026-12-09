@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/motion/container_transform.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -193,5 +194,43 @@ void main() {
     expect(tester.widget<TokenWallet>(find.byType(TokenWallet)).tokens, 1);
 
     await screenshot(tester, 'backfill_freeze_refund');
+  });
+
+  testWidgets('habit card flies into the detail and settles', (tester) async {
+    final habits = HabitRepository(db);
+    await habits.create(name: 'Stretch', color: 0xFFEF5DA8);
+
+    // Expressive motion so the container transform runs instead of the
+    // reduced-motion fallback the other flows intentionally exercise.
+    SharedPreferences.setMockInitialValues({
+      'settings.onboardingComplete': true,
+      'settings.motionMode': 'expressive',
+    });
+
+    await boot(tester);
+    await tester.tap(find.text('Habits').last);
+    await pumpFor(tester, 400);
+
+    expect(find.text('Stretch'), findsOneWidget);
+    await tester.tap(find.text('Stretch'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.byKey(ContainerTransform.flightKey),
+      findsOneWidget,
+      reason: 'the badge flight overlays the pushed detail route',
+    );
+
+    // Bounded pumps: M3E springs settle but never tick forever.
+    for (var i = 0; i < 15; i++) {
+      if (find.byKey(ContainerTransform.flightKey).evaluate().isEmpty) break;
+      await pumpFor(tester, 100);
+    }
+
+    expect(find.byType(HabitDetailScreen), findsOneWidget);
+    expect(find.byKey(ContainerTransform.flightKey), findsNothing);
+
+    await screenshot(tester, 'container_transform_detail');
   });
 }

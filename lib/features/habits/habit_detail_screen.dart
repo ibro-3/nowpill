@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/container_transform.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
@@ -360,15 +361,18 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
               ],
               Row(
                 children: [
-                  M3EShapeContainer(
-                    kind: M3EShapeKind.cookie6Sided,
-                    width: 56,
-                    height: 56,
-                    color: color.withValues(alpha: 0.18),
-                    child: Icon(
-                      habitIconForKey(habit.iconKey),
-                      size: 28,
-                      color: theme.colorScheme.onSurfaceVariant,
+                  // The card badge's destination: the flight lands here.
+                  ContainerTransform(
+                    child: M3EShapeContainer(
+                      kind: M3EShapeKind.cookie6Sided,
+                      width: 56,
+                      height: 56,
+                      color: color.withValues(alpha: 0.18),
+                      child: Icon(
+                        habitIconForKey(habit.iconKey),
+                        size: 28,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),

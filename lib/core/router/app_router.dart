@@ -14,6 +14,7 @@ import '../../features/shell/app_shell.dart';
 import '../../features/shell/not_found_screen.dart';
 import '../../features/stats/stats_screen.dart';
 import '../../features/today/today_screen.dart';
+import '../motion/container_transform.dart';
 import 'route_query.dart';
 
 /// Route paths and names for the primary destinations and deep links.
@@ -110,10 +111,23 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
                   GoRoute(
                     path: ':id',
                     name: AppRouteNames.habitDetail,
-                    builder: (context, state) {
+                    pageBuilder: (context, state) {
                       final id = int.tryParse(state.pathParameters['id'] ?? '');
-                      if (id == null) return const NotFoundScreen();
-                      return HabitDetailScreen(habitId: id);
+                      if (id == null) {
+                        return const NoTransitionPage(child: NotFoundScreen());
+                      }
+                      // One-shot: the tapped card's badge rect, if any. A
+                      // direct deep link finds nothing and fades forwards.
+                      final source = ContainerTransformSources.take(id);
+                      return ContainerTransformPage<void>(
+                        key: state.pageKey,
+                        name: state.name,
+                        sourceRect: source?.rect,
+                        sourceShape: source?.shape,
+                        sourceColor: source?.color,
+                        sourceIcon: source?.icon,
+                        builder: (context) => HabitDetailScreen(habitId: id),
+                      );
                     },
                   ),
                 ],
