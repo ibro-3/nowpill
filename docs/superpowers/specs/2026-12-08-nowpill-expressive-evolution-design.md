@@ -126,8 +126,13 @@ Phase 3b as shipped (2026-12-08, schema v13): opt-in per-habit Steps /
 Active calories auto check-in through an injectable `HealthService`
 (Health Connect / HealthKit), idempotent and target-gated, with manifest
 permissions and the iOS usage string. Plugin calls and the iOS HealthKit
-entitlement still need on-device/macOS verification. Phase 3c remains
-native-only work.
+entitlement still need on-device/macOS verification.
+
+Phase 3c as shipped (2026-12-09, Android): the widget snapshot now carries
+a trailing 35-day heatmap window and the strongest habit score; the Score
+and Heatmap home-screen widgets render from it (compiled in an APK debug
+build). The iOS WidgetKit views for the same data are deferred to Xcode on
+macOS rather than shipped unverified.
 
 ## Motion design
 

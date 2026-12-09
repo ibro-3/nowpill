@@ -67,6 +67,30 @@ class NowPillWidgetProvider : AppWidgetProvider() {
                     )
                 }
             }
+
+            val score = ComponentName(context, NowPillScoreWidgetProvider::class.java)
+            for (id in manager.getAppWidgetIds(score)) {
+                manager.updateAppWidget(id, NowPillScoreWidgetProvider.buildViews(context, snapshot))
+            }
+
+            val heatmap = ComponentName(context, NowPillHeatmapWidgetProvider::class.java)
+            for (id in manager.getAppWidgetIds(heatmap)) {
+                manager.updateAppWidget(id, NowPillHeatmapWidgetProvider.buildViews(context, snapshot))
+            }
+        }
+
+        /** PendingIntent that opens the app on Today (shared by every widget). */
+        fun openAppPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                data = android.net.Uri.parse("nowpill://today")
+            }
+            return PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         fun readSnapshot(context: Context): Snapshot {
@@ -95,6 +119,19 @@ class NowPillWidgetProvider : AppWidgetProvider() {
                         )
                     }
                 }
+                val recentDays = mutableListOf<DayRow>()
+                o.optJSONArray("recentDays")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val d = arr.optJSONObject(i) ?: continue
+                        recentDays.add(
+                            DayRow(
+                                date = d.optString("date", ""),
+                                done = d.optInt("done", 0),
+                                total = d.optInt("total", 0)
+                            )
+                        )
+                    }
+                }
                 Snapshot(
                     done = o.optInt("done", 0),
                     total = o.optInt("total", 0),
@@ -102,7 +139,10 @@ class NowPillWidgetProvider : AppWidgetProvider() {
                     allDone = o.optBoolean("allDone", false),
                     topStreak = o.optInt("topStreak", 0),
                     topHabitName = o.optString("topHabitName", ""),
-                    habits = habits
+                    habits = habits,
+                    recentDays = recentDays,
+                    topScore = o.optInt("topScore", 0),
+                    topScoreHabitName = o.optString("topScoreHabitName", "")
                 )
             } catch (e: Exception) {
                 Snapshot()
@@ -140,17 +180,9 @@ class NowPillWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_check_row, View.GONE)
             }
 
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                data = android.net.Uri.parse("nowpill://today")
-            }
-            val pending = PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            views.setOnClickPendingIntent(
+                R.id.widget_root, openAppPendingIntent(context)
             )
-            views.setOnClickPendingIntent(R.id.widget_root, pending)
             return views
         }
 
@@ -166,7 +198,17 @@ class NowPillWidgetProvider : AppWidgetProvider() {
         val allDone: Boolean = false,
         val topStreak: Int = 0,
         val topHabitName: String = "",
-        val habits: List<HabitRow> = emptyList()
+        val habits: List<HabitRow> = emptyList(),
+        val recentDays: List<DayRow> = emptyList(),
+        val topScore: Int = 0,
+        val topScoreHabitName: String = ""
+    )
+
+    /** One day of the trailing heatmap window (v3). */
+    data class DayRow(
+        val date: String,
+        val done: Int,
+        val total: Int
     )
 
     /** One habit row in the snapshot (v2). */

@@ -55,6 +55,11 @@
   day's total once it reaches the numeric goal (Android Health Connect /
   Apple Health, read on-device only, ranged at start/resume). Backup/export
   schema v13 (imports v1–v13). Device verification pending.
+- **Score + heatmap widgets (Phase 3c, Android)** — the widget snapshot now
+  carries the trailing five weeks and the strongest habit score; two new
+  home-screen widgets render today's completion percentage (with the top
+  habit score and streak) and a 5×7 completion heatmap. The iOS WidgetKit
+  views for the same data are deferred until they can be built in Xcode.
 
 ## v0.16.0 — 2026-12-07
 

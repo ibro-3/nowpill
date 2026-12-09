@@ -51,9 +51,12 @@
 - [x] **Step 4:** Editor metric picker (Off / Steps / Active calories, numeric goal required) + l10n; Android manifest permissions/rationale filter; iOS `NSHealthShareUsageDescription`.
 - [ ] **Step 5:** On-device verification (Health Connect / HealthKit) and the iOS HealthKit entitlement in Xcode — requires a physical device and macOS; unit tests use the fake, so the plugin calls themselves are unverified here.
 
-### Task 3c: Heatmap/score widgets v2 (separate turn)
+### Task 3c: Heatmap/score widgets v2
 
-Needs: native Android RemoteViews layouts + provider updates and iOS WidgetKit swift sources; requires an Android/iOS build toolchain. The existing widget bridge ships v1; v2 is native work, not Dart work.
+- [x] **Step 1:** Snapshot v3 data: `WidgetDay` trailing 35-day window (paused/skipped excluded) and the strongest habit's score, computed in `WidgetSnapshotController`, serialized in `WidgetSnapshot.toJson`, unit-tested.
+- [x] **Step 2:** Android providers `NowPillScoreWidgetProvider` (percentage + top score + streak) and `NowPillHeatmapWidgetProvider` (5×7 grid shaded by completion), their layouts/info XML, strings, manifest receivers, and refresh wiring.
+- [x] **Step 3:** APK build verifies the Kotlin/XML compile (see verification below).
+- [ ] **Step 4:** iOS WidgetKit score/heatmap views: the snapshot JSON already carries the data, but the Swift views cannot be compiled or checked without Xcode on macOS, so they are deferred to that environment rather than shipped unverified.
 
 ### Task 3 full verification (after 3b/3c)
 

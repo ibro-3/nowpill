@@ -54,6 +54,8 @@ Current release: **v0.16.0** (see `CHANGELOG.md`).
   flow. Survive reboot via a boot receiver. **Done / Snooze actions** on the
   notification itself (Android background handler; iOS category sources ship).
 - **Home-screen widgets** — today's progress + top streak on the launcher, a
+  score widget (completion % + strongest habit score) and a five-week
+  completion heatmap, a
   one-tap Check pill for the next undone habit, and a “Today's habits” list with
   per-habit check pills (Android AppWidget; check-ins work with the app closed;
   iOS WidgetKit/AppIntents sources included, build needs macOS).

@@ -117,6 +117,29 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/nowpill_habits_widget_info"/>
         </receiver>
+        <!-- Score widget (v3): today's completion percentage + strongest
+             habit score, rendered from the same snapshot. -->
+        <receiver
+            android:exported="false"
+            android:name=".NowPillScoreWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nowpill_score_widget_info"/>
+        </receiver>
+        <!-- Heatmap widget (v3): trailing five weeks as a 5×7 grid. -->
+        <receiver
+            android:exported="false"
+            android:name=".NowPillHeatmapWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nowpill_heatmap_widget_info"/>
+        </receiver>
         <service
             android:name=".NowPillHabitsWidgetService"
             android:exported="false"

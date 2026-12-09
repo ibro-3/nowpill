@@ -9,6 +9,11 @@
     <string name="widget_no_streak">Build your first streak</string>
     <string name="widget_check">Check</string>
     <string name="widget_done">Done ✓</string>
+    <string name="widget_score_today">today</string>
+    <string name="widget_score_strength">Habit score %1$d · %2$s</string>
+    <string name="widget_score_description">Today\'s completion percentage and strongest habit score.</string>
+    <string name="widget_heatmap_title">Last 5 weeks</string>
+    <string name="widget_heatmap_description">Your last five weeks as a completion heatmap.</string>
     <string name="widget_habits_title">Today\'s habits</string>
     <string name="widget_habits_description">Check off today\'s habits without opening the app.</string>
 </resources>

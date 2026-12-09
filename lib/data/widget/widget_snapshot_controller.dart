@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import '../../domain/date_utils.dart';
+import '../../domain/enums.dart';
+import '../../domain/habit_score.dart';
 import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../../features/today/today_view_model.dart';
+import '../db/app_database.dart';
 import '../repositories/habit_repository.dart';
 import 'widget_bridge_service.dart';
 import 'widget_snapshot.dart';
@@ -123,18 +126,33 @@ class WidgetSnapshotController {
     for (final r in relapses) {
       (relapsesByHabit[r.habitId] ??= <String>{}).add(r.date);
     }
+    final skips = await _habits.getAllSkips();
+    final skipsByHabit = <int, Set<String>>{};
+    for (final skip in skips) {
+      (skipsByHabit[skip.habitId] ??= <String>{}).add(skip.date);
+    }
+    Set<String> neutralFor(Habit habit) => {
+      ...?pausedByHabit[habit.id],
+      ...?skipsByHabit[habit.id],
+    };
+
+    final schedules = <int, HabitSchedule>{};
     final streaks = <String, int>{};
+    var topScore = 0;
+    var topScoreName = '';
     for (final habit in active) {
+      final schedule = schedules[habit.id] = scheduleFromFields(
+        type: habit.scheduleType,
+        weekdays: habit.weekdays,
+        targetPerWeek: habit.targetPerWeek,
+        intervalDays: habit.intervalDays,
+        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
+        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
+        anchorDate: habit.createdAt.toLocal(),
+      );
+      final neutral = neutralFor(habit);
       final result = replayStreak(
-        schedule: scheduleFromFields(
-          type: habit.scheduleType,
-          weekdays: habit.weekdays,
-          targetPerWeek: habit.targetPerWeek,
-          intervalDays: habit.intervalDays,
-          monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-          endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-          anchorDate: habit.createdAt.toLocal(),
-        ),
+        schedule: schedule,
         checkins: checkedByHabit[habit.id] ?? const <String>{},
         today: now,
         startDate: habit.createdAt.toLocal(),
@@ -144,10 +162,48 @@ class WidgetSnapshotController {
         amounts: amountsByHabit[habit.id] ?? const <String, double>{},
         kind: habit.kind,
         relapses: relapsesByHabit[habit.id] ?? const <String>{},
-        pausedDates: pausedByHabit[habit.id] ?? const <String>{},
+        pausedDates: neutral,
         goalMode: habit.goalMode,
       );
       streaks[habit.name] = result.currentStreak;
+
+      final score = replayHabitScore(
+        schedule: schedule,
+        checkins: checkedByHabit[habit.id] ?? const <String>{},
+        today: now,
+        startDate: habit.createdAt.toLocal(),
+        targetAmount: habit.targetAmount,
+        amounts: amountsByHabit[habit.id] ?? const <String, double>{},
+        pausedDates: neutral,
+        frozenDates: result.frozenDates,
+        kind: habit.kind,
+        relapses: relapsesByHabit[habit.id] ?? const <String>{},
+        goalMode: habit.goalMode,
+      );
+      if (score.score > topScore) {
+        topScore = score.score.round();
+        topScoreName = habit.name;
+      }
+    }
+
+    // Trailing 35-day heatmap window (oldest first, today last).
+    final recentDays = <WidgetDay>[];
+    for (var offset = 34; offset >= 0; offset--) {
+      final day = DateTime(now.year, now.month, now.day - offset);
+      final key = formatDate(day);
+      var total = 0;
+      var done = 0;
+      for (final habit in active) {
+        if (habit.kind == HabitKind.quit) continue;
+        if (neutralFor(habit).contains(key)) continue;
+        final schedule = schedules[habit.id];
+        if (schedule == null || !schedule.isDueOn(day)) continue;
+        total++;
+        if ((checkedByHabit[habit.id] ?? const <String>{}).contains(key)) {
+          done++;
+        }
+      }
+      recentDays.add(WidgetDay(dateKey: key, done: done, total: total));
     }
 
     return buildWidgetSnapshot(
@@ -155,6 +211,9 @@ class WidgetSnapshotController {
       streaksByHabitName: streaks,
       dateKey: formatDate(now),
       now: now,
+      recentDays: recentDays,
+      topScore: topScore,
+      topScoreHabitName: topScoreName,
     );
   }
 

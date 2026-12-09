@@ -52,6 +52,39 @@ class WidgetHabit {
   int get hashCode => Object.hash(id, name, done, color, amount, target);
 }
 
+/// One day of the trailing heatmap window (v3 widget data): how many due
+/// habits were completed out of how many were due, with paused days excluded.
+class WidgetDay {
+  const WidgetDay({
+    required this.dateKey,
+    required this.done,
+    required this.total,
+  });
+
+  final String dateKey;
+  final int done;
+  final int total;
+
+  /// 0…1 completion for the day (0 when nothing was due).
+  double get fraction => total == 0 ? 0 : done / total;
+
+  Map<String, Object?> toJson() => {
+    'date': dateKey,
+    'done': done,
+    'total': total,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetDay &&
+      other.dateKey == dateKey &&
+      other.done == done &&
+      other.total == total;
+
+  @override
+  int get hashCode => Object.hash(dateKey, done, total);
+}
+
 /// A compact, platform-agnostic summary of today's progress, consumed by the
 /// home-screen widgets (Android AppWidget / iOS WidgetKit). Kept pure so it is
 /// unit-testable; the bridge layer serializes it and pushes it to the OS.
@@ -66,6 +99,9 @@ class WidgetSnapshot {
     required this.dateKey,
     required this.updatedAtMillis,
     this.habits = const [],
+    this.recentDays = const [],
+    this.topScore = 0,
+    this.topScoreHabitName = '',
   });
 
   /// Items already done today (checked habits).
@@ -94,6 +130,15 @@ class WidgetSnapshot {
 
   /// Today's due habits, in dashboard order (v2 — interactive widgets).
   final List<WidgetHabit> habits;
+
+  /// Trailing 35 days (oldest first, today last) for the heatmap widget.
+  final List<WidgetDay> recentDays;
+
+  /// Highest Habit Score (0–100) across active habits (score widget).
+  final int topScore;
+
+  /// Habit holding [topScore] (empty when none).
+  final String topScoreHabitName;
 
   /// The first habit still undone today, or null when all are done / none due.
   WidgetHabit? get nextUndoneHabit {
@@ -125,6 +170,9 @@ class WidgetSnapshot {
     'dateKey': dateKey,
     'updatedAtMillis': updatedAtMillis,
     'habits': [for (final h in habits) h.toJson()],
+    'recentDays': [for (final d in recentDays) d.toJson()],
+    'topScore': topScore,
+    'topScoreHabitName': topScoreHabitName,
   };
 
   @override
@@ -137,7 +185,18 @@ class WidgetSnapshot {
       other.topStreak == topStreak &&
       other.topHabitName == topHabitName &&
       other.dateKey == dateKey &&
-      _habitsEqual(other.habits);
+      other.topScore == topScore &&
+      other.topScoreHabitName == topScoreHabitName &&
+      _habitsEqual(other.habits) &&
+      _daysEqual(other.recentDays);
+
+  bool _daysEqual(List<WidgetDay> other) {
+    if (recentDays.length != other.length) return false;
+    for (var i = 0; i < recentDays.length; i++) {
+      if (recentDays[i] != other[i]) return false;
+    }
+    return true;
+  }
 
   bool _habitsEqual(List<WidgetHabit> other) {
     if (habits.length != other.length) return false;
@@ -157,6 +216,9 @@ class WidgetSnapshot {
     topHabitName,
     dateKey,
     Object.hashAll(habits),
+    Object.hashAll(recentDays),
+    topScore,
+    topScoreHabitName,
   );
 }
 
@@ -168,6 +230,9 @@ WidgetSnapshot buildWidgetSnapshot({
   required Map<String, int> streaksByHabitName,
   required String dateKey,
   required DateTime now,
+  List<WidgetDay> recentDays = const [],
+  int topScore = 0,
+  String topScoreHabitName = '',
 }) {
   var topStreak = 0;
   var topName = '';
@@ -197,5 +262,8 @@ WidgetSnapshot buildWidgetSnapshot({
           target: h.targetAmount,
         ),
     ],
+    recentDays: recentDays,
+    topScore: topScore,
+    topScoreHabitName: topScoreHabitName,
   );
 }
