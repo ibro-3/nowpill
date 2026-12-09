@@ -43,6 +43,10 @@ abstract final class AppTheme {
   /// Mint-seeded scheme with coral secondary + amber tertiary. When a dynamic
   /// (Material You) scheme is supplied, its palette is used instead and the
   /// expressive semantic roles are harmonized to it.
+  ///
+  /// The brand trio keeps fixed role mapping (mint→primary, coral→secondary,
+  /// amber→tertiary) in both brightnesses; `AppIdentity.accentFor` resolves
+  /// day-part accents against this scheme.
   static M3EColorScheme _scheme(Brightness brightness, {ColorScheme? dynamic}) {
     if (dynamic != null) {
       return M3EColorScheme.fromColorScheme(dynamic).harmonized();
