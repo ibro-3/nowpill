@@ -1446,5 +1446,89 @@
   "lockFailed": "Couldn't unlock. Try again.",
   "lockCancelled": "Unlock was cancelled.",
   "lockLockedOut": "Too many attempts. Try again later.",
-  "lockUnavailable": "Device lock isn't available. Check your device settings."
+  "lockUnavailable": "Device lock isn't available. Check your device settings.",
+  "whatsNewTitle": "What's new",
+  "@whatsNewTitle": {
+    "description": "Title of the What's new sheet and of its entry in Settings > About"
+  },
+  "whatsNewSubtitle": "What changed in this version",
+  "@whatsNewSubtitle": {
+    "description": "Supporting line under the What's new entry in Settings > About"
+  },
+  "whatsNewSoul": "A warmer look and voice across the whole app.",
+  "@whatsNewSoul": {
+    "description": "What's new highlight: the 1.0 identity and copy pass"
+  },
+  "whatsNewWrapUp": "An evening wrap-up that closes your day and previews tomorrow.",
+  "@whatsNewWrapUp": {
+    "description": "What's new highlight: the evening wrap-up ritual"
+  },
+  "whatsNewCeremony": "A small ceremony when you reach a streak milestone.",
+  "@whatsNewCeremony": {
+    "description": "What's new highlight: the milestone celebration"
+  },
+  "whatsNewMotion": "Springier transitions and charts that draw themselves in.",
+  "@whatsNewMotion": {
+    "description": "What's new highlight: the 1.0 motion pass"
+  },
+  "whatsNewTranslations": "Complete translations in Spanish, Portuguese and Arabic.",
+  "@whatsNewTranslations": {
+    "description": "What's new highlight: full localization coverage"
+  },
+  "helpTitle": "Help",
+  "@helpTitle": {
+    "description": "Title of the help sheet and of its entry in Settings > About"
+  },
+  "helpSubtitle": "Answers to common questions",
+  "@helpSubtitle": {
+    "description": "Supporting line under the Help entry in Settings > About"
+  },
+  "helpCheckInTitle": "Check-in",
+  "@helpCheckInTitle": {
+    "description": "FAQ topic title about marking a habit done"
+  },
+  "helpCheckInBody": "Tap a habit on Today to check it in; tap again to undo. Reminders and home-screen widgets can check in too.",
+  "@helpCheckInBody": {
+    "description": "FAQ answer about marking habits done"
+  },
+  "helpFreezesTitle": "Streak freezes",
+  "@helpFreezesTitle": {
+    "description": "FAQ topic title about streak freezes"
+  },
+  "helpFreezesBody": "A missed day can spend a freeze instead of resetting your streak. Earn one every 7 scheduled days, up to 3.",
+  "@helpFreezesBody": {
+    "description": "FAQ answer about how streak freezes are earned and spent"
+  },
+  "helpVacationTitle": "Vacation",
+  "@helpVacationTitle": {
+    "description": "FAQ topic title about vacation pauses"
+  },
+  "helpVacationBody": "Pause habits for a date range in Settings → Vacation. Paused days don't break streaks.",
+  "@helpVacationBody": {
+    "description": "FAQ answer about vacation pauses"
+  },
+  "helpSyncTitle": "Sync",
+  "@helpSyncTitle": {
+    "description": "FAQ topic title about folder sync"
+  },
+  "helpSyncBody": "In Settings → Sync, pick a folder to keep devices in step. NowPill works offline; changes merge when devices share the folder.",
+  "@helpSyncBody": {
+    "description": "FAQ answer about folder-based sync"
+  },
+  "helpBackupTitle": "Backup",
+  "@helpBackupTitle": {
+    "description": "FAQ topic title about backups"
+  },
+  "helpBackupBody": "Export or restore a backup any time in Settings → Data. NowPill also keeps a daily automatic snapshot on this device.",
+  "@helpBackupBody": {
+    "description": "FAQ answer about manual and automatic backups"
+  },
+  "helpWidgetsTitle": "Home screen widgets",
+  "@helpWidgetsTitle": {
+    "description": "FAQ topic title about home-screen widgets"
+  },
+  "helpWidgetsBody": "Add the NowPill widget from your launcher's widget picker. It shows today's progress and can check habits in.",
+  "@helpWidgetsBody": {
+    "description": "FAQ answer about home-screen widgets"
+  }
 }

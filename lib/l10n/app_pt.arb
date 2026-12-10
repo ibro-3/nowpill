@@ -988,5 +988,26 @@
   },
   "@languageArabic": {
     "description": "Endonym for Arabic in the language picker"
-  }
+  },
+  "whatsNewTitle": "Novidades",
+  "whatsNewSubtitle": "O que mudou nesta versão",
+  "whatsNewSoul": "Um visual e uma voz mais calorosos em toda a app.",
+  "whatsNewWrapUp": "Um fecho do dia à noite para terminar o dia e espreitar o amanhã.",
+  "whatsNewCeremony": "Uma pequena celebração ao atingir um marco de sequência.",
+  "whatsNewMotion": "Transições mais elásticas e gráficos que se desenham sozinhos.",
+  "whatsNewTranslations": "Traduções completas em espanhol, português e árabe.",
+  "helpTitle": "Ajuda",
+  "helpSubtitle": "Respostas a perguntas frequentes",
+  "helpCheckInTitle": "Registo",
+  "helpCheckInBody": "Toca num hábito em Hoje para o registar; toca outra vez para desfazer. Os lembretes e os widgets também podem registar.",
+  "helpFreezesTitle": "Congelamentos de sequência",
+  "helpFreezesBody": "Um dia falhado pode gastar um congelamento em vez de reiniciar a sequência. Ganhas um a cada 7 dias agendados, até 3.",
+  "helpVacationTitle": "Férias",
+  "helpVacationBody": "Pausa os hábitos para um intervalo de datas em Definições → Férias. Os dias em pausa não quebram sequências.",
+  "helpSyncTitle": "Sincronização",
+  "helpSyncBody": "Em Definições → Sincronização, escolhe uma pasta para manter os dispositivos alinhados. A NowPill funciona offline; as alterações juntam-se quando os dispositivos partilham a pasta.",
+  "helpBackupTitle": "Cópia de segurança",
+  "helpBackupBody": "Exporta ou restaura uma cópia quando quiseres em Definições → Dados. A NowPill também guarda uma cópia automática diária neste dispositivo.",
+  "helpWidgetsTitle": "Widgets do ecrã principal",
+  "helpWidgetsBody": "Adiciona o widget da NowPill a partir do seletor de widgets do ecrã principal. Mostra o progresso de hoje e permite registar hábitos."
 }

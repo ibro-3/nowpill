@@ -33,10 +33,12 @@ import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../features/habits/habit_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'help_sheet.dart';
 import 'privacy_card.dart';
 import 'routines_card.dart';
 import 'update_card.dart';
 import 'vacation_editor_sheet.dart';
+import 'whats_new_sheet.dart';
 
 /// App preferences: appearance, motion, reminders, notifications, data
 /// backup/restore, and about.
@@ -88,6 +90,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         (_) => _showSection(initial),
       );
     }
+    // Announce a new app version once. Deferred to the first frame so a
+    // navigator exists; the sheet itself is dismissible and never blocking.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!ref.read(whatsNewAutoShowProvider)) return;
+      WhatsNewSheet.maybeShow(context);
+    });
   }
 
   @override
@@ -959,47 +968,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 8),
               _SettingsCard(
                 theme: theme,
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    M3EShapeContainer(
-                      kind: M3EShapeKind.cookie9Sided,
-                      width: 48,
-                      height: 48,
-                      color: theme.colorScheme.primaryContainer,
-                      child: Icon(
-                        M3EIcons.medication,
-                        size: 24,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
+                    Row(
+                      children: [
+                        M3EShapeContainer(
+                          kind: M3EShapeKind.cookie9Sided,
+                          width: 48,
+                          height: 48,
+                          color: theme.colorScheme.primaryContainer,
+                          child: Icon(
+                            M3EIcons.medication,
+                            size: 24,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.appName,
+                                style: theme.typography.emphasized.titleMedium,
+                              ),
+                              Text(
+                                l10n.aboutVersion(version),
+                                style: theme.typography.baseline.bodySmall
+                                    .copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.appName,
-                            style: theme.typography.emphasized.titleMedium,
-                          ),
-                          Text(
-                            l10n.aboutVersion(version),
-                            style: theme.typography.baseline.bodySmall.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                    const SizedBox(height: 8),
+                    M3EList(
+                      itemCount: 2,
+                      // Embedded list rows dispatch taps through the list, not
+                      // the item (M3E's grouped-list pattern).
+                      onTap: (index) {
+                        if (index == 0) {
+                          HelpSheet.show(context);
+                        } else {
+                          WhatsNewSheet.show(context);
+                        }
+                      },
+                      itemBuilder: (context, index) => index == 0
+                          ? M3EListItem(
+                              key: const ValueKey('settings-help'),
+                              headline: l10n.helpTitle,
+                              supportingText: l10n.helpSubtitle,
+                              leading: const Icon(M3EIcons.help_outline),
+                              trailing: const Icon(M3EIcons.chevron_right),
+                            )
+                          : M3EListItem(
+                              key: const ValueKey('settings-whats-new'),
+                              headline: l10n.whatsNewTitle,
+                              supportingText: l10n.whatsNewSubtitle,
+                              leading: const Icon(M3EIcons.auto_awesome),
+                              trailing: const Icon(M3EIcons.chevron_right),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          M3EButton.icon(
-                            key: const ValueKey('onboarding-replay'),
-                            style: M3EButtonStyle.tonal,
-                            icon: const Icon(M3EIcons.autorenew),
-                            label: Text(l10n.onboardingReplay),
-                            onPressed: () {
-                              notifier.setOnboardingComplete(false);
-                              context.go(AppRoutes.onboarding);
-                            },
-                          ),
-                        ],
-                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    M3EButton.icon(
+                      key: const ValueKey('onboarding-replay'),
+                      style: M3EButtonStyle.tonal,
+                      icon: const Icon(M3EIcons.autorenew),
+                      label: Text(l10n.onboardingReplay),
+                      onPressed: () {
+                        notifier.setOnboardingComplete(false);
+                        context.go(AppRoutes.onboarding);
+                      },
                     ),
                   ],
                 ),
