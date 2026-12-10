@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show MaterialPage;
 
 import '../../domain/insights_engine.dart';
 import '../../features/chat/chat_screen.dart';
@@ -117,15 +118,24 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
                         return const NoTransitionPage(child: NotFoundScreen());
                       }
                       // One-shot: the tapped card's badge rect, if any. A
-                      // direct deep link finds nothing and fades forwards.
+                      // direct deep link finds nothing and uses a plain
+                      // MaterialPage, so the platform page transition (the
+                      // Android spring in `NowPillPageTransitions`) applies.
                       final source = ContainerTransformSources.take(id);
+                      if (source == null) {
+                        return MaterialPage<void>(
+                          key: state.pageKey,
+                          name: state.name,
+                          child: HabitDetailScreen(habitId: id),
+                        );
+                      }
                       return ContainerTransformPage<void>(
                         key: state.pageKey,
                         name: state.name,
-                        sourceRect: source?.rect,
-                        sourceShape: source?.shape,
-                        sourceColor: source?.color,
-                        sourceIcon: source?.icon,
+                        sourceRect: source.rect,
+                        sourceShape: source.shape,
+                        sourceColor: source.color,
+                        sourceIcon: source.icon,
                         builder: (context) => HabitDetailScreen(habitId: id),
                       );
                     },

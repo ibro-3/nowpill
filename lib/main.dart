@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/deep_links/deep_link_bridge.dart';
 import 'core/l10n/service_strings.dart';
+import 'core/motion/app_page_transitions.dart';
 import 'core/motion/motion_scheme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/settings/app_settings.dart';
@@ -107,8 +108,8 @@ class _NowPillAppState extends ConsumerState<NowPillApp> {
       return MaterialApp(
         title: 'NowPill',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light().toThemeData(),
-        darkTheme: AppTheme.dark().toThemeData(),
+        theme: NowPillPageTransitions.apply(AppTheme.light().toThemeData()),
+        darkTheme: NowPillPageTransitions.apply(AppTheme.dark().toThemeData()),
         themeMode: platformDark ? ThemeMode.dark : ThemeMode.light,
         home: const Scaffold(
           body: Center(
@@ -135,8 +136,8 @@ class _NowPillAppState extends ConsumerState<NowPillApp> {
       title: 'NowPill',
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
-      theme: AppTheme.light().toThemeData(),
-      darkTheme: AppTheme.dark().toThemeData(),
+      theme: NowPillPageTransitions.apply(AppTheme.light().toThemeData()),
+      darkTheme: NowPillPageTransitions.apply(AppTheme.dark().toThemeData()),
       themeMode: themeMode,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -204,7 +205,7 @@ class _ExpressiveThemeHost extends StatelessWidget {
     // dark cards (and vice versa). Provide an *immediate* Theme at the exact
     // resolved brightness as the merge base so every field stays in sync.
     return Theme(
-      data: resolved.toThemeData(),
+      data: NowPillPageTransitions.apply(resolved.toThemeData()),
       child: M3ETheme(data: resolved, child: child),
     );
   }
