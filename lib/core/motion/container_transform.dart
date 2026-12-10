@@ -123,11 +123,16 @@ class ContainerTransformRoute<T> extends PageRoute<T> {
   @override
   String? get barrierLabel => null;
 
+  // M3 duration token for a full-screen route transition. `long1` is the
+  // 450ms "long" token, which is also exactly the timing
+  // [FadeForwardsPageTransitionsBuilder] uses on Android U, so the fallback
+  // keeps its standard pacing. The visible morph is spring-driven; this only
+  // bounds the route's bookkeeping.
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 500);
+  Duration get transitionDuration => M3EMotion.long1;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 400);
+  Duration get reverseTransitionDuration => M3EMotion.long1;
 
   @override
   Widget buildPage(
@@ -289,6 +294,12 @@ class _ContainerTransformTransitionState
   late final SingleMotionController _fade;
   final _ContainerTransformFlightController _destination =
       _ContainerTransformFlightController();
+
+  /// Locates the flight Stack so global rects can be converted into its
+  /// coordinate space: the route's navigator sits inside the app shell body
+  /// (beside the rail, inside the centred content pane), not at the window
+  /// origin.
+  final GlobalKey _overlayKey = GlobalKey();
   Rect? _destinationRect;
 
   @override
@@ -327,15 +338,27 @@ class _ContainerTransformTransitionState
   void _handleRouteStatus(AnimationStatus status) {
     switch (status) {
       case AnimationStatus.reverse:
+        // Fly the badge back to the card as the page fades out. The springs
+        // keep settling after the route's bookkeeping finishes; nothing snaps
+        // them to the endpoint.
         _flight.animateTo(0);
         _fade.animateTo(0);
       case AnimationStatus.dismissed:
-        _flight.value = 0;
-        _fade.value = 0;
       case AnimationStatus.forward:
       case AnimationStatus.completed:
         break;
     }
+  }
+
+  /// Converts a global rect (card badge / detail header) into the flight
+  /// Stack's local space.
+  Rect _toOverlaySpace(Rect global) {
+    final box = _overlayKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return global;
+    return Rect.fromPoints(
+      box.globalToLocal(global.topLeft),
+      box.globalToLocal(global.bottomRight),
+    );
   }
 
   void _handleDestination() {
@@ -355,13 +378,18 @@ class _ContainerTransformTransitionState
       builder: (context, _) {
         final progress = ContainerTransformFlightProgress(_flight.value);
         final fade = _fade.value.clamp(0.0, 1.0);
+        final source = _toOverlaySpace(widget.sourceRect);
         final destination = _destinationRect;
-        final rect = destination == null
-            ? widget.sourceRect
-            : Rect.lerp(widget.sourceRect, destination, progress.geometry)!;
+        final target = destination == null
+            ? source
+            : _toOverlaySpace(destination);
+        // Geometry only ever sees clamped progress; the spring's overshoot is
+        // rendered as scale by [_FlightBadge]'s parent.
+        final rect = Rect.lerp(source, target, progress.geometry)!;
         final inFlight = _flight.status != AnimationStatus.completed;
 
         return Stack(
+          key: _overlayKey,
           fit: StackFit.expand,
           children: [
             Opacity(

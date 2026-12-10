@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/motion/app_motion.dart';
 import 'package:nowpill/core/motion/container_transform.dart';
 import 'package:nowpill/core/motion/motion_scheme_provider.dart';
+import 'package:nowpill/core/motion/shape_morph.dart';
 import 'package:nowpill/core/router/app_router.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
@@ -49,8 +50,12 @@ void main() {
     );
   }
 
-  Future<void> pumpApp(WidgetTester tester, Widget app) async {
-    tester.view.physicalSize = const Size(420, 900);
+  Future<void> pumpApp(
+    WidgetTester tester,
+    Widget app, {
+    Size size = const Size(420, 900),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     // Unmount the app before the group tearDown closes the database: live
@@ -107,6 +112,54 @@ void main() {
     await pumpBounded(tester);
 
     expect(find.byType(HabitDetailScreen), findsOneWidget);
+    expect(find.byKey(ContainerTransform.flightKey), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the flight starts exactly on the card badge beside the rail', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final id = await repo.create(name: 'Meditate', color: 0xFF2DD4A8);
+
+    final router = buildRouter();
+    addTearDown(router.dispose);
+    // 800dp: the shell shows the navigation rail, so the branch navigator
+    // (and the flight Stack) does not start at the window origin.
+    await pumpApp(tester, wrap(router), size: const Size(800, 900));
+
+    router.go(AppRoutes.habits);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final badge = find.descendant(
+      of: find.byKey(ValueKey('habit-$id')),
+      matching: find.byType(MorphingShape),
+    );
+    expect(badge, findsOneWidget);
+    final sourceRect = tester.getRect(badge);
+
+    await tester.tap(find.text('Meditate'));
+    await tester.pump();
+    await tester.pump();
+
+    // The overlay is positioned in the branch navigator's space; it must land
+    // on the badge's real on-screen rect, not a rail-width-shifted copy.
+    final flightRect = tester.getRect(find.byKey(ContainerTransform.flightKey));
+    expect((flightRect.topLeft - sourceRect.topLeft).distance, lessThan(2));
+    expect(
+      (flightRect.bottomRight - sourceRect.bottomRight).distance,
+      lessThan(2),
+    );
+
+    // Route bookkeeping uses the M3 duration token, never a local constant.
+    final route = ModalRoute.of(
+      tester.element(find.byType(HabitDetailScreen)),
+    )!;
+    expect(route.transitionDuration, M3EMotion.long1);
+    expect(route.reverseTransitionDuration, M3EMotion.long1);
+
+    await pumpBounded(tester);
     expect(find.byKey(ContainerTransform.flightKey), findsNothing);
     expect(tester.takeException(), isNull);
   });
