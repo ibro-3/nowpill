@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/container_transform.dart';
 import '../../core/widgets/connected_choice_group.dart';
+import '../../core/widgets/rolling_number.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
@@ -385,7 +386,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                           label: isQuit
                               ? l10n.habitCleanDays
                               : l10n.currentStreak,
-                          value: '${streak.currentStreak}',
+                          value: streak.currentStreak,
                           color: theme.colorScheme.tertiary,
                           theme: theme,
                         ),
@@ -393,7 +394,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                         _StatRow(
                           icon: M3EIcons.emoji_events,
                           label: l10n.bestStreak,
-                          value: '${streak.bestStreak}',
+                          value: streak.bestStreak,
                           color: theme.colorScheme.primary,
                           theme: theme,
                         ),
@@ -624,7 +625,7 @@ class _StatRow extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final String value;
+  final int value;
   final Color color;
   final M3EThemeData theme;
 
@@ -634,8 +635,8 @@ class _StatRow extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 6),
-        Text(
-          value,
+        RollingNumber(
+          value: value,
           style: theme.typography.emphasized.titleLarge.copyWith(color: color),
         ),
         const SizedBox(width: 6),

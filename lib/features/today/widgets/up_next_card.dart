@@ -7,10 +7,10 @@ import '../../../core/format/app_format.dart';
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/check_pill.dart';
+import '../../../core/widgets/rolling_number.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../habits/habit_icons.dart';
 import '../../habits/habit_providers.dart';
-import '../../habits/widgets/streak_odometer.dart';
 import '../today_view_model.dart';
 
 /// The "what next?" hero card on Today: the first habit still to do, its
@@ -126,9 +126,10 @@ class UpNextCard extends ConsumerWidget {
                               : theme.colorScheme.outline,
                         ),
                         const SizedBox(width: 2),
-                        StreakOdometer(
+                        RollingNumber(
                           value: streak.currentStreak,
                           style: theme.typography.emphasized.titleSmall,
+                          semanticsLabel: l10n.a11yStreak(streak.currentStreak),
                         ),
                         if (reminderText != null) ...[
                           const SizedBox(width: 10),

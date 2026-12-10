@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/motion/container_transform.dart';
+import 'package:nowpill/core/widgets/rolling_number.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/features/habits/habit_detail_screen.dart';
-import 'package:nowpill/features/habits/widgets/streak_odometer.dart';
 import 'package:nowpill/features/habits/widgets/token_wallet.dart';
 import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Meditate'), findsOneWidget);
     // Streak starts at 0.
     expect(
-      tester.widget<StreakOdometer>(find.byType(StreakOdometer).first).value,
+      tester.widget<RollingNumber>(find.byType(RollingNumber).first).value,
       0,
     );
 
@@ -94,7 +94,7 @@ void main() {
 
     // The streak odometer rolls to 1 and the pill flips to undo.
     expect(
-      tester.widget<StreakOdometer>(find.byType(StreakOdometer).first).value,
+      tester.widget<RollingNumber>(find.byType(RollingNumber).first).value,
       1,
     );
     expect(find.bySemanticsLabel('Undo check-in for Meditate'), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Undo check-in for Meditate'));
     await pumpFor(tester, 500);
     expect(
-      tester.widget<StreakOdometer>(find.byType(StreakOdometer).first).value,
+      tester.widget<RollingNumber>(find.byType(RollingNumber).first).value,
       0,
     );
     expect(await habits.getAllCheckins(), isEmpty);

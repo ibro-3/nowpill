@@ -4,10 +4,10 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_surfaces.dart';
+import '../../../core/widgets/rolling_number.dart';
 import '../../../data/db/app_database.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../habit_providers.dart';
-import 'streak_odometer.dart';
 import 'year_heatmap.dart';
 
 /// One habit in Grid mode: name, streak + score meta, and its trailing-year
@@ -72,20 +72,32 @@ class HabitGridRow extends ConsumerWidget {
                     : theme.colorScheme.outline,
               ),
               const SizedBox(width: 2),
-              StreakOdometer(
+              RollingNumber(
                 value: streak.currentStreak,
                 style: theme.typography.baseline.titleMedium,
+                semanticsLabel: l10n.a11yStreak(streak.currentStreak),
               ),
               const SizedBox(width: 12),
               Semantics(
                 container: true,
                 label: l10n.a11yHabitScore(scoreInt),
                 child: ExcludeSemantics(
-                  child: Text(
-                    '${l10n.habitScore} $scoreInt',
-                    style: theme.typography.baseline.labelLarge.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${l10n.habitScore} ',
+                        style: theme.typography.baseline.labelLarge.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      RollingNumber(
+                        value: scoreInt,
+                        style: theme.typography.baseline.labelLarge.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

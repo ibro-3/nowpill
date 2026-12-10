@@ -7,12 +7,12 @@ import '../../../core/motion/container_transform.dart';
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/check_pill.dart';
+import '../../../core/widgets/rolling_number.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/enums.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../habit_icons.dart';
 import '../habit_providers.dart';
-import 'streak_odometer.dart';
 
 /// A habit row: icon, name, schedule hint, streak odometer, token count, and
 /// the signature check-pill for today's check-in.
@@ -39,6 +39,7 @@ class HabitCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = M3ETheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final streak = ref.watch(habitStreakProvider(habit.id));
     final checkedToday = ref.watch(habitCheckedTodayProvider(habit.id));
     final color = Color(habit.color);
@@ -121,9 +122,10 @@ class HabitCard extends ConsumerWidget {
                         : theme.colorScheme.outline,
                   ),
                   const SizedBox(width: 2),
-                  StreakOdometer(
+                  RollingNumber(
                     value: streak.currentStreak,
                     style: theme.typography.emphasized.titleMedium,
+                    semanticsLabel: l10n.a11yStreak(streak.currentStreak),
                   ),
                 ],
               ),

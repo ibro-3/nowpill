@@ -2,10 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
 import '../../../core/theme/app_surfaces.dart';
+import '../../../core/widgets/rolling_number.dart';
 import '../../../domain/stats_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../habits/habit_icons.dart';
-import '../../habits/widgets/streak_odometer.dart';
 
 /// Streak leaderboard: active habits ranked by current streak, each row an
 /// icon cookie, name, 🔥 current streak odometer, and best-streak hint.
@@ -102,9 +102,10 @@ class _Row extends StatelessWidget {
           color: entry.currentStreak > 0 ? scheme.tertiary : scheme.outline,
         ),
         const SizedBox(width: 2),
-        StreakOdometer(
+        RollingNumber(
           value: entry.currentStreak,
           style: theme.typography.emphasized.titleSmall,
+          semanticsLabel: l10n.a11yStreak(entry.currentStreak),
         ),
         const SizedBox(width: 2),
         Text(

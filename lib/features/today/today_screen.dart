@@ -16,6 +16,7 @@ import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/check_pill.dart';
+import '../../core/widgets/rolling_number.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/achievements/milestone_service.dart';
 import '../../data/db/app_database.dart';
@@ -31,7 +32,6 @@ import '../habits/mood_sheet.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/milestone_ceremony.dart';
-import '../habits/widgets/streak_odometer.dart';
 import '../planner/planner_activity.dart';
 import '../shell/feature_placeholders.dart';
 import 'selected_day.dart';
@@ -1240,6 +1240,7 @@ class _HabitStreakBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = M3ETheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final streak = ref.watch(habitStreakProvider(habitId));
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -1252,9 +1253,10 @@ class _HabitStreakBadge extends ConsumerWidget {
               : theme.colorScheme.outline,
         ),
         const SizedBox(width: 2),
-        StreakOdometer(
+        RollingNumber(
           value: streak.currentStreak,
           style: theme.typography.emphasized.titleSmall,
+          semanticsLabel: l10n.a11yStreak(streak.currentStreak),
         ),
       ],
     );

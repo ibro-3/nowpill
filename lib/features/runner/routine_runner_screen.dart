@@ -10,13 +10,13 @@ import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/app_router.dart';
+import '../../core/widgets/rolling_number.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
-import '../habits/widgets/streak_odometer.dart';
 import '../today/selected_day.dart';
 import '../today/today_providers.dart';
 import '../today/today_view_model.dart';
@@ -213,9 +213,10 @@ class _RunnerStep extends ConsumerWidget {
                   : theme.colorScheme.outline,
             ),
             const SizedBox(width: 4),
-            StreakOdometer(
+            RollingNumber(
               value: streak.currentStreak,
               style: theme.typography.emphasized.titleMedium,
+              semanticsLabel: l10n.a11yStreak(streak.currentStreak),
             ),
           ],
         ),

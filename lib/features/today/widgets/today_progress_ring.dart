@@ -45,6 +45,10 @@ class _TodayProgressRingState extends State<TodayProgressRing>
   late final SingleMotionController _sweep;
   late final SingleMotionController _ringBlend;
 
+  /// Counts the centre label up (or down) with the same spatial spring family
+  /// as the arc, so the number and the sweep settle together.
+  late final SingleMotionController _count;
+
   /// Travelling wave along the arc. Time-based (not a spring) so the wiggle
   /// keeps a constant tempo while the progress spring sweeps independently.
   late final AmbientClock _wave = AmbientClock(
@@ -68,6 +72,11 @@ class _TodayProgressRingState extends State<TodayProgressRing>
       vsync: this,
       initialValue: 0,
     );
+    _count = SingleMotionController(
+      motion: MotionTokens.expressive.spatialSlow,
+      vsync: this,
+      initialValue: widget.done.toDouble(),
+    );
     if (widget.celebrate) {
       _sweep.animateTo(1);
       _ringBlend.animateTo(1);
@@ -79,6 +88,9 @@ class _TodayProgressRingState extends State<TodayProgressRing>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.progress != widget.progress) {
       _sweep.animateTo(widget.progress);
+    }
+    if (oldWidget.done != widget.done) {
+      _count.animateTo(widget.done.toDouble());
     }
     if (!oldWidget.celebrate && widget.celebrate) {
       // Re-sweep from a partial arc; the expressive spring overshoots its
@@ -96,6 +108,7 @@ class _TodayProgressRingState extends State<TodayProgressRing>
   void dispose() {
     _sweep.dispose();
     _ringBlend.dispose();
+    _count.dispose();
     _wave.dispose();
     super.dispose();
   }
@@ -119,6 +132,7 @@ class _TodayProgressRingState extends State<TodayProgressRing>
     }
     _sweep.motion = tokens.spatialSlow;
     _ringBlend.motion = tokens.effectsFast;
+    _count.motion = tokens.spatialSlow;
 
     return SizedBox(
       width: widget.size,
@@ -128,7 +142,12 @@ class _TodayProgressRingState extends State<TodayProgressRing>
         label: AppLocalizations.of(context)
             .a11yRingProgress(widget.done, widget.total),
         child: AnimatedBuilder(
-          animation: Listenable.merge([_sweep, _ringBlend, _wave.seconds]),
+          animation: Listenable.merge([
+            _sweep,
+            _ringBlend,
+            _count,
+            _wave.seconds,
+          ]),
           builder: (context, _) {
             // Unclamped on purpose: the expressive spring overshoots past 1.0
             // during the celebration before settling.
@@ -136,6 +155,14 @@ class _TodayProgressRingState extends State<TodayProgressRing>
             final ringT = tokens.reduced
                 ? (widget.celebrate ? 1.0 : 0.0)
                 : _ringBlend.value.clamp(0.0, 1.0);
+            // The label counts with the arc (spatial spring); reduced motion
+            // shows the final tally immediately.
+            final shownDone = tokens.reduced
+                ? widget.done
+                : _count.value
+                      .round()
+                      .clamp(0, widget.total > 0 ? widget.total : widget.done)
+                      .toInt();
             final ringColor = Color.lerp(
               theme.colorScheme.primary,
               theme.colorScheme.tertiary,
@@ -162,7 +189,7 @@ class _TodayProgressRingState extends State<TodayProgressRing>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${widget.done}/${widget.total}',
+                        '$shownDone/${widget.total}',
                         style: theme.typography.emphasized.headlineSmall
                             .copyWith(color: theme.colorScheme.onSurface),
                       ),
