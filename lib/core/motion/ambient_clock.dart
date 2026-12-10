@@ -13,11 +13,9 @@ import 'package:flutter/widgets.dart';
 /// it). Passing a [TickerProvider] means go_router's `TickerMode` pauses it
 /// automatically while its tab is offstage.
 class AmbientClock {
-  AmbientClock(this.vsync, {String? debugLabel})
-    : _debugLabel = debugLabel ?? 'AmbientClock';
+  AmbientClock(this.vsync);
 
   final TickerProvider vsync;
-  final String _debugLabel;
 
   /// Seconds since the clock was first started.
   final ValueNotifier<double> seconds = ValueNotifier<double>(0);
@@ -33,9 +31,11 @@ class AmbientClock {
 
   /// Starts (or resumes) elapsed time. Safe to call repeatedly.
   void start() {
-    _ticker ??= Ticker(
+    // Create the ticker through the [TickerProvider] so [TickerMode] mutes it
+    // while its tab is offstage. A raw [Ticker] would keep scheduling frames
+    // in the background and never pause.
+    _ticker ??= vsync.createTicker(
       (elapsed) => seconds.value = _banked + elapsed.inMicroseconds / 1000000.0,
-      debugLabel: _debugLabel,
     );
     if (!_ticker!.isActive) _ticker!.start();
   }

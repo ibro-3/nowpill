@@ -41,10 +41,7 @@ class _FloatingPillsState extends State<FloatingPills>
         (M3EShapeKind.softBurst, 74, 50, 28, 4.7, 1.43, 1.1),
       ];
 
-  late final AmbientClock _clock = AmbientClock(
-    this,
-    debugLabel: 'FloatingPills.orbit',
-  );
+  late final AmbientClock _clock = AmbientClock(this);
   MotionTokens? _applied;
   bool _pending = false;
 

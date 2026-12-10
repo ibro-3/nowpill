@@ -339,6 +339,9 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
         .get();
   }
 
+  /// All freezes across habits, reactive (batched sibling of [watchFreezes]).
+  Stream<List<HabitFreeze>> watchAllFreezes() => select(habitFreezes).watch();
+
   /// All freezes (for export).
   Future<List<HabitFreeze>> getAllFreezes() => select(habitFreezes).get();
 

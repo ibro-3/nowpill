@@ -80,10 +80,7 @@ class _SoulOrbitState extends State<_SoulOrbit>
     (M3EShapeKind.cookie6Sided, 0.30, 0.35, 0.12, 5.0, 1.43, 1.1),
   ];
 
-  late final AmbientClock _clock = AmbientClock(
-    this,
-    debugLabel: 'SoulIllustration.orbit',
-  );
+  late final AmbientClock _clock = AmbientClock(this);
 
   MotionTokens? _applied;
   bool _pending = false;

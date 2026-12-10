@@ -72,10 +72,7 @@ class _AmbientBackdropState extends State<AmbientBackdrop>
         ),
       ];
 
-  late final AmbientClock _clock = AmbientClock(
-    this,
-    debugLabel: 'AmbientBackdrop.drift',
-  );
+  late final AmbientClock _clock = AmbientClock(this);
 
   /// Morphs are cached per ordered pair in [shapeMorph], so this is cheap.
   late final List<Morph> _morphs = [

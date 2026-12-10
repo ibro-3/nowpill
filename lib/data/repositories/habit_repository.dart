@@ -209,6 +209,7 @@ class HabitRepository {
 
   Stream<List<HabitFreeze>> watchFreezes(int habitId) =>
       _habits.watchFreezes(habitId);
+  Stream<List<HabitFreeze>> watchAllFreezes() => _habits.watchAllFreezes();
 
   Future<List<HabitFreeze>> getFreezes(int habitId) =>
       _habits.getFreezes(habitId);

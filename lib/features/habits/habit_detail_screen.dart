@@ -114,7 +114,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
       return;
     }
     final freezes =
-        ref.read(habitFreezesProvider(widget.habitId)).value ?? const [];
+        ref.read(freezesByHabitProvider)[widget.habitId] ?? const [];
     final schedule = ref.read(habitScheduleProvider(widget.habitId));
     // Weekly-target freezes are stored under the week's Monday.
     final freezeKey = schedule.isDayBased ? key : formatDate(startOfWeek(day));

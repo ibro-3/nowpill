@@ -40,6 +40,37 @@ void main() {
     expect(clock.isRunning, isFalse);
     expect(clock.seconds.value, 0);
   });
+
+  testWidgets('pauses while TickerMode disables its subtree (off-tab)', (
+    tester,
+  ) async {
+    late AmbientClock clock;
+    Widget host({required bool enabled}) => TickerMode(
+      enabled: enabled,
+      child: _ClockHost(onReady: (c) => clock = c, started: true),
+    );
+
+    // go_router wraps inactive shell branches in TickerMode(enabled: false).
+    await tester.pumpWidget(host(enabled: false));
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(
+      clock.seconds.value,
+      0,
+      reason: 'a muted ticker must not advance off-tab',
+    );
+
+    await tester.pumpWidget(host(enabled: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(clock.seconds.value, greaterThan(0));
+
+    // Leaving the tab again freezes the clock where it is.
+    await tester.pumpWidget(host(enabled: false));
+    await tester.pump();
+    final frozen = clock.seconds.value;
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(clock.seconds.value, frozen);
+  });
 }
 
 class _ClockHost extends StatefulWidget {

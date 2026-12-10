@@ -51,10 +51,7 @@ class _TodayProgressRingState extends State<TodayProgressRing>
 
   /// Travelling wave along the arc. Time-based (not a spring) so the wiggle
   /// keeps a constant tempo while the progress spring sweeps independently.
-  late final AmbientClock _wave = AmbientClock(
-    this,
-    debugLabel: 'TodayProgressRing.wave',
-  );
+  late final AmbientClock _wave = AmbientClock(this);
   MotionTokens? _applied;
   bool _pending = false;
 

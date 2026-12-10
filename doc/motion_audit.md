@@ -638,3 +638,32 @@ needed fixing; the budget was not touched.
 `flutter analyze` clean; full `flutter test` green (802 tests, including the
 10 interrupt/reduced-motion cases in `motion_interrupt_test.dart`); all five
 perf scenarios within the 32ms p90 budget (table above).
+
+## v1.0 performance pass: Today query batching + ambient off-tab pause (2026-12-10)
+
+Locally verifiable part of the 1.0 performance pass. The device-gated steps
+(profile-mode perf run on Android hardware, startup-to-first-frame timing)
+were not run here.
+
+### Today N+1 (fixed)
+
+Every Today habit tile's streak badge opened four Drift streams filtered by
+habit id (`habits`, `habit_checkins`, `habit_freezes`, `habit_relapses`), so
+opening Today with N habits ran 5 + 4N SELECTs (measured: 13 at 2 habits, 29
+at 6). `habit_providers.dart` now groups the all-rows streams once by habit id
+(`habitsById`, `checkinsByHabit`, `freezesByHabit`, `relapsesByHabit`; new
+`allFreezesProvider` backed by `HabitsDao.watchAllFreezes`), and the derived
+per-habit providers (streak, score, checked-today, schedule, usual hour,
+average mood, partner, insight) read those maps instead of opening one stream
+per habit. Today is a constant 8 SELECTs at 2 or 6 habits, guarded by
+`test/features/today_query_count_test.dart`.
+
+### Ambient off-tab pause (fixed)
+
+`AmbientClock` built a raw `Ticker` instead of `vsync.createTicker`, so
+`TickerMode` never muted it and ambient motion kept scheduling frames on
+inactive shell tabs. It now creates its ticker through the `TickerProvider`.
+`test/core/ambient_clock_test.dart` proves the clock freezes under
+`TickerMode(enabled: false)` and resumes when the tab is re-enabled. Reduced
+motion was already honored: every ambient user resets its clock and paints at
+seconds 0 when `MotionTokens.reduced`.
