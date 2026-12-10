@@ -106,6 +106,11 @@ void main() {
     test('top score comes from the strongest habit', () async {
       final habits = HabitRepository(db);
       final id = await habits.create(name: 'Run', color: 0xFFFF6B5E);
+      await habits.update(
+        (await habits.getById(id))!.copyWith(
+          createdAt: now.subtract(const Duration(days: 40)).toUtc(),
+        ),
+      );
       await habits.checkIn(id, formatDate(now));
 
       await controller.refresh();
