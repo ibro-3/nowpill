@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -12,6 +11,7 @@ import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
+import '../../core/platform/haptics.dart';
 import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
@@ -115,6 +115,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   Future<void> _logRelapse(int habitId) async {
     final note = await showRelapseDialog(context);
     if (note == null) return;
+    // Logging a relapse is a destructive confirm: it resets a streak.
+    ref.read(hapticsProvider).medium();
     await ref
         .read(habitRepositoryProvider)
         .logRelapse(
@@ -139,7 +141,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       if (mounted) setState(() => _milestone = 0);
     } else {
       await repo.checkIn(item.habit.id, today);
-      unawaited(HapticFeedback.lightImpact());
       await _celebrateIfMilestone(item);
     }
   }
@@ -192,7 +193,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       _milestone = milestone;
       _milestoneHabitName = item.habit.name;
     });
-    unawaited(HapticFeedback.mediumImpact());
   }
 
   /// Logs one more unit toward a measurable habit's daily goal. Reaching the
@@ -203,7 +203,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final target = item.targetAmount ?? 1;
     final next = (item.amountToday ?? 0) + 1;
     await repo.checkIn(item.habit.id, today, amount: next);
-    unawaited(HapticFeedback.lightImpact());
+    ref.read(hapticsProvider).light();
     if (next >= target) await _celebrateIfMilestone(item);
   }
 
@@ -323,11 +323,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           ? DismissDirection.none
           : DismissDirection.horizontal,
       confirmDismiss: (direction) async {
+        final haptics = ref.read(hapticsProvider);
         if (direction == DismissDirection.endToStart) {
+          haptics.selection();
           await _skipHabit(item);
         } else if (item.targetAmount != null) {
+          haptics.light();
           await _completeGoal(item);
         } else {
+          haptics.light();
           await _toggleHabit(item);
         }
         return false;
@@ -406,7 +410,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     // Fire the celebration once per transition into the all-done state.
     if (vm.allDone && !_wasAllDone) {
       _confettiToken++;
-      HapticFeedback.mediumImpact();
+      ref.read(hapticsProvider).medium();
     }
     _wasAllDone = vm.allDone;
 

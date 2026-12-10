@@ -12,6 +12,7 @@ import '../../core/motion/ambient_backdrop.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/motion/motion_scheme_provider.dart';
 import '../../core/motion/shared_axis_switcher.dart';
+import '../../core/platform/haptics.dart';
 import '../../core/router/app_router.dart';
 import '../../data/notifications/reminder_coordinator.dart';
 import '../../data/repositories/providers.dart';
@@ -183,7 +184,9 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   void _onDestinationSelected(int index, {required bool expanded}) {
+    final haptics = ref.read(hapticsProvider);
     if (index < 4) {
+      haptics.selection();
       // Tapping Today always returns the dashboard to the real today.
       if (index == 0) {
         ref.read(selectedDayProvider.notifier).resetToToday();
@@ -202,6 +205,7 @@ class _AppShellState extends ConsumerState<AppShell>
     final secondary = _secondaryDestinations(AppLocalizations.of(context));
     final position = index - 4;
     if (position < secondary.length) {
+      haptics.selection();
       context.push(secondary[position].route);
     }
   }

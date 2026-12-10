@@ -99,6 +99,10 @@ void main() {
       find.byKey(const ValueKey('routine-add')),
       300,
     );
+    // The haptics switch above Routines makes the button land just past the
+    // viewport edge; ensure it is fully on screen before tapping.
+    await tester.ensureVisible(find.byKey(const ValueKey('routine-add')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('routine-add')));
     await settle(tester);
     await tester.enterText(find.byType(M3ETextField).first, 'Workout');

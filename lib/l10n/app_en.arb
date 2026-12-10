@@ -798,6 +798,14 @@
   "motionDesc": "Expressive adds playful bounce. Standard reduces motion. Your system accessibility setting always takes priority.",
   "motionExpressive": "Expressive",
   "motionStandard": "Standard",
+  "hapticsTitle": "Haptic feedback",
+  "@hapticsTitle": {
+    "description": "Title of the haptics switch in Settings, Motion section"
+  },
+  "hapticsDesc": "A subtle vibration on check-ins, milestones and navigation. Independent of the motion setting.",
+  "@hapticsDesc": {
+    "description": "Subtitle of the haptics switch in Settings, Motion section"
+  },
   "settingsRemindersWeek": "Reminders & week",
   "defaultReminderTime": "Default reminder time",
   "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",

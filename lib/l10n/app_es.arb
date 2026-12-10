@@ -255,6 +255,8 @@
   "motionDesc": "Expresivo añade rebote juguetón. Estándar reduce el movimiento. El ajuste de accesibilidad del sistema siempre tiene prioridad.",
   "motionExpressive": "Expresivo",
   "motionStandard": "Estándar",
+  "hapticsTitle": "Respuesta háptica",
+  "hapticsDesc": "Una vibración sutil al marcar hábitos, alcanzar hitos y navegar. Es independiente del ajuste de movimiento.",
   "settingsRemindersWeek": "Recordatorios y semana",
   "defaultReminderTime": "Hora de recordatorio por defecto",
   "defaultReminderDesc": "Se rellena al añadir un recordatorio a un hábito.",

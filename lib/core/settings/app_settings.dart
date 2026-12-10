@@ -44,6 +44,7 @@ class AppSettings {
     this.appLockEnabled = false,
     this.screenshotPrivacy = false,
     this.wrapUpEnabled = true,
+    this.hapticsEnabled = true,
   });
 
   final AppThemeMode themeMode;
@@ -95,6 +96,10 @@ class AppSettings {
   /// once-per-day marker lives in shared preferences, not here.
   final bool wrapUpEnabled;
 
+  /// Whether the app may play haptic feedback (v1.0). Independent of
+  /// [motionMode]: haptics are a separate sense from motion.
+  final bool hapticsEnabled;
+
   AppSettings copyWith({
     AppThemeMode? themeMode,
     AppMotionMode? motionMode,
@@ -110,6 +115,7 @@ class AppSettings {
     bool? appLockEnabled,
     bool? screenshotPrivacy,
     bool? wrapUpEnabled,
+    bool? hapticsEnabled,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -127,6 +133,7 @@ class AppSettings {
       appLockEnabled: appLockEnabled ?? this.appLockEnabled,
       screenshotPrivacy: screenshotPrivacy ?? this.screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled ?? this.wrapUpEnabled,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     );
   }
 
@@ -148,6 +155,7 @@ class AppSettings {
       appLockEnabled: appLockEnabled,
       screenshotPrivacy: screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled,
+      hapticsEnabled: hapticsEnabled,
     );
   }
 
@@ -168,6 +176,7 @@ class AppSettings {
       appLockEnabled: appLockEnabled,
       screenshotPrivacy: screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled,
+      hapticsEnabled: hapticsEnabled,
     );
   }
 
@@ -188,6 +197,7 @@ class AppSettings {
       appLockEnabled: appLockEnabled,
       screenshotPrivacy: screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled,
+      hapticsEnabled: hapticsEnabled,
     );
   }
 
@@ -207,7 +217,8 @@ class AppSettings {
         other.lastUpdateCheckAt == lastUpdateCheckAt &&
         other.appLockEnabled == appLockEnabled &&
         other.screenshotPrivacy == screenshotPrivacy &&
-        other.wrapUpEnabled == wrapUpEnabled;
+        other.wrapUpEnabled == wrapUpEnabled &&
+        other.hapticsEnabled == hapticsEnabled;
   }
 
   @override
@@ -226,5 +237,6 @@ class AppSettings {
     appLockEnabled,
     screenshotPrivacy,
     wrapUpEnabled,
+    hapticsEnabled,
   );
 }

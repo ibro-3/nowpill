@@ -166,9 +166,10 @@ void main() {
 
   testWidgets('week-start switch persists the choice', (tester) async {
     await pumpScreen(tester);
-    // The week-start switch is the second M3ESwitch (first is dynamic color).
+    // The week-start switch is the third M3ESwitch (dynamic color and
+    // haptics come first).
     // en_US defaults to a Sunday-start week, so tapping it selects Monday.
-    await tester.tap(find.byType(M3ESwitch).at(1));
+    await tester.tap(find.byType(M3ESwitch).at(2));
     await settle(tester);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('settings.weekStartsOnMonday'), isTrue);

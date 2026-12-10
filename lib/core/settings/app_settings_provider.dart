@@ -20,6 +20,7 @@ const _kLastUpdateCheckAt = 'settings.lastUpdateCheckAt';
 const _kAppLockEnabled = 'settings.appLockEnabled';
 const _kScreenshotPrivacy = 'settings.screenshotPrivacy';
 const _kWrapUpEnabled = 'settings.wrapUpEnabled';
+const _kHapticsEnabled = 'settings.hapticsEnabled';
 
 /// Loads and persists [AppSettings].
 ///
@@ -50,6 +51,7 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
       appLockEnabled: prefs.getBool(_kAppLockEnabled) ?? false,
       screenshotPrivacy: prefs.getBool(_kScreenshotPrivacy) ?? false,
       wrapUpEnabled: prefs.getBool(_kWrapUpEnabled) ?? true,
+      hapticsEnabled: prefs.getBool(_kHapticsEnabled) ?? true,
       lastUpdateCheckAt: prefs.getInt(_kLastUpdateCheckAt) == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(
@@ -138,6 +140,12 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
   void setWrapUpEnabled(bool enabled) => _update(
     (s) => s.copyWith(wrapUpEnabled: enabled),
     (p, s) => p.setBool(_kWrapUpEnabled, s.wrapUpEnabled),
+  );
+
+  /// Turns haptic feedback on or off (independent of the motion setting).
+  void setHapticsEnabled(bool enabled) => _update(
+    (s) => s.copyWith(hapticsEnabled: enabled),
+    (p, s) => p.setBool(_kHapticsEnabled, s.hapticsEnabled),
   );
 
   void recordUpdateCheck(DateTime at) => _update(

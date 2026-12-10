@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:motor/motor.dart';
 
@@ -7,6 +8,7 @@ import '../../../core/motion/app_motion.dart';
 import '../../../core/motion/motion_scheme_provider.dart';
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/motion/spring_entrance.dart';
+import '../../../core/platform/haptics.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../today/widgets/confetti_overlay.dart';
@@ -20,7 +22,7 @@ import '../../today/widgets/confetti_overlay.dart';
 ///
 /// Under reduced motion the moment collapses to a static badge: no ring, no
 /// confetti, no springs.
-class MilestoneCeremony extends StatefulWidget {
+class MilestoneCeremony extends ConsumerStatefulWidget {
   const MilestoneCeremony({
     required this.days,
     required this.habitName,
@@ -38,10 +40,10 @@ class MilestoneCeremony extends StatefulWidget {
   final VoidCallback onDismiss;
 
   @override
-  State<MilestoneCeremony> createState() => _MilestoneCeremonyState();
+  ConsumerState<MilestoneCeremony> createState() => _MilestoneCeremonyState();
 }
 
-class _MilestoneCeremonyState extends State<MilestoneCeremony>
+class _MilestoneCeremonyState extends ConsumerState<MilestoneCeremony>
     with TickerProviderStateMixin {
   /// My design decision (M3 publishes no celebration staging values): the
   /// confetti joins after a short, bounded beat so the badge reads first.
@@ -84,6 +86,9 @@ class _MilestoneCeremonyState extends State<MilestoneCeremony>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    // Hero #2 gets the heaviest cue, independent of motion: under reduced
+    // motion the badge is static but the moment still lands in the hand.
+    ref.read(hapticsProvider).heavy();
     if (MotionScope.of(context).reduced) {
       // Static badge at its final shape: no ring, no confetti, no springs.
       _morphed = true;

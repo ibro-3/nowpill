@@ -35,10 +35,12 @@ Habit habit(int id, {String? name, int sortOrder = 0, DateTime? reminder}) =>
 /// Minutes since local midnight for a wall-clock time.
 int minutes(int hour, [int minute = 0]) => hour * 60 + minute;
 
-Widget wrap(Widget child) => MaterialApp(
-  localizationsDelegates: testLocalizationsDelegates,
-  supportedLocales: testSupportedLocales,
-  home: M3ETheme(data: M3EThemeData.light(), child: child),
+Widget wrap(Widget child) => ProviderScope(
+  child: MaterialApp(
+    localizationsDelegates: testLocalizationsDelegates,
+    supportedLocales: testSupportedLocales,
+    home: M3ETheme(data: M3EThemeData.light(), child: child),
+  ),
 );
 
 void main() {

@@ -583,6 +583,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       selected: settings.motionMode,
                       onChanged: notifier.setMotionMode,
                     ),
+                    const SizedBox(height: 20),
+                    // Haptics sit under Motion as a sibling preference, but
+                    // stay independent of it (a separate sense).
+                    _SwitchRow(
+                      theme: theme,
+                      title: l10n.hapticsTitle,
+                      subtitle: l10n.hapticsDesc,
+                      value: settings.hapticsEnabled,
+                      onChanged: notifier.setHapticsEnabled,
+                    ),
                   ],
                 ),
               ),

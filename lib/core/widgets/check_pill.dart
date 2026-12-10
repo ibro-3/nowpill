@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:motor/motor.dart';
 
@@ -10,6 +11,7 @@ import '../motion/bubble_burst.dart';
 import '../motion/motion_scheme_provider.dart';
 import '../motion/shape_morph.dart';
 import '../motion/spring_press.dart';
+import '../platform/haptics.dart';
 import '../theme/app_surfaces.dart';
 
 /// The signature NowPill check-off control.
@@ -20,7 +22,7 @@ import '../theme/app_surfaces.dart';
 /// silhouette and its scale bounce. A press squish gives immediate feedback
 /// before the data changes. Honors the active motion scheme (expressive bounce
 /// vs. standard / reduced).
-class CheckPill extends StatefulWidget {
+class CheckPill extends ConsumerStatefulWidget {
   const CheckPill({
     required this.checked,
     required this.onChanged,
@@ -45,10 +47,11 @@ class CheckPill extends StatefulWidget {
   final String? semanticLabel;
 
   @override
-  State<CheckPill> createState() => _CheckPillState();
+  ConsumerState<CheckPill> createState() => _CheckPillState();
 }
 
-class _CheckPillState extends State<CheckPill> with TickerProviderStateMixin {
+class _CheckPillState extends ConsumerState<CheckPill>
+    with TickerProviderStateMixin {
   late final SingleMotionController _shape;
   late final SingleMotionController _fill;
   late final SequenceMotionController<int, double> _spin;
@@ -112,6 +115,19 @@ class _CheckPillState extends State<CheckPill> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  /// The pill is the app's check-in control everywhere it appears, so the cue
+  /// lives here instead of at each call site. A check-in is a light
+  /// confirmation; undoing one is a lighter selection tick.
+  void _handleTap() {
+    final haptics = ref.read(hapticsProvider);
+    if (widget.checked) {
+      haptics.selection();
+    } else {
+      haptics.light();
+    }
+    widget.onChanged(!widget.checked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
@@ -138,7 +154,7 @@ class _CheckPillState extends State<CheckPill> with TickerProviderStateMixin {
               : AppLocalizations.of(context).markComplete),
       child: SpringPress(
         child: GestureDetector(
-          onTap: () => widget.onChanged(!widget.checked),
+          onTap: _handleTap,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
             width: widget.hitSize,
