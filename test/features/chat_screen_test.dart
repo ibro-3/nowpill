@@ -60,8 +60,10 @@ void main() {
     final db = createTestDatabase();
     await boot(tester, db);
 
+    // The merged semantics node sits above the M3EIconButton (AppIconButton
+    // merges the tooltip label onto the tappable node), so search downward.
     final sendButton = find
-        .ancestor(
+        .descendant(
           of: find.bySemanticsLabel('Send note').last,
           matching: find.byType(M3EIconButton),
         )

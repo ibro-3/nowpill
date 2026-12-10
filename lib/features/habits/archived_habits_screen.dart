@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -70,7 +71,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: M3EAppBar.top(
         titleText: l10n.archivedHabits,
-        leading: M3EIconButton(
+        leading: AppIconButton(
           variant: M3EIconButtonVariant.standard,
           icon: const Icon(M3EIcons.arrow_back),
           tooltip: l10n.back,
@@ -143,14 +144,14 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        M3EIconButton(
+                        AppIconButton(
                           key: ValueKey('restore-habit-${habit.id}'),
                           variant: M3EIconButtonVariant.standard,
                           icon: const Icon(M3EIcons.restore),
                           tooltip: l10n.restoreHabit,
                           onPressed: () => _restore(ref, context, habit.id),
                         ),
-                        M3EIconButton(
+                        AppIconButton(
                           key: ValueKey('delete-archived-habit-${habit.id}'),
                           variant: M3EIconButtonVariant.standard,
                           icon: Icon(

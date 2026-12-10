@@ -11,6 +11,7 @@ import '../../core/motion/spring_switcher.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/focusable_card.dart';
@@ -161,7 +162,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             ? l10n.bulkSelected(_selected.length)
             : l10n.navHabits,
         leading: _selecting
-            ? M3EIconButton(
+            ? AppIconButton(
                 variant: M3EIconButtonVariant.standard,
                 icon: const Icon(M3EIcons.close),
                 tooltip: l10n.clearSelection,
@@ -170,7 +171,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             : null,
         actions: _selecting
             ? [
-                M3EIconButton(
+                AppIconButton(
                   variant: M3EIconButtonVariant.standard,
                   icon: const Icon(M3EIcons.select_all),
                   tooltip: l10n.selectAll,

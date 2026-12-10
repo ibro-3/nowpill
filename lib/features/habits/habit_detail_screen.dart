@@ -4,6 +4,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/container_transform.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/rolling_number.dart';
 import '../../data/db/app_database.dart';
@@ -322,14 +323,14 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
         titleText: habit.name,
         leading: widget.embedded
             ? null
-            : M3EIconButton(
+            : AppIconButton(
                 variant: M3EIconButtonVariant.standard,
                 icon: const Icon(M3EIcons.arrow_back),
                 tooltip: l10n.back,
                 onPressed: () => Navigator.of(context).pop(),
               ),
         actions: [
-          M3EIconButton(
+          AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.edit),
             tooltip: l10n.editHabit,
@@ -481,7 +482,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
               if (_range == _HeatmapRange.month) ...[
                 Row(
                   children: [
-                    M3EIconButton(
+                    AppIconButton(
                       variant: M3EIconButtonVariant.standard,
                       icon: const Icon(M3EIcons.chevron_left),
                       tooltip: l10n.previousMonth,
@@ -495,7 +496,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                         ),
                       ),
                     ),
-                    M3EIconButton(
+                    AppIconButton(
                       variant: M3EIconButtonVariant.standard,
                       icon: const Icon(M3EIcons.chevron_right),
                       tooltip: l10n.nextMonth,
@@ -577,7 +578,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                           ),
                   ),
                   const SizedBox(width: 12),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: Icon(
                       M3EIcons.delete_forever,

@@ -3,6 +3,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -47,7 +48,7 @@ class RoutinesCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(routines[i].name)),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.arrow_upward),
                     tooltip: l10n.routineMoveUp,
@@ -56,7 +57,7 @@ class RoutinesCard extends ConsumerWidget {
                         ? null
                         : () => _swap(ref, routines, i, i - 1),
                   ),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.arrow_downward),
                     tooltip: l10n.routineMoveDown,
@@ -65,14 +66,14 @@ class RoutinesCard extends ConsumerWidget {
                         ? null
                         : () => _swap(ref, routines, i, i + 1),
                   ),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.edit),
                     tooltip: l10n.routineEdit,
                     key: ValueKey('routine-edit-${routines[i].id}'),
                     onPressed: () => _edit(context, ref, routines[i]),
                   ),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.delete_outline),
                     tooltip: l10n.routineDelete,

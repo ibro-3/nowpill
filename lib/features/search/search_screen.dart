@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/soul_illustration.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -59,7 +60,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: M3EAppBar.top(
         title: Text(l10n.search),
-        leading: M3EIconButton(
+        leading: AppIconButton(
           variant: M3EIconButtonVariant.standard,
           icon: const Icon(M3EIcons.arrow_back),
           tooltip: l10n.back,

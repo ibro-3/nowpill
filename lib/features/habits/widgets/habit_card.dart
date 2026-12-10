@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/motion/container_transform.dart';
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/theme/app_surfaces.dart';
+import '../../../core/widgets/app_icon_button.dart';
 import '../../../core/widgets/check_pill.dart';
 import '../../../core/widgets/rolling_number.dart';
 import '../../../data/db/app_database.dart';
@@ -154,7 +155,7 @@ class HabitCard extends ConsumerWidget {
             Semantics(
               button: true,
               label: AppLocalizations.of(context).logRelapseFor(habit.name),
-              child: M3EIconButton(
+              child: AppIconButton(
                 variant: M3EIconButtonVariant.standard,
                 // Relapse is an error state, not the habit's brand color:
                 // light accents on a light surface fail graphic contrast.

@@ -4,6 +4,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/motion/spring_switcher.dart';
+import '../../../core/widgets/app_icon_button.dart';
 import '../../../core/widgets/connected_choice_group.dart';
 import '../../../core/widgets/spring_progress.dart';
 import '../../../domain/habit_timer.dart';
@@ -262,7 +263,7 @@ class _HabitTimerCardState extends State<HabitTimerCard>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            M3EIconButton(
+                            AppIconButton(
                               variant: M3EIconButtonVariant.filled,
                               icon: Icon(
                                 _session.running
@@ -275,7 +276,7 @@ class _HabitTimerCardState extends State<HabitTimerCard>
                               onPressed: _toggleRunning,
                             ),
                             const SizedBox(width: 8),
-                            M3EIconButton(
+                            AppIconButton(
                               variant: M3EIconButtonVariant.standard,
                               icon: const Icon(M3EIcons.replay),
                               tooltip: l10n.timerReset,

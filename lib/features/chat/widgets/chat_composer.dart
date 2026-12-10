@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
+import '../../../core/widgets/app_icon_button.dart';
 import '../../../data/repositories/chat_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
@@ -64,9 +65,9 @@ class ChatComposer extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Padding(
-                // Align the 40dp visual with the first line of the growing field.
+                // Align the 48dp target with the first line of the growing field.
                 padding: const EdgeInsets.only(bottom: 8),
-                child: M3EIconButton(
+                child: AppIconButton(
                   variant: M3EIconButtonVariant.filled,
                   size: M3EIconButtonSize.sm,
                   icon: rtl

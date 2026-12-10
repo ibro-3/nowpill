@@ -7,6 +7,7 @@ import '../../core/layout/two_pane.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/route_query.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/soul_illustration.dart';
 import '../../domain/insights_engine.dart';
@@ -218,7 +219,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         backgroundColor: Colors.transparent,
         titleText: l10n.navStats,
         actions: [
-          M3EIconButton(
+          AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.share),
             tooltip: AppLocalizations.of(context).shareYearCard,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_press.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../data/db/app_database.dart';
@@ -480,7 +481,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 ),
                 if (_quitDate != null) ...[
                   const SizedBox(width: 8),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.close),
                     tooltip: l10n.clearQuitDate,
@@ -561,7 +562,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 ),
                 if (_endDate != null) ...[
                   const SizedBox(width: 8),
-                  M3EIconButton(
+                  AppIconButton(
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.close),
                     tooltip: l10n.endDateClear,
@@ -649,7 +650,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
               ),
               if (_reminderTime != null) ...[
                 const SizedBox(width: 8),
-                M3EIconButton(
+                AppIconButton(
                   variant: M3EIconButtonVariant.standard,
                   icon: const Icon(M3EIcons.close),
                   tooltip: l10n.clearReminder,
@@ -870,7 +871,7 @@ class _CountPicker extends StatelessWidget {
         Expanded(
           child: Text(label, style: theme.typography.baseline.bodyMedium),
         ),
-        M3EIconButton(
+        AppIconButton(
           variant: M3EIconButtonVariant.tonal,
           icon: const Icon(M3EIcons.remove),
           tooltip: l10n.decrease,
@@ -880,7 +881,7 @@ class _CountPicker extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text('$value', style: theme.typography.baseline.titleMedium),
         ),
-        M3EIconButton(
+        AppIconButton(
           variant: M3EIconButtonVariant.tonal,
           icon: const Icon(M3EIcons.add),
           tooltip: l10n.increase,
@@ -905,7 +906,7 @@ class _TargetPicker extends StatelessWidget {
       children: [
         Text(l10n.goal, style: theme.typography.baseline.bodyMedium),
         const SizedBox(width: 12),
-        M3EIconButton(
+        AppIconButton(
           variant: M3EIconButtonVariant.tonal,
           icon: const Icon(M3EIcons.remove),
           tooltip: l10n.decrease,
@@ -918,7 +919,7 @@ class _TargetPicker extends StatelessWidget {
             style: theme.typography.baseline.titleMedium,
           ),
         ),
-        M3EIconButton(
+        AppIconButton(
           variant: M3EIconButtonVariant.tonal,
           icon: const Icon(M3EIcons.add),
           tooltip: l10n.increase,

@@ -10,6 +10,7 @@ import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/app_router.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/rolling_number.dart';
 import '../../core/widgets/spring_progress.dart';
 import '../../data/repositories/providers.dart';
@@ -113,7 +114,7 @@ class _RoutineRunnerScreenState extends ConsumerState<RoutineRunnerScreen> {
       appBar: M3EAppBar.top(
         titleText: routineName ?? l10n.runnerTitle,
         actions: [
-          M3EIconButton(
+          AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.close),
             tooltip: l10n.goToToday,

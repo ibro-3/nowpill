@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/app_icon_button.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// Picks an optional 1–5 mood for a check-in. Returns the mood, 0 to clear
@@ -25,7 +26,7 @@ Future<int?> showMoodDialog(BuildContext context, {int? currentMood}) async {
         spacing: 4,
         children: [
           for (var i = 0; i < 5; i++)
-            M3EIconButton(
+            AppIconButton(
               variant: currentMood == i + 1
                   ? M3EIconButtonVariant.tonal
                   : M3EIconButtonVariant.standard,

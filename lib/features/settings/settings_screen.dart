@@ -15,6 +15,7 @@ import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../data/backup/auto_backup_service.dart';
 import '../../data/db/app_database.dart';
@@ -480,7 +481,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: M3EAppBar.top(
         titleText: l10n.settings,
-        leading: M3EIconButton(
+        leading: AppIconButton(
           variant: M3EIconButtonVariant.standard,
           icon: const Icon(M3EIcons.arrow_back),
           tooltip: l10n.back,
@@ -650,7 +651,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         if (settings.defaultReminderMinutes != null) ...[
                           const SizedBox(width: 8),
-                          M3EIconButton(
+                          AppIconButton(
                             variant: M3EIconButtonVariant.standard,
                             icon: const Icon(M3EIcons.close),
                             tooltip: l10n.clearDefaultReminder,
@@ -766,7 +767,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ],
                               ),
                             ),
-                            M3EIconButton(
+                            AppIconButton(
                               variant: M3EIconButtonVariant.standard,
                               icon: const Icon(M3EIcons.edit),
                               tooltip: l10n.vacationEdit,
@@ -787,7 +788,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 }
                               },
                             ),
-                            M3EIconButton(
+                            AppIconButton(
                               variant: M3EIconButtonVariant.standard,
                               icon: const Icon(M3EIcons.delete_outline),
                               tooltip: l10n.delete,

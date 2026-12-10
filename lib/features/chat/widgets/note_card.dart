@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
+import '../../../core/widgets/app_icon_button.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/chat_links.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -63,7 +64,7 @@ class NoteCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          M3EIconButton(
+          AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.delete_outlined),
             tooltip: l10n.chatDelete,
