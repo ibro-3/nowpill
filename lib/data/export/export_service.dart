@@ -211,6 +211,11 @@ class ExportEnvelope {
             .map((h) => {...h, 'updatedAt': millisOf(h['createdAt'])})
             .toList();
 
+        // Child rows also predate sync identity: every row needs its own uuid
+        // (the habit uuid above is only the parent reference).
+        assignUuids(checkinRows);
+        assignUuids(freezeRowsTyped);
+
         checkinRows = checkinRows.map((c) {
           final habitId = c['habitId'];
           final date = c['date'];
