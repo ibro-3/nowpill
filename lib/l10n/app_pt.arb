@@ -26,7 +26,7 @@
   "undo": "Desfazer",
   "undoDeleted": "Excluído",
   "selectItems": "Selecionar itens",
-  "bulkSelected": "{count} selected",
+  "bulkSelected": "{count} selecionados",
   "@bulkSelected": {
     "placeholders": {
       "count": {
@@ -60,7 +60,7 @@
   "dayPartAnytime": "Qualquer hora",
   "todayClearDay": "Um dia livre pela frente",
   "todayAllDoneSubtitle": "Tudo pronto — aproveite seu dia!",
-  "todayProgress": "{remaining} to go · {done} done",
+  "todayProgress": "Faltam {remaining} · {done} feitos",
   "@todayProgress": {
     "placeholders": {
       "remaining": {
@@ -152,7 +152,7 @@
   "healthMetricHint": "Marca o hábito quando o total de saúde de hoje atinge a meta diária. Usa o Health Connect ou o Apple Saúde, somente no dispositivo.",
   "pomodoroCount": "{count} concluídos",
   "ringDoneToday": "concluídas hoje",
-  "checkInHabit": "Check in {name}",
+  "checkInHabit": "Registrar {name}",
   "@checkInHabit": {
     "placeholders": {
       "name": {
@@ -160,7 +160,7 @@
       }
     }
   },
-  "undoCheckInHabit": "Undo check-in for {name}",
+  "undoCheckInHabit": "Desfazer registro de {name}",
   "@undoCheckInHabit": {
     "placeholders": {
       "name": {
@@ -175,22 +175,22 @@
   "setReminder": "Definir lembrete",
   "clearReminder": "Limpar lembrete",
   "newHabit": "Novo hábito",
-  "iconSpark": "Spark",
-  "iconRun": "Run",
-  "iconWalk": "Walk",
-  "iconFitness": "Fitness",
-  "iconMeditate": "Meditate",
-  "iconRead": "Read",
-  "iconWater": "Water",
-  "iconSleep": "Sleep",
-  "iconEat": "Eat well",
-  "iconMusic": "Music",
-  "iconCode": "Code",
-  "iconArt": "Art",
-  "iconPlant": "Plant",
-  "iconSun": "Morning",
-  "iconHeart": "Self-care",
-  "iconMind": "Mind",
+  "iconSpark": "Faísca",
+  "iconRun": "Corrida",
+  "iconWalk": "Caminhada",
+  "iconFitness": "Exercício",
+  "iconMeditate": "Meditação",
+  "iconRead": "Leitura",
+  "iconWater": "Água",
+  "iconSleep": "Sono",
+  "iconEat": "Alimentação",
+  "iconMusic": "Música",
+  "iconCode": "Código",
+  "iconArt": "Arte",
+  "iconPlant": "Planta",
+  "iconSun": "Manhã",
+  "iconHeart": "Autocuidado",
+  "iconMind": "Mente",
   "editHabit": "Editar hábito",
   "habitName": "Nome do hábito",
   "icon": "Ícone",
@@ -200,7 +200,7 @@
   "scheduleWeekdays": "Dias úteis",
   "scheduleWeekly": "Semanal",
   "everyDay": "Todos os dias",
-  "perWeek": "{value, plural, =1{1× per week} other{{value}× per week}}",
+  "perWeek": "{value, plural, =1{1× por semana} other{{value}× por semana}}",
   "@perWeek": {
     "placeholders": {
       "value": {
@@ -216,7 +216,7 @@
   "weekdaySat": "Sáb",
   "weekdaySun": "Dom",
   "goal": "Meta:",
-  "goalPerWeek": "{value, plural, =1{1× / week} other{{value}× / week}}",
+  "goalPerWeek": "{value, plural, =1{1× / semana} other{{value}× / semana}}",
   "@goalPerWeek": {
     "placeholders": {
       "value": {
@@ -243,7 +243,7 @@
   "a11yHabitScore": "Pontuação do hábito: {score} de 100",
   "currentStreak": "Sequência atual",
   "bestStreak": "Melhor sequência",
-  "walletFullAuto": "Wallet full — tokens automatically protect a missed {unit}.",
+  "walletFullAuto": "Carteira cheia — as fichas protegem automaticamente um {unit} perdido.",
   "@walletFullAuto": {
     "placeholders": {
       "unit": {
@@ -251,7 +251,7 @@
       }
     }
   },
-  "walletEarnAuto": "Earn a token every {unit}-{unitLabel} streak ({toNext} to go). Tokens automatically protect a missed {unitLabel}.",
+  "walletEarnAuto": "Ganhe uma ficha a cada {unit}-{unitLabel} de sequência ({toNext} restantes). As fichas protegem automaticamente uma falha em {unitLabel}.",
   "@walletEarnAuto": {
     "placeholders": {
       "unit": {
@@ -266,7 +266,7 @@
     }
   },
   "walletFullManual": "Carteira cheia — toque em um dia perdido para gastar uma ficha.",
-  "walletEarnManual": "Earn a token every {unit}-{unitLabel} streak ({toNext} to go). Tap a missed day to spend a token.",
+  "walletEarnManual": "Ganhe uma ficha a cada {unit}-{unitLabel} de sequência ({toNext} restantes). Toque em um dia perdido para gastar uma ficha.",
   "@walletEarnManual": {
     "placeholders": {
       "unit": {
@@ -300,7 +300,7 @@
   "statsWeeklySummary": "Resumo semanal",
   "statsStreakLeaderboard": "Ranking de sequências",
   "statsSameAsLastWeek": "igual à semana passada",
-  "statsDeltaVs": "{delta} vs last week",
+  "statsDeltaVs": "{delta} em relação à semana passada",
   "@statsDeltaVs": {
     "placeholders": {
       "delta": {
@@ -308,7 +308,7 @@
       }
     }
   },
-  "statsThisWeek": "{value} this week",
+  "statsThisWeek": "{value} esta semana",
   "@statsThisWeek": {
     "placeholders": {
       "value": {
@@ -316,12 +316,12 @@
       }
     }
   },
-  "statsCheckIns": "check-ins",
-  "statsBestStreak": "best streak",
-  "statsAllDone": "all done!",
+  "statsCheckIns": "registros",
+  "statsBestStreak": "melhor sequência",
+  "statsAllDone": "tudo feito!",
   "unitDayShort": "d",
-  "unitWeekShort": "wk",
-  "leaderboardBest": "best {value}{unit}",
+  "unitWeekShort": "sem",
+  "leaderboardBest": "melhor {value}{unit}",
   "@leaderboardBest": {
     "placeholders": {
       "value": {
@@ -332,56 +332,56 @@
       }
     }
   },
-  "settingsAppearance": "Appearance",
-  "settingsTheme": "Theme",
-  "themeSystem": "System",
-  "themeLight": "Light",
-  "themeDark": "Dark",
-  "dynamicColor": "Dynamic color",
-  "dynamicColorDesc": "Match your device wallpaper (Material You)",
-  "settingsMotion": "Motion",
-  "animationStyle": "Animation style",
-  "motionDesc": "Expressive adds playful bounce. Standard reduces motion. Your system accessibility setting always takes priority.",
-  "motionExpressive": "Expressive",
-  "motionStandard": "Standard",
-  "hapticsTitle": "Haptic feedback",
-  "hapticsDesc": "A subtle vibration on check-ins, milestones and navigation. Independent of the motion setting.",
-  "settingsRemindersWeek": "Reminders & week",
-  "defaultReminderTime": "Default reminder time",
-  "defaultReminderDesc": "Pre-filled when you add a reminder to a habit.",
-  "setDefaultValue": "Set default",
-  "clearDefaultReminder": "Clear default reminder",
-  "weekStartsMonday": "Week starts on Monday",
-  "weekStartDesc": "Streaks and stats always use Monday-start weeks; this sets the calendar week start. By default it follows your device language.",
+  "settingsAppearance": "Aparência",
+  "settingsTheme": "Tema",
+  "themeSystem": "Sistema",
+  "themeLight": "Claro",
+  "themeDark": "Escuro",
+  "dynamicColor": "Cor dinâmica",
+  "dynamicColorDesc": "Combine com o papel de parede do seu dispositivo (Material You)",
+  "settingsMotion": "Movimento",
+  "animationStyle": "Estilo de animação",
+  "motionDesc": "Expressivo adiciona um toque lúdico. Padrão reduz o movimento. A configuração de acessibilidade do sistema sempre tem prioridade.",
+  "motionExpressive": "Expressivo",
+  "motionStandard": "Padrão",
+  "hapticsTitle": "Resposta tátil",
+  "hapticsDesc": "Uma vibração sutil em registros, marcos e navegação. Independente da configuração de movimento.",
+  "settingsRemindersWeek": "Lembretes e semana",
+  "defaultReminderTime": "Horário padrão do lembrete",
+  "defaultReminderDesc": "Preenchido automaticamente quando você adiciona um lembrete a um hábito.",
+  "setDefaultValue": "Definir padrão",
+  "clearDefaultReminder": "Limpar lembrete padrão",
+  "weekStartsMonday": "A semana começa na segunda-feira",
+  "weekStartDesc": "Sequências e estatísticas sempre usam semanas começando na segunda-feira; isto define o início da semana no calendário. Por padrão, segue o idioma do dispositivo.",
   "settingsDailyRitual": "Ritual diário",
   "wrapUpEnabledDesc": "Um resumo da noite, uma linha para lembrar o dia e um olhar para amanhã.",
-  "settingsNotifications": "Notifications",
-  "notifEnabled": "Notifications are enabled.",
-  "notifDisabled": "Notifications are disabled. Reminders will not appear.",
-  "notifNotRequired": "This platform does not require notification permission.",
-  "notifChecking": "Checking notification permission…",
-  "exactAlarmsOn": "Exact alarms allowed — reminders fire on time.",
-  "exactAlarmsOff": "Exact alarms are off. Reminders may be delayed by the system.",
-  "sendTestNotification": "Send test notification",
-  "webReminderNote": "Browser reminders fire while NowPill is open in a tab. For reminders when the app is closed, use the mobile or desktop app.",
-  "iosPrimingTitle": "Stay on track",
-  "iosPrimingBody": "NowPill can remind you about habits at the times you choose. Tap Continue to allow notifications — you can change this anytime in the system Settings.",
-  "testNotificationSent": "Test notification sent.",
-  "testNotificationFailed": "Could not send a test notification.",
-  "browserUnsupported": "This browser does not support notifications. Try Chrome, Edge, or Firefox outside private mode.",
-  "notificationsBlocked": "Notifications are blocked. Allow them in your browser settings, then try again.",
-  "testReminderBody": "This is a test reminder. Your notifications are working!",
-  "settingsData": "Data",
-  "backupRestore": "Backup & restore",
-  "backupDesc": "Export everything to a JSON file, or restore from a backup. Restoring replaces all current data.",
-  "export": "Export",
-  "import": "Import",
-  "backupExported": "Backup exported.",
-  "exportCancelled": "Export cancelled.",
-  "exportFailed": "Export failed. Please try again.",
-  "backupRestored": "Backup restored.",
-  "importFailed": "Import failed. Please try again.",
-  "invalidBackup": "Invalid backup: {message}",
+  "settingsNotifications": "Notificações",
+  "notifEnabled": "As notificações estão ativas.",
+  "notifDisabled": "As notificações estão desativadas. Os lembretes não aparecerão.",
+  "notifNotRequired": "Esta plataforma não exige permissão de notificação.",
+  "notifChecking": "Verificando permissão de notificação…",
+  "exactAlarmsOn": "Alarmes exatos permitidos — os lembretes chegam na hora.",
+  "exactAlarmsOff": "Os alarmes exatos estão desativados. Os lembretes podem atrasar por causa do sistema.",
+  "sendTestNotification": "Enviar notificação de teste",
+  "webReminderNote": "Os lembretes do navegador aparecem enquanto o NowPill está aberto em uma aba. Para lembretes com o app fechado, use o app para celular ou desktop.",
+  "iosPrimingTitle": "Continue no caminho",
+  "iosPrimingBody": "O NowPill pode lembrar você dos hábitos nos horários que escolher. Toque em Continuar para permitir notificações — você pode mudar isso quando quiser nos Ajustes do sistema.",
+  "testNotificationSent": "Notificação de teste enviada.",
+  "testNotificationFailed": "Não foi possível enviar a notificação de teste.",
+  "browserUnsupported": "Este navegador não oferece suporte a notificações. Tente Chrome, Edge ou Firefox fora do modo privado.",
+  "notificationsBlocked": "As notificações estão bloqueadas. Permita-as nas configurações do navegador e tente de novo.",
+  "testReminderBody": "Este é um lembrete de teste. Suas notificações estão funcionando!",
+  "settingsData": "Dados",
+  "backupRestore": "Backup e restauração",
+  "backupDesc": "Exporte tudo para um arquivo JSON ou restaure a partir de um backup. A restauração substitui todos os dados atuais.",
+  "export": "Exportar",
+  "import": "Importar",
+  "backupExported": "Backup exportado.",
+  "exportCancelled": "Exportação cancelada.",
+  "exportFailed": "Falha na exportação. Tente de novo.",
+  "backupRestored": "Backup restaurado.",
+  "importFailed": "Falha na importação. Tente de novo.",
+  "invalidBackup": "Backup inválido: {message}",
   "@invalidBackup": {
     "placeholders": {
       "message": {
@@ -389,8 +389,8 @@
       }
     }
   },
-  "replaceDataTitle": "Replace all data?",
-  "replaceDataBody": "This backup contains {habits} habits and {checkins} check-ins. Importing replaces ALL current data and cannot be undone.",
+  "replaceDataTitle": "Substituir todos os dados?",
+  "replaceDataBody": "Este backup contém {habits} hábitos e {checkins} registros. A importação substitui TODOS os dados atuais e não pode ser desfeita.",
   "@replaceDataBody": {
     "placeholders": {
       "habits": {
@@ -401,8 +401,8 @@
       }
     }
   },
-  "settingsAbout": "About",
-  "aboutVersion": "Version {version} · Local-first habit tracking",
+  "settingsAbout": "Sobre",
+  "aboutVersion": "Versão {version} · Rastreamento de hábitos local",
   "@aboutVersion": {
     "placeholders": {
       "version": {
@@ -410,55 +410,55 @@
       }
     }
   },
-  "settingsLanguage": "Language",
+  "settingsLanguage": "Idioma",
   "languageSystem": "Sistema",
   "languageEnglish": "English",
   "languageSpanish": "Español",
   "languagePortuguese": "Português",
   "languageArabic": "العربية",
-  "weekdayMonday": "Monday",
-  "weekdayTuesday": "Tuesday",
-  "weekdayWednesday": "Wednesday",
-  "weekdayThursday": "Thursday",
-  "weekdayFriday": "Friday",
-  "weekdaySaturday": "Saturday",
-  "weekdaySunday": "Sunday",
+  "weekdayMonday": "Segunda-feira",
+  "weekdayTuesday": "Terça-feira",
+  "weekdayWednesday": "Quarta-feira",
+  "weekdayThursday": "Quinta-feira",
+  "weekdayFriday": "Sexta-feira",
+  "weekdaySaturday": "Sábado",
+  "weekdaySunday": "Domingo",
   "monthJan": "Jan",
-  "monthFeb": "Feb",
+  "monthFeb": "Fev",
   "monthMar": "Mar",
-  "monthApr": "Apr",
-  "monthMay": "May",
+  "monthApr": "Abr",
+  "monthMay": "Mai",
   "monthJun": "Jun",
   "monthJul": "Jul",
-  "monthAug": "Aug",
-  "monthSep": "Sep",
-  "monthOct": "Oct",
+  "monthAug": "Ago",
+  "monthSep": "Set",
+  "monthOct": "Out",
   "monthNov": "Nov",
-  "monthDec": "Dec",
-  "monthJanuary": "January",
-  "monthFebruary": "February",
-  "monthMarch": "March",
-  "monthApril": "April",
-  "monthMayFull": "May",
-  "monthJune": "June",
-  "monthJuly": "July",
-  "monthAugust": "August",
-  "monthSeptember": "September",
-  "monthOctober": "October",
-  "monthNovember": "November",
-  "monthDecember": "December",
-  "settingsSync": "Sync",
-  "syncTitle": "Folder sync",
-  "syncDesc": "Keep devices in sync through a folder you choose (Syncthing, Dropbox, iCloud Drive…). No account, no server — files stay yours.",
-  "syncEnable": "Enable sync",
-  "syncFolder": "Sync folder",
-  "syncNoFolder": "No folder chosen",
-  "syncChooseFolder": "Choose folder",
-  "syncChangeFolder": "Change folder",
-  "syncNow": "Sync now",
-  "syncStatusIdle": "Sync is off.",
-  "syncStatusSyncing": "Syncing…",
-  "syncStatusOk": "Up to date · last sync {time}",
+  "monthDec": "Dez",
+  "monthJanuary": "Janeiro",
+  "monthFebruary": "Fevereiro",
+  "monthMarch": "Março",
+  "monthApril": "Abril",
+  "monthMayFull": "Maio",
+  "monthJune": "Junho",
+  "monthJuly": "Julho",
+  "monthAugust": "Agosto",
+  "monthSeptember": "Setembro",
+  "monthOctober": "Outubro",
+  "monthNovember": "Novembro",
+  "monthDecember": "Dezembro",
+  "settingsSync": "Sincronização",
+  "syncTitle": "Sincronização por pasta",
+  "syncDesc": "Mantenha os dispositivos sincronizados por uma pasta que você escolhe (Syncthing, Dropbox, iCloud Drive…). Sem conta, sem servidor — os arquivos continuam seus.",
+  "syncEnable": "Ativar sincronização",
+  "syncFolder": "Pasta de sincronização",
+  "syncNoFolder": "Nenhuma pasta escolhida",
+  "syncChooseFolder": "Escolher pasta",
+  "syncChangeFolder": "Trocar pasta",
+  "syncNow": "Sincronizar agora",
+  "syncStatusIdle": "A sincronização está desligada.",
+  "syncStatusSyncing": "Sincronizando…",
+  "syncStatusOk": "Tudo em dia · última sincronização {time}",
   "@syncStatusOk": {
     "placeholders": {
       "time": {
@@ -466,8 +466,8 @@
       }
     }
   },
-  "syncStatusUnavailable": "Sync folder is not reachable. Check the drive or re-choose the folder.",
-  "syncStatusFailed": "Sync failed: {error}",
+  "syncStatusUnavailable": "A pasta de sincronização não está acessível. Verifique o drive ou escolha outra pasta.",
+  "syncStatusFailed": "Falha na sincronização: {error}",
   "@syncStatusFailed": {
     "placeholders": {
       "error": {
@@ -475,8 +475,8 @@
       }
     }
   },
-  "syncNever": "never",
-  "syncDeviceId": "This device: {id}",
+  "syncNever": "nunca",
+  "syncDeviceId": "Este dispositivo: {id}",
   "@syncDeviceId": {
     "placeholders": {
       "id": {
@@ -484,15 +484,15 @@
       }
     }
   },
-  "syncUnsupported": "Folder sync needs Android, desktop, or a Chromium browser (Chrome/Edge). Elsewhere, use Export/Import below.",
-  "syncFolderSet": "Sync folder set.",
-  "syncFolderFailed": "Could not use that folder. Please try another.",
-  "autoBackups": "Automatic backups",
-  "autoBackupsDesc": "NowPill saves a daily snapshot on this device and keeps the last 7. Restoring replaces all current data.",
-  "autoBackupsEmpty": "No automatic backups yet. The first one is saved today.",
-  "autoBackupRestore": "Restore",
-  "autoBackupRestoreTitle": "Restore this backup?",
-  "autoBackupRestoreBody": "This snapshot from {date} replaces ALL current data and cannot be undone.",
+  "syncUnsupported": "A sincronização por pasta precisa de Android, desktop ou um navegador Chromium (Chrome/Edge). Em outros lugares, use Exportar/Importar abaixo.",
+  "syncFolderSet": "Pasta de sincronização definida.",
+  "syncFolderFailed": "Não foi possível usar essa pasta. Tente outra.",
+  "autoBackups": "Backups automáticos",
+  "autoBackupsDesc": "O NowPill salva um instantâneo diário neste dispositivo e mantém os últimos 7. A restauração substitui todos os dados atuais.",
+  "autoBackupsEmpty": "Ainda não há backups automáticos. O primeiro será salvo hoje.",
+  "autoBackupRestore": "Restaurar",
+  "autoBackupRestoreTitle": "Restaurar este backup?",
+  "autoBackupRestoreBody": "Este instantâneo de {date} substitui TODOS os dados atuais e não pode ser desfeito.",
   "@autoBackupRestoreBody": {
     "placeholders": {
       "date": {
@@ -500,12 +500,12 @@
       }
     }
   },
-  "autoBackupRestored": "Backup restored.",
-  "autoBackupFailed": "Could not restore that backup.",
-  "dailyGoal": "Daily goal",
-  "dailyGoalDesc": "Optional numeric target (e.g. 8 glasses). Only reaching 100% counts toward the streak; partial progress is shown but doesn't extend it.",
-  "dailyGoalHint": "e.g. 8",
-  "goalPerDay": "{value} / day",
+  "autoBackupRestored": "Backup restaurado.",
+  "autoBackupFailed": "Não foi possível restaurar esse backup.",
+  "dailyGoal": "Meta diária",
+  "dailyGoalDesc": "Alvo numérico opcional (ex.: 8 copos). Só atingir 100% conta para a sequência; o progresso parcial aparece, mas não a estende.",
+  "dailyGoalHint": "ex.: 8",
+  "goalPerDay": "{value} / dia",
   "@goalPerDay": {
     "placeholders": {
       "value": {
@@ -524,7 +524,7 @@
       }
     }
   },
-  "addAmount": "Log one more for {name}",
+  "addAmount": "Registrar mais um para {name}",
   "@addAmount": {
     "placeholders": {
       "name": {
@@ -532,7 +532,7 @@
       }
     }
   },
-  "removeAmount": "Remove one for {name}",
+  "removeAmount": "Remover um de {name}",
   "@removeAmount": {
     "placeholders": {
       "name": {
@@ -540,7 +540,7 @@
       }
     }
   },
-  "completeGoal": "Complete the goal for {name}",
+  "completeGoal": "Concluir a meta de {name}",
   "@completeGoal": {
     "placeholders": {
       "name": {
@@ -548,7 +548,7 @@
       }
     }
   },
-  "clearGoal": "Clear the goal for {name}",
+  "clearGoal": "Limpar a meta de {name}",
   "@clearGoal": {
     "placeholders": {
       "name": {
@@ -557,9 +557,9 @@
     }
   },
   "search": "Buscar",
-  "searchHint": "Search habits, notes…",
-  "searchEmptyHint": "Find anything: habit names and notes, and your personal notes. Accents don't matter.",
-  "searchNoResults": "Nothing found for “{query}”.",
+  "searchHint": "Buscar hábitos, notas…",
+  "searchEmptyHint": "Encontre qualquer coisa: nomes e notas de hábitos, e suas notas pessoais. Acentos não importam.",
+  "searchNoResults": "Nada encontrado para “{query}”.",
   "@searchNoResults": {
     "placeholders": {
       "query": {
@@ -567,36 +567,36 @@
       }
     }
   },
-  "searchHabits": "Habits",
-  "heatmapMonth": "Month",
-  "heatmapYear": "Year",
-  "yearHeatmapTitle": "Last 12 months",
-  "onboardingWelcomeTitle": "Make today count",
-  "onboardingWelcomeBody": "NowPill is a local-first habit tracker. No account, no cloud, no tracking — your data stays on your device.",
-  "onboardingHabitsTitle": "Start with a few habits",
-  "onboardingHabitsBody": "Pick any that fit. You can change or remove them later.",
+  "searchHabits": "Hábitos",
+  "heatmapMonth": "Mês",
+  "heatmapYear": "Ano",
+  "yearHeatmapTitle": "Últimos 12 meses",
+  "onboardingWelcomeTitle": "Faça o hoje valer",
+  "onboardingWelcomeBody": "O NowPill é um rastreador de hábitos local. Sem conta, sem nuvem, sem rastreamento — seus dados ficam no seu dispositivo.",
+  "onboardingHabitsTitle": "Comece com alguns hábitos",
+  "onboardingHabitsBody": "Escolha os que fizerem sentido. Você pode mudar ou remover depois.",
   "onboardingIntentTitle": "Do que quer mais?",
   "onboardingIntentBody": "Escolha um e adicionamos um modelo inicial correspondente. Pode alterá-lo depois.",
   "onboardingIntentCalm": "Calma",
   "onboardingIntentEnergy": "Energia",
   "onboardingIntentFocus": "Foco",
-  "onboardingReadyTitle": "You're ready",
-  "onboardingReadyBody": "Check off a habit or just explore. Streaks, freezes, and stats build up as you go.",
-  "onboardingNext": "Next",
-  "onboardingBack": "Back",
-  "onboardingStart": "Start tracking",
-  "onboardingSkip": "Skip",
-  "onboardingReplay": "Replay intro",
-  "starterWater": "Drink water",
-  "starterMove": "Move for 10 minutes",
-  "starterRead": "Read a few pages",
-  "onboardingSeeded": "Starter habits added.",
-  "statsWeeklyReview": "Weekly review",
-  "reviewDone": "check-ins last week",
-  "reviewBest": "Best streak",
-  "reviewAtRisk": "At risk",
-  "reviewAllSafe": "All habits safe",
-  "reviewDelta": "{delta} vs previous week",
+  "onboardingReadyTitle": "Você está pronto",
+  "onboardingReadyBody": "Marque um hábito ou só explore. Sequências, proteções e estatísticas crescem com você.",
+  "onboardingNext": "Próximo",
+  "onboardingBack": "Voltar",
+  "onboardingStart": "Começar a acompanhar",
+  "onboardingSkip": "Pular",
+  "onboardingReplay": "Rever introdução",
+  "starterWater": "Beber água",
+  "starterMove": "Mover por 10 minutos",
+  "starterRead": "Ler algumas páginas",
+  "onboardingSeeded": "Hábitos iniciais adicionados.",
+  "statsWeeklyReview": "Revisão semanal",
+  "reviewDone": "registros na semana passada",
+  "reviewBest": "Melhor sequência",
+  "reviewAtRisk": "Em risco",
+  "reviewAllSafe": "Todos os hábitos seguros",
+  "reviewDelta": "{delta} em relação à semana anterior",
   "@reviewDelta": {
     "placeholders": {
       "delta": {
@@ -604,12 +604,12 @@
       }
     }
   },
-  "a11yHeatmapDone": "Done",
-  "a11yHeatmapPartial": "Partial progress",
-  "a11yHeatmapFrozen": "Frozen",
-  "a11yHeatmapMissed": "Missed",
-  "a11yHeatmapPending": "Not done yet",
-  "a11yRingProgress": "{done} of {total} done today",
+  "a11yHeatmapDone": "Feito",
+  "a11yHeatmapPartial": "Progresso parcial",
+  "a11yHeatmapFrozen": "Protegido",
+  "a11yHeatmapMissed": "Perdido",
+  "a11yHeatmapPending": "Ainda não feito",
+  "a11yRingProgress": "{done} de {total} feitos hoje",
   "@a11yRingProgress": {
     "placeholders": {
       "done": {
@@ -620,7 +620,7 @@
       }
     }
   },
-  "a11yStreak": "{count, plural, =1{1 day streak} other{{count} day streaks}}",
+  "a11yStreak": "{count, plural, =1{1 dia de sequência} other{{count} dias de sequência}}",
   "@a11yStreak": {
     "placeholders": {
       "count": {
@@ -628,7 +628,7 @@
       }
     }
   },
-  "a11yTokens": "{count, plural, =1{1 freeze token} other{{count} freeze tokens}}",
+  "a11yTokens": "{count, plural, =1{1 ficha de proteção} other{{count} fichas de proteção}}",
   "@a11yTokens": {
     "placeholders": {
       "count": {
@@ -636,17 +636,17 @@
       }
     }
   },
-  "a11yWeeklyBars": "Weekly check-ins",
-  "a11yTrend": "Daily activity over the last 30 days",
-  "habitKind": "Habit type",
-  "kindBuild": "Build a habit",
-  "kindQuit": "Quit a habit",
-  "kindBuildDesc": "Check in on the days you want to follow through.",
-  "kindQuitDesc": "No check-ins needed — each day is clean until you log a relapse.",
-  "quitDate": "Quit date",
-  "setQuitDate": "Set quit date",
-  "clearQuitDate": "Clear quit date",
-  "daysClean": "{count, plural, =1{1 day clean} other{{count} days clean}}",
+  "a11yWeeklyBars": "Registros semanais",
+  "a11yTrend": "Atividade diária nos últimos 30 dias",
+  "habitKind": "Tipo de hábito",
+  "kindBuild": "Construir um hábito",
+  "kindQuit": "Largar um hábito",
+  "kindBuildDesc": "Registre nos dias em que quiser manter o hábito.",
+  "kindQuitDesc": "Sem registros necessários — cada dia é limpo até você registrar uma recaída.",
+  "quitDate": "Data de início",
+  "setQuitDate": "Definir data de início",
+  "clearQuitDate": "Limpar data de início",
+  "daysClean": "{count, plural, =1{1 dia limpo} other{{count} dias limpos}}",
   "@daysClean": {
     "placeholders": {
       "count": {
@@ -654,9 +654,9 @@
       }
     }
   },
-  "habitCleanDays": "days clean",
-  "logRelapse": "Log relapse",
-  "logRelapseFor": "Log relapse for {name}",
+  "habitCleanDays": "dias limpos",
+  "logRelapse": "Registrar recaída",
+  "logRelapseFor": "Registrar recaída de {name}",
   "@logRelapseFor": {
     "placeholders": {
       "name": {
@@ -664,17 +664,17 @@
       }
     }
   },
-  "removeRelapse": "Remove relapse",
-  "relapseTitle": "Log a relapse?",
-  "relapseBody": "This resets your current streak. Your best streak is kept, and you can remove the entry later.",
-  "relapseNote": "What happened? (optional)",
-  "relapseLogged": "Relapse logged.",
-  "relapseRemoved": "Relapse removed.",
-  "settingsVacation": "Vacation",
-  "vacationDescription": "Planned days off pause your habits without breaking streaks or spending freezes.",
-  "vacationAdd": "Plan vacation",
-  "vacationStart": "Start",
-  "vacationEnd": "End",
+  "removeRelapse": "Remover recaída",
+  "relapseTitle": "Registrar uma recaída?",
+  "relapseBody": "Isso reinicia sua sequência atual. Sua melhor sequência é mantida, e você pode remover o registro depois.",
+  "relapseNote": "O que aconteceu? (opcional)",
+  "relapseLogged": "Recaída registrada.",
+  "relapseRemoved": "Recaída removida.",
+  "settingsVacation": "Férias",
+  "vacationDescription": "Dias de folga planejados pausam seus hábitos sem quebrar sequências ou gastar fichas.",
+  "vacationAdd": "Planejar férias",
+  "vacationStart": "Início",
+  "vacationEnd": "Fim",
   "vacationPeriod": "{start} – {end}",
   "@vacationPeriod": {
     "placeholders": {
@@ -686,7 +686,7 @@
       }
     }
   },
-  "vacationActive": "On vacation until {date}",
+  "vacationActive": "De férias até {date}",
   "@vacationActive": {
     "placeholders": {
       "date": {
@@ -694,8 +694,8 @@
       }
     }
   },
-  "vacationBanner": "On vacation — nothing is due. Enjoy your time off!",
-  "vacationBannerUntil": "On vacation until {date} — nothing is due.",
+  "vacationBanner": "De férias — nada está pendente. Aproveite o descanso!",
+  "vacationBannerUntil": "De férias até {date} — nada está pendente.",
   "@vacationBannerUntil": {
     "placeholders": {
       "date": {
@@ -703,21 +703,21 @@
       }
     }
   },
-  "vacationSaved": "Vacation planned.",
-  "vacationRemoved": "Vacation removed.",
-  "vacationInvalid": "The end date must be on or after the start date.",
-  "vacationEmpty": "No vacation planned.",
-  "vacationManage": "Manage",
-  "todayPaused": "Paused",
-  "a11yHeatmapRelapsed": "Relapse",
-  "a11yHeatmapPaused": "Paused (vacation)",
-  "settingsRoutines": "Routines",
-  "routinesDescription": "Group habits into routines. Routines also let a vacation pause just part of your day.",
-  "routineNew": "New routine",
-  "routineEdit": "Edit routine",
-  "routineName": "Routine name",
-  "routineDelete": "Delete routine",
-  "a11yInsightProgress": "Habit completion rate: {percent}%",
+  "vacationSaved": "Férias planejadas.",
+  "vacationRemoved": "Férias removidas.",
+  "vacationInvalid": "A data de fim deve ser igual ou posterior à data de início.",
+  "vacationEmpty": "Nenhumas férias planejadas.",
+  "vacationManage": "Gerenciar",
+  "todayPaused": "Pausado",
+  "a11yHeatmapRelapsed": "Recaída",
+  "a11yHeatmapPaused": "Pausado (férias)",
+  "settingsRoutines": "Rotinas",
+  "routinesDescription": "Agrupe hábitos em rotinas. Rotinas também permitem que as férias pausem só parte do seu dia.",
+  "routineNew": "Nova rotina",
+  "routineEdit": "Editar rotina",
+  "routineName": "Nome da rotina",
+  "routineDelete": "Excluir rotina",
+  "a11yInsightProgress": "Taxa de conclusão dos hábitos: {percent}%",
   "@a11yInsightProgress": {
     "placeholders": {
       "percent": {
@@ -725,10 +725,10 @@
       }
     }
   },
-  "dayApply": "Apply",
-  "routineMoveUp": "Move routine up",
-  "routineMoveDown": "Move routine down",
-  "routineColorOption": "Color {index}",
+  "dayApply": "Aplicar",
+  "routineMoveUp": "Mover rotina para cima",
+  "routineMoveDown": "Mover rotina para baixo",
+  "routineColorOption": "Cor {index}",
   "@routineColorOption": {
     "placeholders": {
       "index": {
@@ -736,21 +736,21 @@
       }
     }
   },
-  "routineDeleteBody": "Habits in this routine stay, but become Unrouted.",
-  "routineSaved": "Routine saved.",
-  "routineDeleted": "Routine deleted.",
-  "routineInvalid": "Enter a routine name.",
-  "routineAlreadyExists": "A routine with that name already exists.",
-  "unrouted": "Unrouted",
-  "routine": "Routine",
-  "routinePickerHint": "Choose the routine this habit belongs to.",
-  "vacationScopeTitle": "Pause which habits?",
-  "vacationAllHabits": "All habits",
-  "vacationScoped": "Selected routines and habits",
-  "vacationScopeHint": "Pick at least one routine or habit.",
-  "vacationEdit": "Edit vacation",
-  "vacationSummaryAll": "Pausing all habits",
-  "vacationSummarySome": "Pausing {names}",
+  "routineDeleteBody": "Os hábitos desta rotina permanecem, mas ficam Sem rotina.",
+  "routineSaved": "Rotina salva.",
+  "routineDeleted": "Rotina excluída.",
+  "routineInvalid": "Informe um nome para a rotina.",
+  "routineAlreadyExists": "Já existe uma rotina com esse nome.",
+  "unrouted": "Sem rotina",
+  "routine": "Rotina",
+  "routinePickerHint": "Escolha a rotina à qual este hábito pertence.",
+  "vacationScopeTitle": "Pausar quais hábitos?",
+  "vacationAllHabits": "Todos os hábitos",
+  "vacationScoped": "Rotinas e hábitos selecionados",
+  "vacationScopeHint": "Escolha pelo menos uma rotina ou um hábito.",
+  "vacationEdit": "Editar férias",
+  "vacationSummaryAll": "Pausando todos os hábitos",
+  "vacationSummarySome": "Pausando {names}",
   "@vacationSummarySome": {
     "placeholders": {
       "names": {
@@ -758,7 +758,7 @@
       }
     }
   },
-  "todayPausedCount": "Paused for vacation ({count})",
+  "todayPausedCount": "Pausados por férias ({count})",
   "@todayPausedCount": {
     "placeholders": {
       "count": {
@@ -766,21 +766,21 @@
       }
     }
   },
-  "a11yExpandPaused": "Show habits paused for vacation",
-  "a11yResizePanes": "Resize panes",
-  "detailEmptyTitle": "Select a habit",
-  "detailEmptyBody": "Choose a habit to see its streak, heatmap and insights.",
-  "shortcutsTitle": "Keyboard shortcuts",
-  "shortcutsIntro": "Use the keyboard to move around NowPill.",
-  "shortcutsTabs": "Ctrl/⌘ + 1–4 — switch tab",
-  "shortcutsSearch": "Ctrl/⌘ + K — search",
-  "shortcutsGo": "g, then d/h/s/c — Today / Habits / Stats / Notes",
-  "shortcutsToday": "Alt + Home — Today",
-  "shortcutsHelp": "Ctrl/⌘ + / — show this list",
-  "shortcutsClose": "Close",
-  "vacationDates": "Vacation dates",
+  "a11yExpandPaused": "Mostrar hábitos pausados por férias",
+  "a11yResizePanes": "Redimensionar painéis",
+  "detailEmptyTitle": "Selecione um hábito",
+  "detailEmptyBody": "Escolha um hábito para ver a sequência, o mapa de calor e os insights.",
+  "shortcutsTitle": "Atalhos de teclado",
+  "shortcutsIntro": "Use o teclado para navegar pelo NowPill.",
+  "shortcutsTabs": "Ctrl/⌘ + 1–4 — trocar de aba",
+  "shortcutsSearch": "Ctrl/⌘ + K — buscar",
+  "shortcutsGo": "g e depois d/h/s/c — Hoje / Hábitos / Estatísticas / Notas",
+  "shortcutsToday": "Alt + Home — Hoje",
+  "shortcutsHelp": "Ctrl/⌘ + / — mostrar esta lista",
+  "shortcutsClose": "Fechar",
+  "vacationDates": "Datas das férias",
   "newNote": "Nova nota",
-  "statsLastNDays": "{days, plural, =1{Last 1 day} other{Last {days} days}}",
+  "statsLastNDays": "{days, plural, =1{Último 1 dia} other{Últimos {days} dias}}",
   "@statsLastNDays": {
     "placeholders": {
       "days": {
@@ -788,12 +788,12 @@
       }
     }
   },
-  "statsRange30": "30 days",
-  "statsRange90": "90 days",
-  "statsHabitCompletion": "Habit completion",
-  "statsRoutineComparison": "By routine",
-  "statsCompletionEmpty": "No habit history yet.",
-  "insightDays": "{tracked, plural, =1{{completed} of 1 day} other{{completed} of {tracked} days}}",
+  "statsRange30": "30 dias",
+  "statsRange90": "90 dias",
+  "statsHabitCompletion": "Conclusão dos hábitos",
+  "statsRoutineComparison": "Por rotina",
+  "statsCompletionEmpty": "Ainda não há histórico de hábitos.",
+  "insightDays": "{tracked, plural, =1{{completed} de 1 dia} other{{completed} de {tracked} dias}}",
   "@insightDays": {
     "placeholders": {
       "completed": {
@@ -804,7 +804,7 @@
       }
     }
   },
-  "insightWeeks": "{tracked, plural, =1{{completed} of 1 week} other{{completed} of {tracked} weeks}}",
+  "insightWeeks": "{tracked, plural, =1{{completed} de 1 semana} other{{completed} de {tracked} semanas}}",
   "@insightWeeks": {
     "placeholders": {
       "completed": {
@@ -815,7 +815,7 @@
       }
     }
   },
-  "insightCleanDays": "{tracked, plural, =1{{completed} of 1 clean day} other{{completed} of {tracked} clean days}}",
+  "insightCleanDays": "{tracked, plural, =1{{completed} de 1 dia limpo} other{{completed} de {tracked} dias limpos}}",
   "@insightCleanDays": {
     "placeholders": {
       "completed": {
@@ -826,7 +826,7 @@
       }
     }
   },
-  "insightRelapses": "{count, plural, =1{Relapse: 1} other{Relapses: {count}}}",
+  "insightRelapses": "{count, plural, =1{Recaída: 1} other{Recaídas: {count}}}",
   "@insightRelapses": {
     "placeholders": {
       "count": {
@@ -834,7 +834,7 @@
       }
     }
   },
-  "insightBestDay": "Best day: {day}",
+  "insightBestDay": "Melhor dia: {day}",
   "@insightBestDay": {
     "placeholders": {
       "day": {
@@ -842,7 +842,7 @@
       }
     }
   },
-  "insightMostActiveDay": "Most active: {day}",
+  "insightMostActiveDay": "Mais ativo: {day}",
   "@insightMostActiveDay": {
     "placeholders": {
       "day": {
@@ -851,9 +851,9 @@
     }
   },
   "insightTitle": "Insights",
-  "insightNeutralHint": "Paused and frozen days are not counted.",
-  "insightNoHistory": "Not enough history yet",
-  "insightHabitCount": "{count, plural, =1{Habit: 1} other{Habits: {count}}}",
+  "insightNeutralHint": "Dias pausados e protegidos não são contados.",
+  "insightNoHistory": "Histórico insuficiente ainda",
+  "insightHabitCount": "{count, plural, =1{Hábito: 1} other{Hábitos: {count}}}",
   "@insightHabitCount": {
     "placeholders": {
       "count": {
@@ -861,11 +861,11 @@
       }
     }
   },
-  "archivedHabits": "Archived habits",
-  "archivedHabitsEmpty": "No archived habits. Archive a habit from its detail page to keep its history here.",
-  "restoreHabit": "Restore",
-  "habitRestored": "Habit restored",
-  "archivedOn": "Archived {date}",
+  "archivedHabits": "Hábitos arquivados",
+  "archivedHabitsEmpty": "Nenhum hábito arquivado. Arquive um hábito na página de detalhes para manter o histórico aqui.",
+  "restoreHabit": "Restaurar",
+  "habitRestored": "Hábito restaurado",
+  "archivedOn": "Arquivado em {date}",
   "@archivedOn": {
     "placeholders": {
       "date": {
@@ -875,12 +875,12 @@
   },
   "navChat": "Para mim",
   "navPlanner": "Planejador",
-  "plannerToday": "Today",
-  "railExpand": "Expand navigation",
-  "railCollapse": "Collapse navigation",
-  "railMore": "More",
-  "chatTitle": "Notes to me",
-  "chatLinkError": "Could not open that link.",
+  "plannerToday": "Hoje",
+  "railExpand": "Expandir navegação",
+  "railCollapse": "Recolher navegação",
+  "railMore": "Mais",
+  "chatTitle": "Notas para mim",
+  "chatLinkError": "Não foi possível abrir esse link.",
   "chatLinkSemantic": "Link: {url}",
   "@chatLinkSemantic": {
     "placeholders": {
@@ -889,27 +889,27 @@
       }
     }
   },
-  "chatComposerLabel": "Write a note…",
-  "chatClear": "Clear note",
-  "chatSend": "Send note",
-  "chatDelete": "Delete note",
-  "chatDeleteTitle": "Delete note?",
-  "chatDeleteBody": "This note is permanently removed from this device and any devices you sync with.",
-  "chatEmptyTitle": "A space for your thoughts",
-  "chatEmptyBody": "Send short notes to yourself. They stay on your device and work offline.",
+  "chatComposerLabel": "Escreva uma nota…",
+  "chatClear": "Limpar nota",
+  "chatSend": "Enviar nota",
+  "chatDelete": "Excluir nota",
+  "chatDeleteTitle": "Excluir nota?",
+  "chatDeleteBody": "Esta nota é removida permanentemente deste dispositivo e de qualquer dispositivo com que você sincronize.",
+  "chatEmptyTitle": "Um espaço para seus pensamentos",
+  "chatEmptyBody": "Envie notas curtas para você mesmo. Elas ficam no seu dispositivo e funcionam offline.",
   "emptyChatTitle": "Um cantinho tranquilo para suas ideias",
   "emptyChatBody": "Escreva uma nota curta para você. Ela fica no seu dispositivo e funciona sem conexão.",
-  "chatWriteFirst": "Write your first note",
-  "chatToday": "Today",
-  "chatYesterday": "Yesterday",
-  "searchNotes": "Notes",
-  "settingsUpdates": "Updates",
-  "updateCheckMode": "Check for updates",
-  "updateModeOff": "Off",
-  "updateModeStartup": "On launch",
-  "updateCheckNow": "Check now",
-  "updateChecking": "Checking GitHub…",
-  "updateLastChecked": "Last checked {date}",
+  "chatWriteFirst": "Escreva sua primeira nota",
+  "chatToday": "Hoje",
+  "chatYesterday": "Ontem",
+  "searchNotes": "Notas",
+  "settingsUpdates": "Atualizações",
+  "updateCheckMode": "Verificar atualizações",
+  "updateModeOff": "Desligado",
+  "updateModeStartup": "Ao abrir",
+  "updateCheckNow": "Verificar agora",
+  "updateChecking": "Verificando o GitHub…",
+  "updateLastChecked": "Última verificação {date}",
   "@updateLastChecked": {
     "placeholders": {
       "date": {
@@ -917,7 +917,7 @@
       }
     }
   },
-  "updateAvailable": "Version {version} is available",
+  "updateAvailable": "A versão {version} está disponível",
   "@updateAvailable": {
     "placeholders": {
       "version": {
@@ -925,36 +925,36 @@
       }
     }
   },
-  "updateUpToDate": "You're up to date",
-  "updateFailed": "Couldn't check for updates",
-  "updateDownload": "Download",
-  "updateInstall": "Install",
-  "updateDownloading": "Downloading update",
-  "updateDownloaded": "Update downloaded",
-  "updateOpenFolder": "Open folder",
-  "updateOpenReleases": "Open releases page",
-  "updateUnknownSources": "Allow installing apps to update NowPill",
-  "updateOpenSettings": "Open settings",
-  "updateNoAsset": "No download is available for this device",
-  "updateNotes": "Release notes",
-  "settingsPrivacy": "Privacy",
-  "privacyLock": "App lock",
-  "privacyLockDesc": "Require your device lock (biometrics, PIN or pattern) when NowPill opens or returns from the background.",
-  "privacyLockUnavailable": "No device lock is set up. Add a PIN or pattern in system settings first.",
-  "privacyLockUnsupported": "Device lock is not available on this platform.",
-  "privacyScreenshots": "Block screenshots",
-  "privacyScreenshotsDesc": "Stop screen capture and recording. On iOS, content is blurred during capture instead.",
-  "privacyScreenshotsUnsupported": "On this platform, content is hidden while the app is in the background instead.",
-  "privacyLockNow": "Lock now",
-  "lockTitle": "Unlock NowPill",
-  "lockReason": "Use your device lock to continue",
-  "lockUnlock": "Unlock",
-  "lockRetry": "Try again",
-  "lockFailed": "Couldn't unlock. Try again.",
-  "lockCancelled": "Unlock was cancelled.",
-  "lockLockedOut": "Too many attempts. Try again later.",
-  "lockUnavailable": "Device lock isn't available. Check your device settings.",
-  "milestoneTitle": "{days}-day streak!",
+  "updateUpToDate": "Você está atualizado",
+  "updateFailed": "Não foi possível verificar atualizações",
+  "updateDownload": "Baixar",
+  "updateInstall": "Instalar",
+  "updateDownloading": "Baixando atualização",
+  "updateDownloaded": "Atualização baixada",
+  "updateOpenFolder": "Abrir pasta",
+  "updateOpenReleases": "Abrir página de versões",
+  "updateUnknownSources": "Permita instalar apps para atualizar o NowPill",
+  "updateOpenSettings": "Abrir configurações",
+  "updateNoAsset": "Nenhum download disponível para este dispositivo",
+  "updateNotes": "Notas da versão",
+  "settingsPrivacy": "Privacidade",
+  "privacyLock": "Bloqueio do app",
+  "privacyLockDesc": "Exija o bloqueio do dispositivo (biometria, PIN ou padrão) quando o NowPill abrir ou voltar do segundo plano.",
+  "privacyLockUnavailable": "Nenhum bloqueio de dispositivo configurado. Adicione um PIN ou padrão nas configurações do sistema primeiro.",
+  "privacyLockUnsupported": "O bloqueio de dispositivo não está disponível nesta plataforma.",
+  "privacyScreenshots": "Bloquear capturas de tela",
+  "privacyScreenshotsDesc": "Impede captura e gravação de tela. No iOS, o conteúdo é desfocado durante a captura.",
+  "privacyScreenshotsUnsupported": "Nesta plataforma, o conteúdo fica oculto enquanto o app está em segundo plano.",
+  "privacyLockNow": "Bloquear agora",
+  "lockTitle": "Desbloquear o NowPill",
+  "lockReason": "Use o bloqueio do dispositivo para continuar",
+  "lockUnlock": "Desbloquear",
+  "lockRetry": "Tentar de novo",
+  "lockFailed": "Não foi possível desbloquear. Tente de novo.",
+  "lockCancelled": "O desbloqueio foi cancelado.",
+  "lockLockedOut": "Muitas tentativas. Tente mais tarde.",
+  "lockUnavailable": "O bloqueio de dispositivo não está disponível. Verifique as configurações do seu dispositivo.",
+  "milestoneTitle": "Sequência de {days} dias!",
   "@milestoneTitle": {
     "description": "Celebration banner when a habit reaches a streak milestone",
     "placeholders": {
@@ -963,7 +963,7 @@
       }
     }
   },
-  "milestoneBody": "{habitName} reached a milestone — keep it going.",
+  "milestoneBody": "{habitName} atingiu um marco — continue assim.",
   "@milestoneBody": {
     "description": "Supporting line for the streak milestone banner",
     "placeholders": {

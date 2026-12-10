@@ -5,6 +5,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/router/app_router.dart';
 import 'package:nowpill/core/widgets/app_shortcuts.dart';
+import 'package:nowpill/l10n/generated/app_localizations.dart';
 
 import '../helpers/test_localizations.dart';
 
@@ -86,8 +87,10 @@ void main() {
     await boot(tester, locale: const Locale('ar'));
     await pressHelp(tester);
 
-    final context = tester.element(find.text('Keyboard shortcuts'));
+    final context = tester.element(find.byType(M3EDialog));
+    final l10n = AppLocalizations.of(context);
     expect(Directionality.of(context), TextDirection.rtl);
-    expect(find.widgetWithText(M3EButton, 'Close'), findsOneWidget);
+    expect(find.text(l10n.shortcutsTitle), findsOneWidget);
+    expect(find.widgetWithText(M3EButton, l10n.shortcutsClose), findsOneWidget);
   });
 }
