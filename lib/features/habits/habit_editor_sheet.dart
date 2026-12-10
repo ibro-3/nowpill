@@ -245,6 +245,9 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         : GoalMode.atLeast;
     // Health auto check-in needs a numeric daily goal to compare against.
     final healthMetric = !isQuit && targetAmount != null ? _healthMetric : null;
+    // createdAt doubles as a quit habit's clean-day anchor. A null quit date
+    // means "leave it alone": the edit branch keeps the stored anchor, and a
+    // new habit lets the repository stamp now.
     final createdAt = isQuit && _quitDate != null ? _quitDate!.toUtc() : null;
 
     int habitId;
@@ -485,7 +488,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                     variant: M3EIconButtonVariant.standard,
                     icon: const Icon(M3EIcons.close),
                     tooltip: l10n.clearQuitDate,
-                    onPressed: () => setState(() => _quitDate = DateTime.now()),
+                    onPressed: () => setState(() => _quitDate = null),
                   ),
                 ],
               ],

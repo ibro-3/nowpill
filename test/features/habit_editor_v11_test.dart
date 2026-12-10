@@ -43,14 +43,14 @@ void main() {
     await db.close();
   }
 
-  Future<void> pumpForm(WidgetTester tester) async {
+  Future<void> pumpForm(WidgetTester tester, {Habit? habit}) async {
     semanticsHandle = tester.ensureSemantics();
     // Expanded width: all five schedule segments render (at phone width the
     // group correctly collapses the longest labels into its overflow menu).
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(wrap(const HabitEditorForm()));
+    await tester.pumpWidget(wrap(HabitEditorForm(habit: habit)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -118,6 +118,47 @@ void main() {
     expect(habits, hasLength(1));
     expect(habits.single.goalMode, GoalMode.atMost);
     expect(habits.single.targetAmount, 2);
+    await cleanup(tester);
+  });
+
+  testWidgets('clearing a quit date keeps the stored clean-day anchor', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final oldAnchor = DateTime.now()
+        .subtract(const Duration(days: 40))
+        .toUtc();
+    final id = await repo.create(
+      name: 'Smoking',
+      color: 0xFF2DD4A8,
+      kind: HabitKind.quit,
+      createdAt: oldAnchor,
+    );
+    final before = (await repo.getById(id))!;
+
+    await pumpForm(tester, habit: before);
+    expect(find.text('Quit date'), findsOneWidget);
+
+    await tester.ensureVisible(find.bySemanticsLabel('Clear quit date'));
+    await tester.tap(find.bySemanticsLabel('Clear quit date'));
+    await tester.pump();
+    // The pending date is cleared, not replaced with today.
+    expect(find.text('Set quit date'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Save').first);
+    await tester.tap(find.text('Save').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final after = (await repo.getById(id))!;
+    expect(after.createdAt, before.createdAt);
+    expect(
+      after.createdAt.isBefore(
+        DateTime.now().subtract(const Duration(days: 30)),
+      ),
+      isTrue,
+      reason: 'saving must not reset the quit anchor to today',
+    );
     await cleanup(tester);
   });
 }
