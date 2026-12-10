@@ -141,6 +141,8 @@ void main() {
     // --- Export via the Settings UI. ---
     await tester.tap(find.byType(SettingsAction));
     await pumpFor(tester, 400);
+    await tester.scrollUntilVisible(find.text('Export'), 300);
+    await pumpFor(tester, 300);
     await tester.tap(find.text('Export'));
     await pumpFor(tester, 600);
     expect(find.text('Backup exported.'), findsOneWidget);
@@ -151,7 +153,7 @@ void main() {
     expect(exported.existsSync(), isTrue);
     final envelope =
         jsonDecode(await exported.readAsString()) as Map<String, Object?>;
-    expect(envelope['schemaVersion'], 9);
+    expect(envelope['schemaVersion'], 13);
     final data = envelope['data'] as Map<String, Object?>;
     expect(data['habits'], hasLength(2));
     expect(data['checkins'], hasLength(3));
