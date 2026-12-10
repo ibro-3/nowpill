@@ -28,14 +28,14 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
   not change any data-safety answer (App info and performance → not collected).
 - **Store assets:** `store/listing.md`, `store/play-icon-512.png` (512 PNG +
   alpha), `store/feature-graphic-1024x500.png`, `store/screenshots-play/`.
-- **1.0 screenshots:** `doc/screenshots/1.0/` holds phone-size light/dark
+- **0.20 screenshots:** `doc/screenshots/0.20/` holds phone-size light/dark
   captures of Today, Habits (list and grid), Stats, the evening wrap-up and
   the milestone ceremony. Regenerate headless with
   `flutter test tool/screenshots/capture_test.dart` (fonts load from the repo
   and the Flutter SDK; no display or emulator needed).
 - **PWA:** `web/manifest.json` (name/short name, 192/512 + maskable icons,
   mint theme color, standalone display) and the `web/index.html` meta tags
-  carry the same 1.0 name and description as the listing.
+  carry the same 0.20 name and description as the listing.
 - **Desktop:** the Linux runner enforces a 360×480 minimum window (M3 compact
   starts at 360dp; the height stays below the 500dp short-window threshold);
   keyboard shortcuts (Ctrl/⌘ + 1–4, K, /, g-chords, Alt+Home)

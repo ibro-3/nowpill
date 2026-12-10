@@ -84,7 +84,7 @@ GitHub-build-only feature.
 Full policy + Play data-safety answers: `store/privacy-policy.md`.
 
 ## Screenshots
-**1.0 captures (phone size, light and dark)** live in `doc/screenshots/1.0/`:
+**0.20 captures (phone size, light and dark)** live in `doc/screenshots/0.20/`:
 Today, Habits (list and grid), Stats, the evening wrap-up sheet and the
 milestone ceremony. Regenerate them headless with
 `flutter test tool/screenshots/capture_test.dart`.

@@ -1,8 +1,8 @@
 # Changelog
 
-## v1.0.0 — 2026-12-10
+## v0.20.0 — 2026-12-10
 
-NowPill 1.0: a coherent identity, a ritualised daily loop, choreographed
+NowPill 0.20: a coherent identity, a ritualised daily loop, choreographed
 motion, and a full release-hardening pass. Still local-first and offline — no
 account, server, social feed or subscription.
 
@@ -80,7 +80,7 @@ account, server, social feed or subscription.
 - Data hardening: one import fixture per backup schema version v1–v13,
   corrupt-input and round-trip/idempotency backups, and sync merge cases
   (LWW tie, tombstone vs newer edit, re-apply idempotency).
-- Accessibility sweep: 14 new tests over the 1.0 surfaces at 320dp / 2× text
+- Accessibility sweep: 14 new tests over the 0.20 surfaces at 320dp / 2× text
   in both directions, covering semantics, tap targets and role-pair contrast.
 - Performance: the Today path's per-habit stream fan-out (5 + 4N SELECTs) is
   batched into 8 shared queries regardless of habit count, and the ambient
@@ -88,12 +88,12 @@ account, server, social feed or subscription.
   frames.
 - New `docs/voice-and-tone.md`, an expanded `doc/motion_audit.md`, and an
   empty translation backlog.
-- Store materials: refreshed Play listing and privacy policy, 12 new 1.0
+- Store materials: refreshed Play listing and privacy policy, 12 new 0.20
   screenshots, aligned PWA manifest/index metadata, and a 360×480 minimum
   window for the Linux desktop.
 
 ### Release
-- Version 1.0.0+25 (versionCode 25).
+- Version 0.20.0+25 (versionCode 25).
 - Verified locally: `flutter analyze`, format check, the full test suite, and
   release builds for web, Linux and the Android `github`/`play` flavors. CI
   runs the same gates plus headless Linux e2e; the tag workflow publishes

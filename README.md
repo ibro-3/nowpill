@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v1.0.0** (see `CHANGELOG.md`).
+Current release: **v0.20.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -190,7 +190,7 @@ flutter analyze
 dart format --output=none --set-exit-if-changed lib test integration_test test_driver
 flutter test                              # unit + widget tests
 flutter test integration_test -d linux    # end-to-end flows + frame budgets
-flutter test tool/screenshots/capture_test.dart  # regenerate doc/screenshots/1.0
+flutter test tool/screenshots/capture_test.dart  # regenerate doc/screenshots/0.20
 
 # Android emulator (perf suite needs --no-dds):
 flutter drive --no-dds --driver=test_driver/integration_test.dart \
@@ -246,8 +246,8 @@ past day automatically refunds any freeze it would have consumed.
   web) keeps devices in step through a folder you choose — no server. A hosted
   sync service is not offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
-  Play data-safety answers, phone screenshots); 1.0 phone-size light/dark
-  captures live in `doc/screenshots/1.0/`.
+  Play data-safety answers, phone screenshots); 0.20 phone-size light/dark
+  captures live in `doc/screenshots/0.20/`.
 - The translator backlog is in `doc/translations/`; regenerate it with
   `python3 tool/translation_report.py` after editing an ARB.
 - The iOS home-screen widget ships as WidgetKit sources + integration steps in
