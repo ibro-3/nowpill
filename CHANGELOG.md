@@ -29,8 +29,9 @@ account, server, social feed or subscription.
 - **Motion choreography** — shared-axis tab transitions, a container
   transform from habit card into detail (with a clean fade fallback when the
   card is off-screen, reduced motion is on, or the detail is deep-linked),
-  spring page transitions with predictive back, one reusable rolling number
-  for every count, and spring draw-on for the Stats charts.
+  spring page transitions (Android predictive-back fallback documented), one
+  reusable rolling number for every count, and spring draw-on for the Stats
+  charts.
 - **Haptic choreography** — check-ins, milestones and selection are
   choreographed through one haptics service with its own Settings switch,
   independent of the motion preference and a no-op in tests.
@@ -96,8 +97,8 @@ account, server, social feed or subscription.
 - Verified locally: `flutter analyze`, format check, the full test suite, and
   release builds for web, Linux and the Android `github`/`play` flavors. CI
   runs the same gates plus headless Linux e2e; the tag workflow publishes
-  signed APKs/AAB and the Linux tarball. Health Connect and the iOS widget
-  views remain device/macOS-gated.
+  signed APKs and the Linux tarball. Health Connect and the iOS widget views
+  remain device/macOS-gated.
 
 ## v0.17.0 — 2026-12-09
 
