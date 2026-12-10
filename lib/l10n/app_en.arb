@@ -1530,5 +1530,50 @@
   "helpWidgetsBody": "Add the NowPill widget from your launcher's widget picker. It shows today's progress and can check habits in.",
   "@helpWidgetsBody": {
     "description": "FAQ answer about home-screen widgets"
+  },
+  "diagnostics": "Diagnostics",
+  "@diagnostics": {
+    "description": "Settings section title for the on-device error log"
+  },
+  "diagnosticsTitle": "App diagnostics",
+  "@diagnosticsTitle": {
+    "description": "Card title above the local error log controls"
+  },
+  "diagnosticsDesc": "Errors from this session are kept in memory only, on this device. Export the log to include it in a bug report, or clear it. Nothing is sent automatically.",
+  "@diagnosticsDesc": {
+    "description": "Explains that the error log is local, in-memory and never uploaded"
+  },
+  "diagnosticsEmpty": "No errors have been recorded.",
+  "@diagnosticsEmpty": {
+    "description": "Shown when the in-memory error log is empty"
+  },
+  "diagnosticsEntries": "Logged errors: {count}",
+  "@diagnosticsEntries": {
+    "description": "How many errors are currently in the diagnostics log",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagnosticsExport": "Export log",
+  "@diagnosticsExport": {
+    "description": "Button that opens the share sheet with the error log text"
+  },
+  "diagnosticsClear": "Clear log",
+  "@diagnosticsClear": {
+    "description": "Button that empties the in-memory error log"
+  },
+  "diagnosticsCleared": "Diagnostics log cleared.",
+  "@diagnosticsCleared": {
+    "description": "Confirmation after clearing the error log"
+  },
+  "diagnosticsExportSubject": "NowPill diagnostics",
+  "@diagnosticsExportSubject": {
+    "description": "Subject line of the shared diagnostics log"
+  },
+  "diagnosticsShareFailed": "Could not open the share sheet.",
+  "@diagnosticsShareFailed": {
+    "description": "Shown when sharing the diagnostics log fails"
   }
 }

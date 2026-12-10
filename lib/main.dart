@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -10,6 +11,7 @@ import 'core/deep_links/deep_link_bridge.dart';
 import 'core/l10n/service_strings.dart';
 import 'core/motion/app_page_transitions.dart';
 import 'core/motion/motion_scheme_provider.dart';
+import 'core/platform/error_log.dart';
 import 'core/router/app_router.dart';
 import 'core/settings/app_settings.dart';
 import 'core/settings/app_settings_provider.dart';
@@ -23,6 +25,7 @@ import 'l10n/generated/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _installErrorHandlers();
   // Clean `/settings`-style web URLs instead of `/#/settings`; a no-op on
   // native platforms. Must run before the router reads the current URL.
   usePathUrlStrategy();
@@ -30,6 +33,32 @@ void main() async {
   // carry it (Phase 18/19 sync).
   setBootDeviceId(await loadOrCreateDeviceId());
   runApp(const ProviderScope(child: NowPillApp()));
+}
+
+/// Records uncaught errors in the in-memory [ErrorLog] without changing how
+/// they surface.
+///
+/// [FlutterError.onError] keeps the handler that was installed before us (the
+/// binding's console report in debug), so a logged error is still printed.
+/// [PlatformDispatcher.onError] returns false on purpose: the engine keeps its
+/// default handling instead of the app silently swallowing a real failure.
+void _installErrorHandlers() {
+  final previousOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    ErrorLog.instance.record(
+      details.exception,
+      details.stack ?? StackTrace.current,
+    );
+    if (previousOnError != null) {
+      previousOnError(details);
+    } else {
+      FlutterError.presentError(details);
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    ErrorLog.instance.record(error, stack);
+    return false;
+  };
 }
 
 /// Headless entry point for home-screen widget check-ins while the app is

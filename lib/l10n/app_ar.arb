@@ -1009,5 +1009,15 @@
   "helpBackupTitle": "النسخ الاحتياطي",
   "helpBackupBody": "صدّر أو استعِد نسخة احتياطية متى شئت من الإعدادات ← البيانات. يحفظ NowPill أيضًا نسخة تلقائية يومية على هذا الجهاز.",
   "helpWidgetsTitle": "الأدوات المصغرة للشاشة الرئيسية",
-  "helpWidgetsBody": "أضف أداة NowPill المصغرة من منتقي الأدوات في شاشتك الرئيسية. تعرض تقدّم اليوم ويمكنها تسجيل العادات."
+  "helpWidgetsBody": "أضف أداة NowPill المصغرة من منتقي الأدوات في شاشتك الرئيسية. تعرض تقدّم اليوم ويمكنها تسجيل العادات.",
+  "diagnostics": "التشخيص",
+  "diagnosticsTitle": "تشخيص التطبيق",
+  "diagnosticsDesc": "تُحفظ أخطاء هذه الجلسة في ذاكرة هذا الجهاز فقط. صدّر السجل لإرفاقه بتقرير خطأ أو امسحه. لا يُرسل أي شيء تلقائيًا.",
+  "diagnosticsEmpty": "لم يُسجَّل أي خطأ.",
+  "diagnosticsEntries": "الأخطاء المسجَّلة: {count}",
+  "diagnosticsExport": "تصدير السجل",
+  "diagnosticsClear": "مسح السجل",
+  "diagnosticsCleared": "تم مسح سجل التشخيص.",
+  "diagnosticsExportSubject": "تشخيص NowPill",
+  "diagnosticsShareFailed": "تعذّر فتح قائمة المشاركة."
 }

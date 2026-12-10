@@ -685,5 +685,15 @@
   "helpBackupTitle": "Copia de seguridad",
   "helpBackupBody": "Exporta o restaura una copia cuando quieras en Ajustes → Datos. NowPill también guarda una copia automática diaria en este dispositivo.",
   "helpWidgetsTitle": "Widgets de la pantalla de inicio",
-  "helpWidgetsBody": "Añade el widget de NowPill desde el selector de widgets de tu pantalla de inicio. Muestra el progreso de hoy y permite marcar hábitos."
+  "helpWidgetsBody": "Añade el widget de NowPill desde el selector de widgets de tu pantalla de inicio. Muestra el progreso de hoy y permite marcar hábitos.",
+  "diagnostics": "Diagnóstico",
+  "diagnosticsTitle": "Diagnóstico de la aplicación",
+  "diagnosticsDesc": "Los errores de esta sesión se guardan solo en la memoria de este dispositivo. Exporta el registro para incluirlo en un informe de error o bórralo. Nada se envía automáticamente.",
+  "diagnosticsEmpty": "No se ha registrado ningún error.",
+  "diagnosticsEntries": "Errores registrados: {count}",
+  "diagnosticsExport": "Exportar registro",
+  "diagnosticsClear": "Borrar registro",
+  "diagnosticsCleared": "Registro de diagnóstico borrado.",
+  "diagnosticsExportSubject": "Diagnóstico de NowPill",
+  "diagnosticsShareFailed": "No se pudo abrir el menú para compartir."
 }

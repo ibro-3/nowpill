@@ -33,6 +33,7 @@ import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../features/habits/habit_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'diagnostics_card.dart';
 import 'help_sheet.dart';
 import 'privacy_card.dart';
 import 'routines_card.dart';
@@ -75,6 +76,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'sync',
     'about',
     'updates',
+    'diagnostics',
   ];
   final _sectionKeys = {for (final id in sections) id: GlobalKey()};
 
@@ -129,6 +131,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'sync' => l10n.settingsSync,
     'about' => l10n.settingsAbout,
     'updates' => l10n.settingsUpdates,
+    'diagnostics' => l10n.diagnostics,
     _ => l10n.settings,
   };
 
@@ -1055,6 +1058,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 8),
               const UpdateCard(),
+              const SizedBox(height: 24),
+              _SectionHeader(
+                key: _sectionKeys['diagnostics'],
+                title: l10n.diagnostics,
+                theme: theme,
+              ),
+              const SizedBox(height: 8),
+              _SettingsCard(
+                theme: theme,
+                child: DiagnosticsCard(theme: theme),
+              ),
               const SizedBox(height: 32),
             ],
           );
