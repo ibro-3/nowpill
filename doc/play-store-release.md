@@ -36,8 +36,9 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
 - **PWA:** `web/manifest.json` (name/short name, 192/512 + maskable icons,
   mint theme color, standalone display) and the `web/index.html` meta tags
   carry the same 1.0 name and description as the listing.
-- **Desktop:** the Linux runner enforces a 360×600 minimum window (M3 compact
-  starts at 360dp); keyboard shortcuts (Ctrl/⌘ + 1–4, K, /, g-chords, Alt+Home)
+- **Desktop:** the Linux runner enforces a 360×480 minimum window (M3 compact
+  starts at 360dp; the height stays below the 500dp short-window threshold);
+  keyboard shortcuts (Ctrl/⌘ + 1–4, K, /, g-chords, Alt+Home)
   live in `lib/core/widgets/app_shortcuts.dart` with the Ctrl/⌘ + / help
   overlay.
 - **Tests/CI:** `flutter analyze`, `dart format`, `flutter test`,

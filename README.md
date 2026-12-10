@@ -156,8 +156,9 @@ cd nowpill-<version>-linux-x64
 ```
 
 Requires x86-64 Linux with GTK 3; the tarball is built on GitHub's Ubuntu runner
-for a broad glibc baseline. The window can be resized down to 360×600, the
-Material 3 compact minimum the responsive layout is built around.
+for a broad glibc baseline. The window can be resized down to 360×480, the
+Material 3 compact minimum the responsive layout is built around (the height
+stays under the 500dp short-window threshold).
 
 Each release includes a `SHA256SUMS` file covering all published assets — run
 `sha256sum -c SHA256SUMS` next to the downloads to verify them.
