@@ -1,9 +1,10 @@
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/motion/spring_switcher.dart';
+import '../../../core/platform/haptics.dart';
 import '../../../core/widgets/app_icon_button.dart';
 import '../../../core/widgets/connected_choice_group.dart';
 import '../../../core/widgets/spring_progress.dart';
@@ -16,14 +17,14 @@ import '../../../l10n/generated/app_localizations.dart';
 /// The clock is time-driven (like the ambient backdrop), not spring-driven;
 /// the ring itself springs to each new value via [SpringWavyProgressBar] and
 /// goes flat under reduced motion.
-class HabitTimerCard extends StatefulWidget {
+class HabitTimerCard extends ConsumerStatefulWidget {
   const HabitTimerCard({super.key});
 
   @override
-  State<HabitTimerCard> createState() => _HabitTimerCardState();
+  ConsumerState<HabitTimerCard> createState() => _HabitTimerCardState();
 }
 
-class _HabitTimerCardState extends State<HabitTimerCard>
+class _HabitTimerCardState extends ConsumerState<HabitTimerCard>
     with SingleTickerProviderStateMixin {
   final HabitTimerSession _session = HabitTimerSession();
   late final Ticker _ticker;
@@ -53,10 +54,10 @@ class _HabitTimerCardState extends State<HabitTimerCard>
     if (_session.mode == TimerMode.pomodoro &&
         _session.completedPomodoros > beforePomodoros &&
         beforePhase == PomodoroPhase.focus) {
-      HapticFeedback.mediumImpact();
+      ref.read(hapticsProvider).medium();
     }
     if (!wasFinished && _session.isFinished) {
-      HapticFeedback.lightImpact();
+      ref.read(hapticsProvider).light();
     }
     if (!_session.running) {
       _ticker.stop();

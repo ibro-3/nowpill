@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -9,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_switcher.dart';
+import '../../core/platform/haptics.dart';
 import '../../core/router/app_router.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/rolling_number.dart';
@@ -54,7 +52,7 @@ class _RoutineRunnerScreenState extends ConsumerState<RoutineRunnerScreen> {
           formatDate(ref.read(selectedDayValueProvider)),
           amount: item.targetAmount,
         );
-    unawaited(HapticFeedback.lightImpact());
+    ref.read(hapticsProvider).light();
   }
 
   void _skip(int habitId) => setState(() => _skipped.add(habitId));

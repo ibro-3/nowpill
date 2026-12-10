@@ -8,10 +8,13 @@ import 'package:nowpill/core/platform/haptics.dart';
 import 'package:nowpill/core/settings/app_settings.dart';
 import 'package:nowpill/core/settings/app_settings_provider.dart';
 import 'package:nowpill/core/widgets/check_pill.dart';
+import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
+import 'package:nowpill/features/runner/routine_runner_screen.dart';
+import 'package:nowpill/features/runner/widgets/habit_timer_card.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -453,6 +456,150 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await db.close();
+    });
+
+    /// One-habit routine plus the database it lives in.
+    Future<(AppDatabase, int)> runnerFixture() async {
+      final db = createTestDatabase();
+      final habits = HabitRepository(db);
+      final routineId = await habits.createRoutine('Morning', 0xFF2DD4A8);
+      final meditate = await habits.create(
+        name: 'Meditate',
+        color: 0xFF2DD4A8,
+      );
+      await habits.setHabitRoutine(meditate, routineId);
+      return (db, routineId);
+    }
+
+    Future<void> pumpRunner(
+      WidgetTester tester,
+      RecordingHaptics fake, {
+      required AppDatabase db,
+      required int routineId,
+      bool hapticsEnabled = true,
+    }) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        wrap(
+          RoutineRunnerScreen(routineId: routineId),
+          haptics: fake,
+          settings: AppSettings(hapticsEnabled: hapticsEnabled),
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('a runner check-in cues light', (tester) async {
+      final (db, routineId) = await runnerFixture();
+      final fake = RecordingHaptics();
+
+      await pumpRunner(tester, fake, db: db, routineId: routineId);
+      await tester.tap(find.text('Done').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(fake.calls, ['light']);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await db.close();
+    });
+
+    testWidgets('the disabled setting silences a runner check-in', (
+      tester,
+    ) async {
+      final (db, routineId) = await runnerFixture();
+      final fake = RecordingHaptics();
+
+      await pumpRunner(
+        tester,
+        fake,
+        db: db,
+        routineId: routineId,
+        hapticsEnabled: false,
+      );
+      await tester.tap(find.text('Done').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(fake.calls, isEmpty);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await db.close();
+    });
+
+    Future<void> pumpTimerCard(
+      WidgetTester tester,
+      RecordingHaptics fake, {
+      bool hapticsEnabled = true,
+    }) async {
+      tester.view.physicalSize = const Size(800, 1100);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        wrap(
+          const SingleChildScrollView(child: HabitTimerCard()),
+          haptics: fake,
+          settings: AppSettings(hapticsEnabled: hapticsEnabled),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Focus timer').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('a finished countdown cues light', (tester) async {
+      final fake = RecordingHaptics();
+
+      await pumpTimerCard(tester, fake);
+      await tester.tap(find.byIcon(M3EIcons.play_arrow));
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 10));
+
+      expect(fake.calls, ['light']);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+
+    testWidgets('the disabled setting silences the timer', (tester) async {
+      final fake = RecordingHaptics();
+
+      await pumpTimerCard(tester, fake, hapticsEnabled: false);
+      await tester.tap(find.byIcon(M3EIcons.play_arrow));
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 10));
+
+      expect(fake.calls, isEmpty);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+
+    testWidgets('a finished pomodoro focus cues medium', (tester) async {
+      final fake = RecordingHaptics();
+
+      await pumpTimerCard(tester, fake);
+      await tester.tap(find.text('Pomodoro').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byIcon(M3EIcons.play_arrow));
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 25));
+
+      expect(fake.calls, ['medium']);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
   });
 }
