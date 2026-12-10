@@ -127,4 +127,76 @@ void main() {
 
     reportBudget('heatmap_perf', 32);
   });
+
+  testWidgets('shared-axis tab switch stays within the frame budget', (
+    tester,
+  ) async {
+    await boot(tester);
+
+    await binding.watchPerformance(() async {
+      // Back and forth in both directions: the switcher replays its spring on
+      // every destination change while the shell keeps both branches alive.
+      for (final tab in ['Habits', 'Today', 'Habits', 'Today']) {
+        await tester.tap(find.text(tab).last);
+        await animateFor(tester, 400);
+      }
+    }, reportKey: 'shared_axis_switch_perf');
+
+    reportBudget('shared_axis_switch_perf', 32);
+  });
+
+  testWidgets('container transform detail flight stays within the frame '
+      'budget', (tester) async {
+    final habits = HabitRepository(db);
+    await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+
+    await boot(tester);
+    await tester.tap(find.text('Habits').last);
+    await animateFor(tester, 400);
+
+    await binding.watchPerformance(() async {
+      await tester.tap(find.text('Meditate'));
+      // Two frames: the navigator pushes the page, then builds its transition.
+      await tester.pump();
+      await tester.pump();
+      // Badge flight into the detail header + the detail's heatmap entrance.
+      await animateFor(tester, 1400);
+    }, reportKey: 'container_transform_perf');
+
+    reportBudget('container_transform_perf', 32);
+    expect(find.text('Current streak'), findsOneWidget);
+  });
+
+  testWidgets('stats chart draw-on stays within the frame budget', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final id = await habits.create(name: 'Read', color: 0xFF5B8DEF);
+    await habits.update(
+      (await habits.getById(
+        id,
+      ))!.copyWith(createdAt: today.subtract(const Duration(days: 40)).toUtc()),
+    );
+    for (var i = 30; i >= 0; i--) {
+      await habits.checkIn(id, formatDate(today.subtract(Duration(days: i))));
+    }
+
+    await boot(tester);
+
+    await binding.watchPerformance(() async {
+      // First visit mounts the Stats branch: the trend line, weekly bars and
+      // completion rows each draw on from their spring.
+      await tester.tap(find.text('Stats').last);
+      await animateFor(tester, 300);
+      // Range switch mid-draw: the draw-on springs retarget and every chart
+      // rebuilds with the 90-day data.
+      await tester.tap(find.text('90 days').first);
+      await animateFor(tester, 1700);
+    }, reportKey: 'chart_draw_on_perf');
+
+    reportBudget('chart_draw_on_perf', 32);
+    expect(find.text('90 days'), findsWidgets);
+  });
 }

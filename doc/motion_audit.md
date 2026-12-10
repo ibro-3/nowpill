@@ -577,3 +577,64 @@ clean; perf suite both scenarios within budget (above). Accessibility
 evidence reuses `accessibility_test.dart` (labelled primary controls, tap
 targets, 2× text on Today/Habits/Stats, Today hero at 320dp) plus the Runner
 320dp/2× regression.
+
+## v1.0 Phase 2 motion QA harness (2026-12-10)
+
+Phase 2 added four motion primitives; this pass extends the automated
+interrupt, reduced-motion and perf harness to cover them. **Result:
+token-clean and within budget** — no production code changed.
+
+| Widget | Where it runs | Token(s) | Reduced-motion behavior |
+| --- | --- | --- | --- |
+| `SharedAxisSwitcher` | shell branch switch | `spatialFast` (slide) + `effectsFast` (fade) | child rendered directly, no tickers |
+| `ContainerTransformRoute` | habit card → detail | `spatialDefault` (flight geometry) + `effectsDefault` (page fade) | fade-forwards fallback, no flight overlay |
+| `SpringDrawOn` | Stats trend line, weekly bars, completion rows | `spatialDefault` (clamped 0→1) | builder receives 1.0 on the first frame |
+| `RollingNumber` | streak odometers (Today, Habits, detail, runner) | `spatialDefault` (slide) + `effectsDefault` (crossfade) | value snaps, no roll layers |
+
+### Interrupt / retarget coverage
+
+`test/features/motion_interrupt_test.dart` now also covers:
+
+- **Rapid tab switching** — 8 `SharedAxisSwitcher` destination changes at
+  30ms intervals, each landing mid-flight. The live spatial + effects springs
+  retarget in place (the transient ticker count never exceeds 2) and settle
+  with no exception.
+- **Mid-flight detail push/pop** — a habit card is tapped, the container
+  transform flight starts, and the route is popped 60ms later while the badge
+  is still in the air. The flight reverses, the route disposes, and nothing
+  is left ticking or throwing.
+- **Rapid chart data changes** — `WeeklyBars` receives new data twice while
+  the draw-on spring is in flight; the bar height never snaps back to the
+  baseline (value and velocity are kept) and settles on the final data.
+
+Reduced-motion assertions were added for each new widget: the shared-axis
+switch renders its child with no opacity/transform layer, the rolling number
+snaps, the chart draw-on completes on the first frame, and the detail push
+uses the plain fallback with no flight overlay.
+
+### Perf pass (Linux, dev machine, 2026-12-10)
+
+Command:
+
+```bash
+flutter test integration_test/perf_test.dart -d linux --no-dds
+```
+
+| Scenario | Frames | Avg build | p90 build | p99 build | Worst | Budget |
+| --- | --- | --- | --- | --- | --- | --- |
+| Celebration (ring + banner + confetti) | 162 | 3.7ms | 4.2ms | 6.4ms | 52.6ms | 32ms p90 → PASS |
+| Heatmap entrance (route + 31 cells) | 101 | 7.1ms | 14.2ms | 64.9ms | 212.3ms | 32ms p90 → PASS |
+| Shared-axis tab switch (4 switches) | 107 | 4.9ms | 5.0ms | 15.1ms | 48.6ms | 32ms p90 → PASS |
+| Container transform (card → detail) | 88 | 5.8ms | 11.1ms | 38.6ms | 108.1ms | 32ms p90 → PASS |
+| Stats chart draw-on (mount + range retarget) | 127 | 6.0ms | 9.2ms | 57.6ms | 128.4ms | 32ms p90 → PASS |
+
+Rasterizer time is ~0 throughout. The worst/p99 outliers are one-time
+first-frame costs (first build of a route or branch, first chart layout), not
+animation-loop work — the same finding as every earlier pass. No animation
+needed fixing; the budget was not touched.
+
+### Verification
+
+`flutter analyze` clean; full `flutter test` green (802 tests, including the
+10 interrupt/reduced-motion cases in `motion_interrupt_test.dart`); all five
+perf scenarios within the 32ms p90 budget (table above).
