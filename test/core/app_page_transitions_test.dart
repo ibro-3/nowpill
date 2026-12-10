@@ -141,6 +141,58 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the reverse transition settles its visuals early instead of '
+        'idling at full opacity', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          theme: NowPillPageTransitions.apply(
+            ThemeData(useMaterial3: true, platform: TargetPlatform.android),
+          ),
+          home: const Scaffold(body: Text('home')),
+        ),
+      );
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('next')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Opacity opacityOf(String label) => tester.widget<Opacity>(
+        find
+            .descendant(
+              of: find.ancestor(
+                of: find.text(label),
+                matching: find.byType(SpringPageTransition),
+              ),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+
+      navigator.currentState!.pop();
+      await tester.pump();
+      // A third of the 450ms reverse leg: the spring must already be at rest,
+      // not still sitting on the settled tail of the forward simulation.
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(
+        opacityOf('next').opacity,
+        lessThanOrEqualTo(0.01),
+        reason:
+            'the popping page must not stay fully visible for most of the '
+            'pop and then whip away at the end',
+      );
+      expect(
+        opacityOf('home').opacity,
+        greaterThanOrEqualTo(0.99),
+        reason: 'the page below must be revealed promptly',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('reduced motion falls back to the framework transition', (
       tester,
     ) async {

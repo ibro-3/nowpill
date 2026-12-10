@@ -101,7 +101,13 @@ class NowPillPageTransitionsBuilder extends PageTransitionsBuilder {
 /// [secondaryAnimation], so the two pages move as one coordinated transition.
 /// The springs are evaluated as [Curve]s over the route's own animation, so the
 /// transition always ends exactly on its rest state.
-class SpringPageTransition extends StatelessWidget {
+///
+/// The reverse leg (pop) plays each spring from its rising edge
+/// ([Curve.flipped]) instead of replaying its settled tail backwards: a spring
+/// is already within a percent of rest a third of the way through its
+/// simulation, so the un-flipped curve would keep the popping page fully
+/// visible for most of the reverse duration and then whip it away.
+class SpringPageTransition extends StatefulWidget {
   /// Creates a spring page transition.
   const SpringPageTransition({
     required this.animation,
@@ -123,6 +129,11 @@ class SpringPageTransition extends StatelessWidget {
   /// The page content.
   final Widget child;
 
+  @override
+  State<SpringPageTransition> createState() => _SpringPageTransitionState();
+}
+
+class _SpringPageTransitionState extends State<SpringPageTransition> {
   // The incoming page starts slightly smaller than its final size: enough to
   // read as a spring settle, not enough to reflow the page underneath.
   static const double _entranceScale = 0.94;
@@ -130,36 +141,88 @@ class SpringPageTransition extends StatelessWidget {
   // The covered page recedes a touch while the next one lands.
   static const double _coveredScale = 0.96;
 
+  late CurvedAnimation _scale;
+  late CurvedAnimation _opacity;
+  late CurvedAnimation _coveredScaleAnimation;
+  late CurvedAnimation _coveredOpacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _createCurves();
+  }
+
+  @override
+  void didUpdateWidget(SpringPageTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.secondaryAnimation != widget.secondaryAnimation ||
+        oldWidget.tokens != widget.tokens) {
+      _disposeCurves();
+      _createCurves();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposeCurves();
+    super.dispose();
+  }
+
+  void _createCurves() {
+    // Forward: the spring's own trajectory. Reverse: the same spring entered
+    // from its expressive rising edge, so the pop moves immediately.
+    final spatial = _SpringCurve(widget.tokens.spatialDefault);
+    final effects = _SpringCurve(widget.tokens.effectsDefault);
+    final coveredSpatial = _SpringCurve(widget.tokens.spatialFast);
+    final coveredEffects = _SpringCurve(widget.tokens.effectsFast);
+
+    _scale = CurvedAnimation(
+      parent: widget.animation,
+      curve: spatial,
+      reverseCurve: spatial.flipped,
+    );
+    _opacity = CurvedAnimation(
+      parent: widget.animation,
+      curve: effects,
+      reverseCurve: effects.flipped,
+    );
+    _coveredScaleAnimation = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: coveredSpatial,
+      reverseCurve: coveredSpatial.flipped,
+    );
+    _coveredOpacity = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: coveredEffects,
+      reverseCurve: coveredEffects.flipped,
+    );
+  }
+
+  void _disposeCurves() {
+    _scale.dispose();
+    _opacity.dispose();
+    _coveredScaleAnimation.dispose();
+    _coveredOpacity.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scale = animation.drive(
-      Tween<double>(
-        begin: _entranceScale,
-        end: 1,
-      ).chain(CurveTween(curve: _SpringCurve(tokens.spatialDefault))),
+    final scale = _scale.drive(Tween<double>(begin: _entranceScale, end: 1));
+    final opacity = _opacity.drive(Tween<double>(begin: 0, end: 1));
+    final coveredScale = _coveredScaleAnimation.drive(
+      Tween<double>(begin: 1, end: _coveredScale),
     );
-    final opacity = animation.drive(
-      Tween<double>(
-        begin: 0,
-        end: 1,
-      ).chain(CurveTween(curve: _SpringCurve(tokens.effectsDefault))),
-    );
-    final coveredScale = secondaryAnimation.drive(
-      Tween<double>(
-        begin: 1,
-        end: _coveredScale,
-      ).chain(CurveTween(curve: _SpringCurve(tokens.spatialFast))),
-    );
-    final coveredOpacity = secondaryAnimation.drive(
-      Tween<double>(
-        begin: 1,
-        end: 0,
-      ).chain(CurveTween(curve: _SpringCurve(tokens.effectsFast))),
+    final coveredOpacity = _coveredOpacity.drive(
+      Tween<double>(begin: 1, end: 0),
     );
 
     return AnimatedBuilder(
-      animation: Listenable.merge([animation, secondaryAnimation]),
-      child: child,
+      animation: Listenable.merge([
+        widget.animation,
+        widget.secondaryAnimation,
+      ]),
+      child: widget.child,
       builder: (context, child) {
         // Effects springs are critically damped, but a raw simulation can still
         // round past its bounds; Opacity asserts on values outside 0…1.
