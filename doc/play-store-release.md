@@ -24,9 +24,22 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
 - **Privacy / data safety:** local-first; no accounts/analytics/ads; no data
   collected; privacy policy `store/privacy-policy.md` + Play data-safety
   answers; `android:allowBackup="false"`; no cleartext. Host policy at a public
-  URL.
+  URL. The 1.0 diagnostics log is in-memory and never transmitted, so it does
+  not change any data-safety answer (App info and performance → not collected).
 - **Store assets:** `store/listing.md`, `store/play-icon-512.png` (512 PNG +
   alpha), `store/feature-graphic-1024x500.png`, `store/screenshots-play/`.
+- **1.0 screenshots:** `doc/screenshots/1.0/` holds phone-size light/dark
+  captures of Today, Habits (list and grid), Stats, the evening wrap-up and
+  the milestone ceremony. Regenerate headless with
+  `flutter test tool/screenshots/capture_test.dart` (fonts load from the repo
+  and the Flutter SDK; no display or emulator needed).
+- **PWA:** `web/manifest.json` (name/short name, 192/512 + maskable icons,
+  mint theme color, standalone display) and the `web/index.html` meta tags
+  carry the same 1.0 name and description as the listing.
+- **Desktop:** the Linux runner enforces a 360×600 minimum window (M3 compact
+  starts at 360dp); keyboard shortcuts (Ctrl/⌘ + 1–4, K, /, g-chords, Alt+Home)
+  live in `lib/core/widgets/app_shortcuts.dart` with the Ctrl/⌘ + / help
+  overlay.
 - **Tests/CI:** `flutter analyze`, `dart format`, `flutter test`,
   `build_runner`, `.github/workflows/ci.yml`, tag release workflow.
 

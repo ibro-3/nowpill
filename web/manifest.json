@@ -1,11 +1,11 @@
 {
-    "name": "NowPill",
+    "name": "NowPill — Habits & To-Dos",
     "short_name": "NowPill",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#2DD4A8",
+    "background_color": "#FFFFFF",
     "theme_color": "#2DD4A8",
-    "description": "NowPill — playful habit tracker and to-do list.",
+    "description": "A playful, local-first habit tracker, to-do list and private notes app.",
     "prefer_related_applications": false,
     "icons": [
         {

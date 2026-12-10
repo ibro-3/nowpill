@@ -24,6 +24,16 @@ static void my_application_activate(GApplication* application) {
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 1280, 720);
 
+  // The M3 compact window class starts at 360dp and the shell's responsive
+  // breakpoints assume it. Without a minimum the window can be dragged to a
+  // sliver where navigation and sheets have no room. The height stays below
+  // the shell's 500dp short-window threshold so the compact-bar fallback for
+  // short landscape windows is still reachable.
+  GdkGeometry geometry = {};
+  geometry.min_width = 360;
+  geometry.min_height = 480;
+  gtk_window_set_geometry_hints(window, nullptr, &geometry, GDK_HINT_MIN_SIZE);
+
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
   // allow additional widgets to be added to the title bar.

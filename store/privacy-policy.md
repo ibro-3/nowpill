@@ -1,6 +1,6 @@
 # NowPill Privacy Policy
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-10_
 
 NowPill is a local-first habit tracker and to-do list. This policy explains what
 data the app handles and where it lives. The short version: **your data stays on
@@ -45,6 +45,10 @@ using one of the features below.
 - No analytics, telemetry, or crash reporting sent anywhere
 - No advertising or advertising identifiers
 - No third-party SDKs that collect data
+- No crash reporting or telemetry. NowPill keeps a small, bounded diagnostics
+  log of recent errors **in memory only** for troubleshooting. It is never
+  written to disk and never sent anywhere automatically; it leaves the device
+  only if you choose to export it from Settings and share it yourself.
 - No NowPill server and no analytics/telemetry endpoints. The only outbound
   requests are the optional GitHub update checks and downloads described above.
 

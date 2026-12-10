@@ -4,7 +4,7 @@
 NowPill — Habits & To-Dos
 
 ## Short description (≤80 chars)
-Build streaks, crush to-dos. A playful habit tracker that works offline.
+Build streaks, crush to-dos. A playful tracker that stays offline.
 
 ## Full description
 NowPill is a playful, local-first habit tracker and to-do list wrapped in
@@ -25,6 +25,9 @@ SEARCH ANYTHING
 A TODAY SCREEN THAT CELEBRATES
 • Habits due today, a spring progress ring, and quit-habit clean-day streaks.
 • Finish everything and enjoy a confetti celebration.
+• An evening wrap-up after 20:00 (optional) sums up your day, leaves one line
+  for tomorrow-you, and previews what is next.
+• A one-shot ceremony when a streak reaches 7, 30, 100 or 365 days.
 
 STAY ON TRACK
 • Reminders with exact alarms on Android (graceful fallback), iOS, and Linux.
@@ -50,10 +53,14 @@ PRIVATE BY DESIGN
 • Optional folder sync: keep devices in step through a folder you choose
   (Syncthing, Dropbox, iCloud Drive…; also works in Chromium browsers). No
   server — the files stay yours.
+• A local, in-memory diagnostics log for bug reports: nothing is sent anywhere
+  unless you export it and share it yourself.
 
 MAKE IT YOURS
 • Material You dynamic color, light/dark/system themes.
 • Expressive or reduced motion (honors your accessibility setting).
+• Warm shape-orbit illustrations on empty states, and a quieter look across
+  the app.
 • Screen-reader labels and large-text-friendly layouts.
 • Quit habits: count days clean from your quit date, log relapses when they happen.
 • Routines: group habits and pause only the routines you choose.
@@ -77,14 +84,18 @@ GitHub-build-only feature.
 Full policy + Play data-safety answers: `store/privacy-policy.md`.
 
 ## Screenshots
+**1.0 captures (phone size, light and dark)** live in `doc/screenshots/1.0/`:
+Today, Habits (list and grid), Stats, the evening wrap-up sheet and the
+milestone ceremony. Regenerate them headless with
+`flutter test tool/screenshots/capture_test.dart`.
+
 Raw phone captures (1080×2400) from the Android emulator live in
 `store/screenshots/`. **Play-ready variants** (24-bit PNG, no alpha, 2:1 max aspect, padded to
 1080×2160, originals untouched) live in `store/screenshots-play/`: the core
 screens plus feature highlights (routines, scoped vacation, quit habits,
 and the launcher widgets). Re-verify in Play Console; Play recommends
-1080×1920. Desktop captures from the
-Phase 17 visual pass live in `doc/screenshots/` (today-light, today-dark,
-stats-dark, habits-dark, settings-dark).
+1080×1920. The older README captures live in `doc/screenshots/` as
+diagonal light/dark splits (`*-split.png`).
 
 ## Play assets
 - **App icon 512×512 (32-bit PNG with alpha, ≤1 MB):** `store/play-icon-512.png`.

@@ -25,7 +25,7 @@ Current release: **v0.17.0** (see `CHANGELOG.md`).
   check it in, or start a guided **Routine Runner** when its routine has
   2+ habits left); habits due → quit habits → done-today; an all-done
   celebration (ring overshoot, confetti) and one-shot streak milestones at
-  7/30/100 days.
+  7/30/100/365 days.
 - **To me** — a private, offline thought stream: send short notes to yourself,
   browse them grouped by day, and tap `http`/`https` links to open them in your
   browser. Local-first, included in backups and optional folder sync; no AI or
@@ -156,7 +156,8 @@ cd nowpill-<version>-linux-x64
 ```
 
 Requires x86-64 Linux with GTK 3; the tarball is built on GitHub's Ubuntu runner
-for a broad glibc baseline.
+for a broad glibc baseline. The window can be resized down to 360×600, the
+Material 3 compact minimum the responsive layout is built around.
 
 Each release includes a `SHA256SUMS` file covering all published assets — run
 `sha256sum -c SHA256SUMS` next to the downloads to verify them.
@@ -188,6 +189,7 @@ flutter analyze
 dart format --output=none --set-exit-if-changed lib test integration_test test_driver
 flutter test                              # unit + widget tests
 flutter test integration_test -d linux    # end-to-end flows + frame budgets
+flutter test tool/screenshots/capture_test.dart  # regenerate doc/screenshots/1.0
 
 # Android emulator (perf suite needs --no-dds):
 flutter drive --no-dds --driver=test_driver/integration_test.dart \
@@ -243,7 +245,8 @@ past day automatically refunds any freeze it would have consumed.
   web) keeps devices in step through a folder you choose — no server. A hosted
   sync service is not offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
-  Play data-safety answers, phone screenshots).
+  Play data-safety answers, phone screenshots); 1.0 phone-size light/dark
+  captures live in `doc/screenshots/1.0/`.
 - The translator backlog is in `doc/translations/`; regenerate it with
   `python3 tool/translation_report.py` after editing an ARB.
 - The iOS home-screen widget ships as WidgetKit sources + integration steps in

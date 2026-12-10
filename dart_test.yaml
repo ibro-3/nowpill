@@ -1,0 +1,5 @@
+# The screenshot capture is a tool, not part of the suite: it renders whole
+# screens with real fonts and writes PNGs. Run it explicitly:
+#   flutter test tool/screenshots/capture_test.dart
+tags:
+  screenshots:
