@@ -3,11 +3,16 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
 import '../../../core/theme/app_surfaces.dart';
+import '../../../core/widgets/spring_draw_on.dart';
 import '../../../domain/stats_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// Weekly completion summary: bars of habit check-ins for the last 8
 /// ISO weeks, with a this-week vs last-week delta hint above.
+///
+/// The bars grow from the baseline: [SpringDrawOn] exposes a 0→1 spring
+/// progress and every rod (and its stacked segment) is clamped to that
+/// fraction of its final height.
 class WeeklyBars extends StatelessWidget {
   const WeeklyBars({
     required this.weeks,
@@ -33,6 +38,13 @@ class WeeklyBars extends StatelessWidget {
       color: scheme.onSurfaceVariant,
     );
 
+    Widget chart(double progress) => BarChart(
+      _data(progress: progress, maxY: maxY, labelStyle: labelStyle, scheme: scheme),
+      // The draw-on spring is the only animation; fl_chart's implicit tween
+      // would be a second, lagging layer over the same geometry.
+      duration: Duration.zero,
+    );
+
     return Semantics(
       container: true,
       label: AppLocalizations.of(context).a11yWeeklyBars,
@@ -50,89 +62,94 @@ class WeeklyBars extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 720),
               child: SizedBox(
                 height: 150,
-                child: BarChart(
-                  BarChartData(
-                    maxY: maxY,
-                    alignment: BarChartAlignment.spaceAround,
-                    barTouchData: const BarTouchData(enabled: false),
-                    gridData: FlGridData(
-                      show: true,
-                      drawVerticalLine: false,
-                      horizontalInterval: maxY / 3,
-                      getDrawingHorizontalLine: (value) => FlLine(
-                        color: scheme.outlineVariant.withValues(alpha: 0.4),
-                        strokeWidth: 1,
-                      ),
-                    ),
-                    borderData: FlBorderData(show: false),
-                    titlesData: FlTitlesData(
-                      topTitles: const AxisTitles(),
-                      rightTitles: const AxisTitles(),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 28,
-                          interval: maxY / 3,
-                          getTitlesWidget: (value, meta) => SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              value.toInt().toString(),
-                              style: labelStyle,
-                            ),
-                          ),
-                        ),
-                      ),
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 24,
-                          getTitlesWidget: (value, meta) {
-                            final i = value.toInt();
-                            if (i < 0 || i >= weeks.length) {
-                              return const SizedBox.shrink();
-                            }
-                            final w = weeks[i].weekStart;
-                            return SideTitleWidget(
-                              meta: meta,
-                              child: Text(
-                                '${w.month}/${w.day}',
-                                style: labelStyle,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                    barGroups: [
-                      for (var i = 0; i < weeks.length; i++)
-                        BarChartGroupData(
-                          x: i,
-                          barRods: [
-                            BarChartRodData(
-                              toY: weeks[i].total.toDouble(),
-                              width: 16,
-                              borderRadius: BorderRadius.circular(
-                                AppShape.xsmall,
-                              ),
-                              rodStackItems: [
-                                BarChartRodStackItem(
-                                  0,
-                                  weeks[i].habitCheckins.toDouble(),
-                                  scheme.primary,
-                                ),
-                              ],
-                              color: scheme.primary,
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
+                child: SpringDrawOn(
+                  child: chart(1),
+                  progressBuilder: (context, progress, child) =>
+                      progress >= 1 ? child : chart(progress),
                 ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  BarChartData _data({
+    required double progress,
+    required double maxY,
+    required TextStyle labelStyle,
+    required M3EColorScheme scheme,
+  }) {
+    // Clamp once: a draw-on never grows a bar past its final height.
+    final drawOn = progress.clamp(0.0, 1.0);
+    return BarChartData(
+      maxY: maxY,
+      alignment: BarChartAlignment.spaceAround,
+      barTouchData: const BarTouchData(enabled: false),
+      gridData: FlGridData(
+        show: true,
+        drawVerticalLine: false,
+        horizontalInterval: maxY / 3,
+        getDrawingHorizontalLine: (value) => FlLine(
+          color: scheme.outlineVariant.withValues(alpha: 0.4),
+          strokeWidth: 1,
+        ),
+      ),
+      borderData: FlBorderData(show: false),
+      titlesData: FlTitlesData(
+        topTitles: const AxisTitles(),
+        rightTitles: const AxisTitles(),
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 28,
+            interval: maxY / 3,
+            getTitlesWidget: (value, meta) => SideTitleWidget(
+              meta: meta,
+              child: Text(value.toInt().toString(), style: labelStyle),
+            ),
+          ),
+        ),
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 24,
+            getTitlesWidget: (value, meta) {
+              final i = value.toInt();
+              if (i < 0 || i >= weeks.length) {
+                return const SizedBox.shrink();
+              }
+              final w = weeks[i].weekStart;
+              return SideTitleWidget(
+                meta: meta,
+                child: Text('${w.month}/${w.day}', style: labelStyle),
+              );
+            },
+          ),
+        ),
+      ),
+      barGroups: [
+        for (var i = 0; i < weeks.length; i++)
+          BarChartGroupData(
+            x: i,
+            barRods: [
+              BarChartRodData(
+                toY: weeks[i].total * drawOn,
+                width: 16,
+                borderRadius: BorderRadius.circular(AppShape.xsmall),
+                rodStackItems: [
+                  BarChartRodStackItem(
+                    0,
+                    weeks[i].habitCheckins * drawOn,
+                    scheme.primary,
+                  ),
+                ],
+                color: scheme.primary,
+              ),
+            ],
+          ),
+      ],
     );
   }
 
