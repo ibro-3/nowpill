@@ -133,11 +133,21 @@ void main() {
 
   testWidgets('TrendChart draws its line left to right', (tester) async {
     await tester.pumpWidget(
-      wrap(SizedBox(width: 600, height: 400, child: TrendChart(trend: trendData()))),
+      wrap(
+        SizedBox(
+          width: 600,
+          height: 400,
+          child: TrendChart(trend: trendData()),
+        ),
+      ),
     );
 
-    List<FlSpot> spots() =>
-        tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single.spots;
+    List<FlSpot> spots() => tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .single
+        .spots;
 
     // First frame: no path yet.
     expect(spots(), isEmpty);
@@ -162,7 +172,11 @@ void main() {
   ) async {
     await tester.pumpWidget(
       wrap(
-        SizedBox(width: 600, height: 400, child: TrendChart(trend: trendData())),
+        SizedBox(
+          width: 600,
+          height: 400,
+          child: TrendChart(trend: trendData()),
+        ),
         tokens: MotionTokens.standard,
       ),
     );

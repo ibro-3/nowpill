@@ -8,8 +8,11 @@ import '../motion/motion_scheme_provider.dart';
 ///
 /// [child] is the widget passed to [SpringDrawOn.child], handed through
 /// unchanged so a static subtree is not rebuilt on every spring tick.
-typedef SpringDrawOnBuilder =
-    Widget Function(BuildContext context, double progress, Widget child);
+typedef SpringDrawOnBuilder = Widget Function(
+  BuildContext context,
+  double progress,
+  Widget child,
+);
 
 /// Drives a one-shot 0→1 spatial spring and exposes it to [progressBuilder].
 ///

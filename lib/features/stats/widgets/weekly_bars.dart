@@ -39,7 +39,12 @@ class WeeklyBars extends StatelessWidget {
     );
 
     Widget chart(double progress) => BarChart(
-      _data(progress: progress, maxY: maxY, labelStyle: labelStyle, scheme: scheme),
+      _data(
+        progress: progress,
+        maxY: maxY,
+        labelStyle: labelStyle,
+        scheme: scheme,
+      ),
       // The draw-on spring is the only animation; fl_chart's implicit tween
       // would be a second, lagging layer over the same geometry.
       duration: Duration.zero,
