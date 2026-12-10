@@ -1,5 +1,104 @@
 # Changelog
 
+## v1.0.0 — 2026-12-10
+
+NowPill 1.0: a coherent identity, a ritualised daily loop, choreographed
+motion, and a full release-hardening pass. Still local-first and offline — no
+account, server, social feed or subscription.
+
+### Features
+- **NowPill identity** — new identity tokens give the app its own signature:
+  the pill motif for icon and label crops, day-part accents resolved from M3
+  roles (morning amber, afternoon mint, evening coral, anytime mint) and a
+  shared `SectionHeader` across Today, Habits and Stats. Every accent is
+  contrast-corrected against the surface, clearing 3:1 in light and dark.
+- **Voice and microcopy** — a voice-and-tone guide (warm, second person,
+  never nagging) rewrites the empty states and greetings, with localized
+  greeting keys for every day part.
+- **Today timeline** — the day is grouped into Morning / Afternoon / Evening /
+  Anytime sections by reminder time under the Up Next card, each with a
+  header, count and staggered entrance; done habits stay collapsed below.
+- **Evening wrap-up** — from 20:00, Today offers a calm once-a-day wrap-up:
+  done/total, the streak most at risk, a one-line note saved to "To me" and a
+  tomorrow preview. It re-checks on resume and Today re-selection and can be
+  turned off in Settings → Daily ritual.
+- **Milestone ceremony** — 365 days joins 7/30/100 as a milestone, and every
+  milestone now gets the second hero moment: a badge morph, ring bloom and
+  confetti, dismissible by button, scrim or Escape, and static under reduced
+  motion.
+- **Motion choreography** — shared-axis tab transitions, a container
+  transform from habit card into detail (with a clean fade fallback when the
+  card is off-screen, reduced motion is on, or the detail is deep-linked),
+  spring page transitions with predictive back, one reusable rolling number
+  for every count, and spring draw-on for the Stats charts.
+- **Haptic choreography** — check-ins, milestones and selection are
+  choreographed through one haptics service with its own Settings switch,
+  independent of the motion preference and a no-op in tests.
+- **One illustration language** — `SoulIllustration` composes the brand's M3
+  shape family into a slow orbital empty-state illustration used by Habits,
+  Stats, Search and To me; it excludes itself from semantics and freezes
+  under reduced motion.
+- **Onboarding intent step** — "What do you want more of?" (Calm / Energy /
+  Focus) seeds the matching template pack before the starter habits, with
+  Skip keeping the habits already chosen.
+- **What's new and help center** — Settings gains a What's new sheet (shown
+  once per version) and an offline six-entry Help center.
+- **Local diagnostics** — an in-memory, 50-entry error log records framework
+  and platform errors and can be exported or cleared from Settings. It is
+  never persisted and never sent anywhere.
+
+### Changed
+- **One canonical home per feature** — Today owns the daily loop, planner and
+  search; Habits owns the library, templates and the archived manager; Stats
+  owns growth; To me owns the journal. The expanded rail's secondary section
+  shrinks to Search, and `/habits/archived` resolves to its own route instead
+  of being shadowed by `/habits/:id`.
+- **Portuguese and Arabic are complete** — every remaining English fallback
+  was translated (including Arabic ICU plural categories), so all four
+  locales ship fully translated.
+- **48dp icon targets** — every app-owned icon-only action goes through
+  `AppIconButton`, filling a 48×48dp box and merging its tooltip into the
+  tappable semantics node.
+
+### Fixed
+- **Pre-v3 backup import** — v1/v2 payloads containing check-ins or freezes
+  failed to decode because child rows kept colliding uuids; they now receive
+  fresh uuids, matching the documented pre-v3 contract.
+- **Evening wrap-up timing** — the ritual is re-checked on app resume and
+  when Today is re-selected, so it neither misses nor double-fires.
+- **Container transform** — flight origin and M3 route timing corrected.
+- **Page transitions** — the transition settles early on pop instead of
+  running the full spring.
+- **App-bar actions** — the icon actions painted a 40dp gesture face inside
+  their 48dp slot with the tooltip on a non-tappable semantics node; the slot
+  is now filled and the label merged.
+
+### Under the hood
+- Motion QA: perf scenarios for the four new primitives plus interrupt and
+  reduced-motion coverage; all scenarios stay under the 32ms p90 budget.
+- Data hardening: one import fixture per backup schema version v1–v13,
+  corrupt-input and round-trip/idempotency backups, and sync merge cases
+  (LWW tie, tombstone vs newer edit, re-apply idempotency).
+- Accessibility sweep: 14 new tests over the 1.0 surfaces at 320dp / 2× text
+  in both directions, covering semantics, tap targets and role-pair contrast.
+- Performance: the Today path's per-habit stream fan-out (5 + 4N SELECTs) is
+  batched into 8 shared queries regardless of habit count, and the ambient
+  clock now obeys `TickerMode`, so off-tab decorative motion stops scheduling
+  frames.
+- New `docs/voice-and-tone.md`, an expanded `doc/motion_audit.md`, and an
+  empty translation backlog.
+- Store materials: refreshed Play listing and privacy policy, 12 new 1.0
+  screenshots, aligned PWA manifest/index metadata, and a 360×480 minimum
+  window for the Linux desktop.
+
+### Release
+- Version 1.0.0+25 (versionCode 25).
+- Verified locally: `flutter analyze`, format check, the full test suite, and
+  release builds for web, Linux and the Android `github`/`play` flavors. CI
+  runs the same gates plus headless Linux e2e; the tag workflow publishes
+  signed APKs/AAB and the Linux tarball. Health Connect and the iOS widget
+  views remain device/macOS-gated.
+
 ## v0.17.0 — 2026-12-09
 
 ### Features
