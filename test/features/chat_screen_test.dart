@@ -89,8 +89,19 @@ class _FailingVoiceMemoRecorder extends _FakeVoiceMemoRecorder {
   }
 }
 
+/// A playback controller that never touches a real audio engine.
+class _FakePlaybackController extends VoicePlaybackController {
+  static const duration = Duration(seconds: 12);
+
+  @override
+  Duration? knownDuration(String path) => duration;
+
+  @override
+  Future<Duration?> probeDuration(String path) async => duration;
+}
+
 /// Records what the UI asks the shared player to do without touching audio.
-class _SpyPlaybackController extends VoicePlaybackController {
+class _SpyPlaybackController extends _FakePlaybackController {
   final toggled = <String>[];
   int stops = 0;
 
@@ -118,10 +129,17 @@ void main() {
     WidgetTester tester,
     AppDatabase db, {
     List<Override> overrides = const [],
+    VoicePlaybackController? playback,
   }) async {
+    final controller = playback ?? _FakePlaybackController();
+    if (playback == null) addTearDown(controller.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          voicePlaybackProvider.overrideWithValue(controller),
+          ...overrides,
+        ],
         child: const NowPillApp(),
       ),
     );
@@ -574,13 +592,13 @@ void main() {
     await boot(
       tester,
       db,
+      playback: spy,
       overrides: [
         ...voiceOverrides(
           voiceDir: voiceDir,
           recorder: _FakeVoiceMemoRecorder(),
           transcriber: _FakeVoiceMemoTranscriber(),
         ),
-        voicePlaybackProvider.overrideWithValue(spy),
       ],
     );
 
@@ -836,9 +854,9 @@ void main() {
     await boot(
       tester,
       db,
+      playback: spy,
       overrides: [
         voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
-        voicePlaybackProvider.overrideWithValue(spy),
       ],
     );
 

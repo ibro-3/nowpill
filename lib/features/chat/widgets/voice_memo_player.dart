@@ -22,7 +22,7 @@ bool voiceFileExists(String path) {
   }
 }
 
-/// Play/pause control, duration and a thin progress bar for one voice memo.
+/// Play/pause control, duration and a tappable progress bar for one voice memo.
 ///
 /// Every player shares one [VoicePlaybackController], so starting a memo
 /// stops whichever memo was playing. When the audio file is gone (restored on
@@ -39,6 +39,10 @@ class VoiceMemoPlayer extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final controller = ref.watch(voicePlaybackProvider);
     final available = voiceFileExists(path);
+    if (available && controller.knownDuration(path) == null) {
+      // Cached after the first load; a no-op while another memo plays.
+      controller.probeDuration(path);
+    }
 
     return ListenableBuilder(
       listenable: controller,
@@ -66,15 +70,19 @@ class VoiceMemoPlayer extends ConsumerWidget {
                   child: StreamBuilder<Duration?>(
                     stream: controller.durationStream,
                     builder: (context, durationSnapshot) {
-                      final duration = active ? durationSnapshot.data : null;
+                      final duration = active
+                          ? durationSnapshot.data ??
+                                controller.knownDuration(path)
+                          : controller.knownDuration(path);
                       return StreamBuilder<Duration>(
                         stream: controller.positionStream,
                         builder: (context, positionSnapshot) {
                           final position = active
                               ? positionSnapshot.data ?? Duration.zero
                               : Duration.zero;
-                          final total = duration ?? Duration.zero;
-                          final progress = total.inMilliseconds == 0
+                          final total = duration;
+                          final progress =
+                              total == null || total.inMilliseconds == 0
                               ? 0.0
                               : (position.inMilliseconds / total.inMilliseconds)
                                     .clamp(0.0, 1.0);
@@ -82,13 +90,37 @@ class VoiceMemoPlayer extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              M3EProgressIndicator.linear(
-                                value: progress,
-                                linearSize: M3EProgressIndicatorSize.s,
+                              LayoutBuilder(
+                                builder: (context, constraints) =>
+                                    GestureDetector(
+                                      key: ValueKey('voice-seek-$path'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTapDown: (details) {
+                                        final width = constraints.maxWidth;
+                                        if (width <= 0) return;
+                                        controller.seek(
+                                          path,
+                                          (details.localPosition.dx / width)
+                                              .clamp(0.0, 1.0),
+                                        );
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 6,
+                                        ),
+                                        child: M3EProgressIndicator.linear(
+                                          value: progress,
+                                          linearSize:
+                                              M3EProgressIndicatorSize.s,
+                                        ),
+                                      ),
+                                    ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                _formatDuration(total),
+                                total == null
+                                    ? _unknownDuration
+                                    : _formatDuration(total),
                                 style: theme.typography.baseline.labelSmall
                                     .copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
@@ -109,6 +141,9 @@ class VoiceMemoPlayer extends ConsumerWidget {
     );
   }
 }
+
+/// Shown until a memo's duration is known, so it never reads a false 0:00.
+const _unknownDuration = '--:--';
 
 String _formatDuration(Duration duration) {
   final minutes = duration.inMinutes;

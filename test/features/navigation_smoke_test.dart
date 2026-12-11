@@ -24,6 +24,13 @@ class _SpyPlaybackController extends VoicePlaybackController {
   int stops = 0;
 
   @override
+  Duration? knownDuration(String path) => const Duration(seconds: 12);
+
+  @override
+  Future<Duration?> probeDuration(String path) async =>
+      const Duration(seconds: 12);
+
+  @override
   Future<void> stop() async {
     stops++;
   }
