@@ -16,6 +16,9 @@
     <uses-permission android:name="android.permission.health.READ_STEPS"/>
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Voice memos (v0.40): record audio for notes attached to the chat;
+         speech_to_text transcribes on device. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Network. (Only the `github` flavor uses it for the release updater;
          harmless on Play builds, which make no outbound app requests.) -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -183,6 +186,11 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <!-- speech_to_text: Android 11+ package visibility needs the
+             recognition service declared to discover it. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

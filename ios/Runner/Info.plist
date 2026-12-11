@@ -51,6 +51,11 @@
 	     added in Xcode on macOS. -->
 	<key>NSHealthShareUsageDescription</key>
 	<string>Read steps and active energy to check in habits you opt in to.</string>
+	<!-- Voice memos (v0.40): record a note and transcribe it on device. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NowPill records voice notes you attach to your personal notes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>NowPill turns your voice notes into text subtext, on device.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
