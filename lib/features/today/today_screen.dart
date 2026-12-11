@@ -17,7 +17,6 @@ import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/check_pill.dart';
 import '../../core/widgets/rolling_number.dart';
-import '../../core/widgets/spring_progress.dart';
 import '../../data/achievements/milestone_service.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
@@ -37,6 +36,7 @@ import '../shell/feature_placeholders.dart';
 import 'selected_day.dart';
 import 'today_providers.dart';
 import 'today_view_model.dart';
+import 'widgets/amount_pill.dart';
 import 'widgets/confetti_overlay.dart';
 import 'widgets/day_timeline.dart';
 import 'widgets/day_wrap_up_sheet.dart';
@@ -223,8 +223,30 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
   }
 
+  /// Exact-amount entry: saves the sheet's value as the day's check-in (0
+  /// clears it) and celebrates when the goal is reached.
+  Future<void> _openAmountEntry(TodayHabit item) async {
+    if (!ref.read(isViewingTodayProvider)) return;
+    final target = item.targetAmount ?? 1;
+    final value = await showAmountEntrySheet(
+      context,
+      habitName: item.habit.name,
+      initial: item.amountToday ?? 0,
+      target: target,
+    );
+    if (value == null || !mounted) return;
+    final repo = ref.read(habitRepositoryProvider);
+    final today = formatDate(_selectedDay);
+    if (value <= 0) {
+      await repo.removeCheckIn(item.habit.id, today);
+    } else {
+      await repo.checkIn(item.habit.id, today, amount: value);
+      if (value >= target) await _celebrateIfMilestone(item);
+    }
+  }
+
   /// Up Next pill: classic habits toggle like their tile; measurable habits
-  /// complete the numeric goal (a bare check-in would hide the amount bar).
+  /// complete the numeric goal (a bare check-in would hide the amount).
   Future<void> _toggleUpNext(TodayHabit item) async {
     if (item.targetAmount != null) {
       await _completeGoal(item);
@@ -310,12 +332,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
   }
 
-  /// One dashboard habit row: swipe to check or skip, pill/stepper to act,
+  /// One dashboard habit row: swipe to check or skip, pill to act,
   /// long-press a checked row for mood.
   ///
   /// [onCheck] is the timeline's check action for open rows; the done list
   /// keeps the default undo behavior. [interactive] is false while browsing
-  /// another day: the row shows state only, with no swipe, pill or stepper.
+  /// another day: the row shows state only, with no swipe or pill.
   Widget _habitRow(
     TodayHabit item, {
     VoidCallback? onCheck,
@@ -326,7 +348,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final toggle = onCheck ?? () => _toggleHabit(item);
     // Unchecked rows only: start-to-end (directional, so RTL mirrors) checks
     // in; end-to-start skips today. A committed swipe runs the same callback
-    // as the pill/stepper and the row stays to re-sort into Done (or into the
+    // as the pill and the row stays to re-sort into Done (or into the
     // paused disclosure).
     return Dismissible(
       key: ValueKey('today-swipe-${item.habit.id}'),
@@ -379,6 +401,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         onAddAmount: () => _addAmount(item),
         onRemoveAmount: () => _removeAmount(item),
         onCompleteGoal: () => _completeGoal(item),
+        onOpenEntry: () => _openAmountEntry(item),
         onLongPress: interactive && item.checkedToday
             ? () => _pickMood(item)
             : null,
@@ -1020,8 +1043,8 @@ class _SectionHeader extends StatelessWidget {
 }
 
 /// Compact habit row for the dashboard: icon cookie, name, streak odometer,
-/// and the signature check-pill. Measurable habits swap the pill for a
-/// progress stepper (− amount/target +) plus a goal-complete pill.
+/// and the signature check-pill. Measurable habits get one amount pill that
+/// logs units, opens exact entry on long-press, and clears a completed goal.
 class _TodayHabitTile extends StatelessWidget {
   const _TodayHabitTile({
     required this.item,
@@ -1030,6 +1053,7 @@ class _TodayHabitTile extends StatelessWidget {
     required this.onAddAmount,
     required this.onRemoveAmount,
     required this.onCompleteGoal,
+    required this.onOpenEntry,
     this.onLongPress,
     super.key,
   });
@@ -1042,6 +1066,9 @@ class _TodayHabitTile extends StatelessWidget {
   final VoidCallback onAddAmount;
   final VoidCallback onRemoveAmount;
   final VoidCallback onCompleteGoal;
+
+  /// Opens the exact-amount entry sheet (long-press on the amount pill).
+  final VoidCallback onOpenEntry;
 
   /// Long-press (mood on a checked day); null when not applicable.
   final VoidCallback? onLongPress;
@@ -1095,13 +1122,17 @@ class _TodayHabitTile extends StatelessWidget {
               ),
             );
     } else if (measurable) {
-      trailing = _AmountStepper(
-        item: item,
+      trailing = AmountPill(
+        key: ValueKey('amount-pill-${habit.id}'),
+        habitName: habit.name,
+        done: item.amountToday ?? 0,
+        target: item.targetAmount ?? 1,
+        complete: item.checkedToday,
         color: color,
-        l10n: l10n,
         onAdd: onAddAmount,
         onRemove: onRemoveAmount,
-        onComplete: onCompleteGoal,
+        onClear: onCompleteGoal,
+        onOpenEntry: onOpenEntry,
       );
     } else {
       trailing = CheckPill(
@@ -1160,16 +1191,6 @@ class _TodayHabitTile extends StatelessWidget {
                         : theme.colorScheme.onSurface,
                   ),
                 ),
-                if (measurable && interactive) ...[
-                  const SizedBox(height: 4),
-                  _AmountBar(
-                    progress: item.amountProgress,
-                    semanticLabel: l10n.amountProgress(
-                      _formatAmount(item.amountToday ?? 0),
-                      _formatAmount(item.targetAmount ?? 1),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -1186,127 +1207,6 @@ class _TodayHabitTile extends StatelessWidget {
 /// Formats a measurable amount without a trailing ".0".
 String _formatAmount(double v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toString();
-
-/// Spring-animated circular progress ring for a measurable habit (0…1 of goal).
-class _AmountBar extends StatelessWidget {
-  const _AmountBar({required this.progress, required this.semanticLabel});
-
-  final double progress;
-  final String semanticLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = M3ETheme.of(context);
-    // M3 circular determinate indicator: 40dp ring, 4dp active/track thickness
-    // and a 4dp arc-to-track gap. A flat ring is thinner than the wavy linear
-    // bar's 10dp wave height and has no broken wave ends. Per-entity identity
-    // stays in the habit icon/card wash; the active fill uses the primary role
-    // so it meets 3:1 on the track. The wrapper springs the fill to each amount.
-    return SpringWavyProgressBar(
-      circular: true,
-      value: progress.clamp(0.0, 1.0).toDouble(),
-      color: theme.colorScheme.primary,
-      semanticsLabel: semanticLabel,
-    );
-  }
-}
-
-/// − amount/target + stepper with a goal-complete pill for measurable habits.
-class _AmountStepper extends StatelessWidget {
-  const _AmountStepper({
-    required this.item,
-    required this.color,
-    required this.l10n,
-    required this.onAdd,
-    required this.onRemove,
-    required this.onComplete,
-  });
-
-  final TodayHabit item;
-  final Color color;
-  final AppLocalizations l10n;
-  final VoidCallback onAdd;
-  final VoidCallback onRemove;
-  final VoidCallback onComplete;
-
-  String _fmt(double v) => _formatAmount(v);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = M3ETheme.of(context);
-    final done = item.amountToday ?? 0;
-    final target = item.targetAmount ?? 1;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          button: true,
-          label: l10n.removeAmount(item.habit.name),
-          child: GestureDetector(
-            key: ValueKey('amount-minus-${item.habit.id}'),
-            onTap: done > 0 ? onRemove : null,
-            behavior: HitTestBehavior.opaque,
-            // 48dp target: the 22dp icon is centered inside a full touch area.
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: Icon(
-                  M3EIcons.remove_circle_outline,
-                  size: 22,
-                  color: done > 0
-                      ? theme.colorScheme.onSurfaceVariant
-                      : theme.colorScheme.outlineVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(
-            l10n.amountProgress(_fmt(done), _fmt(target)),
-            style: theme.typography.baseline.labelMedium.copyWith(
-              color: item.checkedToday
-                  ? theme.colorScheme.onSurfaceVariant
-                  : theme.colorScheme.onSurface,
-            ),
-          ),
-        ),
-        Semantics(
-          button: true,
-          label: l10n.addAmount(item.habit.name),
-          child: GestureDetector(
-            key: ValueKey('amount-plus-${item.habit.id}'),
-            onTap: onAdd,
-            behavior: HitTestBehavior.opaque,
-            // 48dp target for the constructive action as well.
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: Icon(
-                  M3EIcons.add_circle,
-                  size: 24,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        CheckPill(
-          checked: item.checkedToday,
-          activeColor: color,
-          onChanged: (_) => onComplete(),
-          semanticLabel: item.checkedToday
-              ? l10n.clearGoal(item.habit.name)
-              : l10n.completeGoal(item.habit.name),
-        ),
-      ],
-    );
-  }
-}
 
 class _HabitStreakBadge extends ConsumerWidget {
   const _HabitStreakBadge({required this.habitId});
