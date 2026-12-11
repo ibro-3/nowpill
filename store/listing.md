@@ -17,13 +17,16 @@ BUILD STREAKS THAT STICK
 • Freeze tokens earn automatically and bridge a missed day — or spend them
   yourself in manual mode. Backfilling a frozen day refunds the token.
 • Measurable habits: set a numeric daily goal (8 glasses, 30 minutes…) and log
-  progress with a stepper. Only reaching 100% counts toward the streak.
+  it on Today with one amount pill — tap to add, long-press for exact entry.
+  Only reaching 100% counts toward the streak.
 
 SEARCH ANYTHING
 • Global search across habits and personal notes — find anything in a tap.
 
 A TODAY SCREEN THAT CELEBRATES
 • Habits due today, a spring progress ring, and quit-habit clean-day streaks.
+• Browse past or future days read-only — look back (or ahead) without changing
+  a check-in.
 • Finish everything and enjoy a confetti celebration.
 • An evening wrap-up after 20:00 (optional) sums up your day, leaves one line
   for tomorrow-you, and previews what is next.
@@ -45,9 +48,10 @@ PRIVATE BY DESIGN
 • Everything stays on your device. No account, no cloud, no tracking. The
   Google Play version makes no outbound app requests; (GitHub-only builds can
   optionally check GitHub for updates; you can turn that off in Settings.)
-• "To me": a private thought stream of short notes to yourself. Links you type
-  become tappable, and everything is included in the same backups and optional
-  folder sync as the rest of your data.
+• "To me": a private, offline chat with yourself. Notes run as a stream of
+  bubbles; long-press one to reply or delete, and a reply quotes the note it
+  answers. Links you type become tappable, and everything is included in the
+  same backups and optional folder sync as the rest of your data.
 • Versioned JSON export/import so your data is always yours.
 • Automatic daily backups (last 7 kept) with one-tap restore.
 • Optional folder sync: keep devices in step through a folder you choose
