@@ -553,7 +553,7 @@
       }
     }
   },
-  "routineDeleteBody": "Los hábitos de esta rutina se conservan, pero quedan sin agrupar.",
+  "routineDeleteBody": "Los hábitos de esta rutina se quedan, pero dejan de estar agrupados.",
   "routineSaved": "Rutina guardada.",
   "routineDeleted": "Rutina eliminada.",
   "routineInvalid": "Escribe un nombre para la rutina.",

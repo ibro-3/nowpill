@@ -1222,7 +1222,7 @@
       }
     }
   },
-  "routineDeleteBody": "Habits in this routine stay, but become Unrouted.",
+  "routineDeleteBody": "Habits in this routine stay, but are no longer grouped.",
   "routineSaved": "Routine saved.",
   "routineDeleted": "Routine deleted.",
   "routineInvalid": "Enter a routine name.",

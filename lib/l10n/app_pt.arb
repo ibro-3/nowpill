@@ -735,7 +735,7 @@
       }
     }
   },
-  "routineDeleteBody": "Os hábitos desta rotina permanecem, mas ficam Sem rotina.",
+  "routineDeleteBody": "Os hábitos desta rotina permanecem, mas deixam de estar agrupados.",
   "routineSaved": "Rotina salva.",
   "routineDeleted": "Rotina excluída.",
   "routineInvalid": "Informe um nome para a rotina.",
