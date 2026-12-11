@@ -817,6 +817,59 @@ void main() {
     await cleanup(tester, db);
   });
 
+  testWidgets('discard cannot delete the audio of an in-flight send', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final recorder = _FakeVoiceMemoRecorder();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: recorder,
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final path = recorder.started.single;
+    expect(File(path).existsSync(), isTrue);
+
+    // Send and Discard in the same frame, with no await between them, so the
+    // insert is still in flight when Discard runs: discarding now would delete
+    // the audio the note being inserted points at. (Awaiting two real taps
+    // lets the in-memory insert settle in between and hides the race.)
+    final send = tester.widget<M3EButton>(
+      find.byKey(const ValueKey('chat-draft-send')),
+    );
+    final discard = tester.widget<M3EButton>(
+      find.byKey(const ValueKey('chat-draft-discard')),
+    );
+    send.onPressed!();
+    discard.onPressed!();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final notes = await ChatRepository(db).getAll();
+    expect(notes, hasLength(1));
+    expect(notes.single.audioPath, path);
+    expect(
+      File(path).existsSync(),
+      isTrue,
+      reason: 'a sent memo must keep its audio',
+    );
+
+    await cleanup(tester, db);
+  });
+
   testWidgets('the mic is hidden when voice is unsupported', (tester) async {
     final db = createTestDatabase();
     await boot(

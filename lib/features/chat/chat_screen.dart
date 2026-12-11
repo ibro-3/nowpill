@@ -372,6 +372,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _discardDraft() async {
+    // Discarding while the insert is in flight would delete the audio the
+    // note being saved points at; the draft clears itself once Send settles.
+    if (_sendingDraft) return;
     final draft = _draft;
     if (draft == null) return;
     setState(() => _draft = null);
