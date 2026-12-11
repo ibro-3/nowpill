@@ -6,6 +6,7 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/features/habits/habit_editor_sheet.dart';
 import 'package:nowpill/features/habits/habits_screen.dart';
 import 'package:nowpill/features/settings/settings_screen.dart';
 import 'package:nowpill/features/settings/vacation_editor_sheet.dart';
@@ -145,6 +146,33 @@ void main() {
     expect(scopes.single.targetKind, VacationTargetKind.habit);
     expect(scopes.single.targetUuid, habit.uuid);
 
+    await cleanup(tester);
+  });
+
+  testWidgets('tapping the selected routine chip clears the routine', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final routineId = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    final habitId = await repo.create(name: 'Water', color: 0xFF00B4D8);
+    await repo.setHabitRoutine(habitId, routineId);
+    final habit = (await repo.getById(habitId))!;
+
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: SingleChildScrollView(child: HabitEditorForm(habit: habit)),
+      ),
+    );
+    await tester.ensureVisible(find.text('Morning'));
+    await tester.tap(find.text('Morning'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save').first);
+    await tester.tap(find.text('Save').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect((await repo.getById(habitId))!.routineId, isNull);
     await cleanup(tester);
   });
 }

@@ -356,29 +356,26 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
-                ChipHitArea(
-                  onTap: () => setState(() => _routineId = null),
-                  child: M3EChip(
-                    label: l10n.unrouted,
-                    type: M3EChipType.filter,
-                    selected: _routineId == null,
-                    onPressed: () => setState(() => _routineId = null),
-                  ),
-                ),
-                const SizedBox(width: 8),
                 for (final routine
                     in ref.watch(allRoutinesProvider).value ??
                         const <Routine>[])
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChipHitArea(
-                      onTap: () => setState(() => _routineId = routine.id),
+                      onTap: () => setState(
+                        () => _routineId = _routineId == routine.id
+                            ? null
+                            : routine.id,
+                      ),
                       child: M3EChip(
                         label: routine.name,
                         type: M3EChipType.filter,
                         selected: _routineId == routine.id,
-                        onPressed: () =>
-                            setState(() => _routineId = routine.id),
+                        onPressed: () => setState(
+                          () => _routineId = _routineId == routine.id
+                              ? null
+                              : routine.id,
+                        ),
                       ),
                     ),
                   ),

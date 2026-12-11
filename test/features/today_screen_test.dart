@@ -98,7 +98,6 @@ void main() {
 
     await pumpScreen(tester);
 
-    expect(find.text('Habits'), findsOneWidget);
     // Meditate is the Up Next habit, so it renders in the card and its tile.
     expect(find.text('Meditate'), findsNWidgets(2));
     expect(find.text('Read'), findsOneWidget);
@@ -286,6 +285,13 @@ void main() {
       checkins.map((c) => c.date),
       isNot(contains(formatDate(DateTime.now()))),
     );
+    await cleanup(tester);
+  });
+
+  testWidgets('the redundant Habits section heading is gone', (tester) async {
+    await HabitRepository(db).create(name: 'Water', color: 0xFF00B4D8);
+    await pumpScreen(tester);
+    expect(find.text('Habits'), findsNothing);
     await cleanup(tester);
   });
 }

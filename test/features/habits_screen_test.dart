@@ -331,6 +331,18 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('no Unrouted filter chip or section heading', (tester) async {
+    final repo = HabitRepository(db);
+    final routine = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    await repo.create(name: 'Loose', color: 0xFF2DD4A8);
+    await repo.create(name: 'Grouped', color: 0xFF2DD4A8);
+    await repo.setHabitRoutine(2, routine);
+    await pumpScreen(tester, const HabitsScreen());
+    expect(find.text('Unrouted'), findsNothing);
+    expect(find.text('Loose'), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('wide windows show a habit detail pane beside the list', (
     tester,
   ) async {

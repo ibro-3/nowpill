@@ -183,7 +183,6 @@
       }
     }
   },
-  "sectionHabits": "Habits",
   "upNext": "Up next",
   "@upNext": {
     "description": "Overline on the Today card naming the next habit still to do"
@@ -1228,7 +1227,6 @@
   "routineDeleted": "Routine deleted.",
   "routineInvalid": "Enter a routine name.",
   "routineAlreadyExists": "A routine with that name already exists.",
-  "unrouted": "Unrouted",
   "routine": "Routine",
   "routinePickerHint": "Choose the routine this habit belongs to.",
   "vacationScopeTitle": "Pause which habits?",

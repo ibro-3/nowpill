@@ -148,7 +148,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final grid = viewMode == HabitsViewMode.grid && !_selecting;
     final visible = habits.where((habit) {
       if (filter == null) return true;
-      if (filter == -1) return habit.routineId == null;
       return habit.routineId == filter;
     }).toList();
 
@@ -263,11 +262,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                   filter == routine.id ? null : routine.id,
                                 ),
                               ),
-                            _chip(
-                              l10n.unrouted,
-                              filter == -1,
-                              () => _setRoutine(filter == -1 ? null : -1),
-                            ),
                           ],
                         ),
                       ),
@@ -322,24 +316,16 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                         ),
                                       ),
                                   if (routines.isNotEmpty &&
-                                      (filter == null || filter == -1))
-                                    if (visible.any((h) => h.routineId == null))
-                                      _RoutineSection(
-                                        key: const ValueKey(
-                                          'routine-section-unrouted',
-                                        ),
-                                        name: l10n.unrouted,
-                                        color: theme.colorScheme.outline,
-                                        theme: theme,
-                                        children: _rows(
-                                          context,
-                                          ref,
-                                          visible
-                                              .where((h) => h.routineId == null)
-                                              .toList(),
-                                          grid,
-                                        ),
-                                      ),
+                                      filter == null &&
+                                      visible.any((h) => h.routineId == null))
+                                    ..._rows(
+                                      context,
+                                      ref,
+                                      visible
+                                          .where((h) => h.routineId == null)
+                                          .toList(),
+                                      grid,
+                                    ),
                                 ],
                               ),
                       ),

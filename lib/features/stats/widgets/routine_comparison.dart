@@ -5,7 +5,7 @@ import '../../../domain/insights_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'completion_row.dart';
 
-/// Weighted completion average per routine (and Unrouted), ranked by rate.
+/// Weighted completion average per routine, ranked by rate.
 class RoutineComparison extends StatelessWidget {
   const RoutineComparison({required this.entries, super.key});
 
@@ -18,12 +18,13 @@ class RoutineComparison extends StatelessWidget {
     return Column(
       children: [
         for (final entry in entries)
-          CompletionRow(
-            label: entry.key == null ? l10n.unrouted : entry.name,
-            detail: l10n.insightHabitCount(entry.habitCount),
-            percent: entry.percent,
-            color: theme.colorScheme.primary,
-          ),
+          if (entry.key != null)
+            CompletionRow(
+              label: entry.name,
+              detail: l10n.insightHabitCount(entry.habitCount),
+              percent: entry.percent,
+              color: theme.colorScheme.primary,
+            ),
       ],
     );
   }

@@ -249,9 +249,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (habit != null) names.add(habit.name);
       }
     }
-    return names.isEmpty
-        ? AppLocalizations.of(context).unrouted
-        : names.join(', ');
+    return names.join(', ');
   }
 
   Future<void> _pickDefaultReminder() async {

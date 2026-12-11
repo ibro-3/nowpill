@@ -568,12 +568,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 ],
                                 if (vm.habits.isNotEmpty) ...[
                                   _entrancedSection(0, 'habits', [
-                                    _SectionHeader(
-                                      title: l10n.sectionHabits,
-                                      count: vm.habits.length,
-                                      color: theme.colorScheme.primary,
-                                      theme: theme,
-                                    ),
                                     DayTimeline(
                                       sections: timelineSections,
                                       onCheck: (habit) =>

@@ -16,8 +16,8 @@ part 'habit_providers.g.dart';
 // Drift-typed providers are hand-written (riverpod_generator cannot resolve
 // Drift part-file row classes). See doc/m3e_spike_decision.md.
 
-/// Session-only routine filter on the Habits tab: null = all, -1 = Unrouted,
-/// otherwise a routine id.
+/// Session-only routine filter on the Habits tab: null = all, otherwise a
+/// routine id.
 @Riverpod(keepAlive: true)
 class RoutineFilterNotifier extends _$RoutineFilterNotifier {
   @override
