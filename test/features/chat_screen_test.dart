@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:nowpill/core/widgets/app_icon_button.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -58,6 +60,25 @@ class _FakeVoiceMemoTranscriber implements VoiceMemoTranscriber {
 
   @override
   Future<void> stop() async {}
+}
+
+/// Keeps [initialize] pending until the test completes it, so Stop can land
+/// in the middle of a transcriber start.
+class _PendingVoiceMemoTranscriber implements VoiceMemoTranscriber {
+  final initialized = Completer<bool>();
+  final started = <void Function(String text, bool isFinal)>[];
+  int stops = 0;
+
+  @override
+  Future<bool> initialize() => initialized.future;
+
+  @override
+  Future<void> start(void Function(String text, bool isFinal) onResult) async {
+    started.add(onResult);
+  }
+
+  @override
+  Future<void> stop() async => stops++;
 }
 
 /// Fails like a busy microphone so the error path can be asserted.
@@ -632,6 +653,89 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-record-cancel')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('leaving the To me branch cancels an active recording', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final recorder = _FakeVoiceMemoRecorder();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: recorder,
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsOneWidget);
+
+    // The chat branch stays alive in the IndexedStack, so switching tabs
+    // must cancel the mic even though the screen is never disposed.
+    await tester.tap(find.text('Today').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(recorder.cancels, 1, reason: 'the mic must not record offstage');
+
+    await tester.tap(find.text('To me').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const ValueKey('chat-record-stop')),
+      findsNothing,
+      reason: 'the recording state was reset, not just hidden',
+    );
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('stop during a pending transcriber start leaves it stopped', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final transcriber = _PendingVoiceMemoTranscriber();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FakeVoiceMemoRecorder(),
+        transcriber: transcriber,
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsOneWidget);
+
+    // Stop runs up to its first await, then initialize settles while the
+    // recording is still being torn down: start must not run any more. The
+    // callback is invoked directly so the microtask order is deterministic.
+    final stop = tester.widget<AppIconButton>(
+      find.byKey(const ValueKey('chat-record-stop')),
+    );
+    stop.onPressed!();
+    transcriber.initialized.complete(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(
+      transcriber.started,
+      isEmpty,
+      reason: 'a stale initialize must not start listening after Stop',
+    );
+    expect(transcriber.stops, 1);
 
     await cleanup(tester, db);
   });

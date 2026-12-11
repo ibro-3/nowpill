@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -67,6 +68,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _startingRecording = false;
   bool _stoppingRecording = false;
 
+  /// Invalidates a transcriber start that is still awaiting initialize: a
+  /// stale generation never opens the recognizer after Stop or Cancel.
+  int _transcriberGeneration = 0;
+
+  /// The chat branch's ticker mode; disabled while another tab is on stage.
+  ValueListenable<TickerModeData>? _tickerMode;
+
   /// The file the recorder is opening, before [_recordingPath] can be set.
   String? _openingVoicePath;
   String? _recordingPath;
@@ -94,7 +102,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The shell keeps this branch alive in an IndexedStack, so dispose never
+    // runs on a tab switch; TickerMode going false is the signal that the
+    // chat left the stage and a live mic must not keep recording offstage.
+    // getValuesNotifier is the non-deprecated form of getNotifier.
+    final tickerMode = TickerMode.getValuesNotifier(context);
+    if (identical(tickerMode, _tickerMode)) return;
+    _tickerMode?.removeListener(_onTickerModeChanged);
+    _tickerMode = tickerMode;
+    tickerMode.addListener(_onTickerModeChanged);
+  }
+
+  void _onTickerModeChanged() {
+    if ((_tickerMode?.value.enabled ?? true) || !_recording) return;
+    unawaited(_cancelRecording());
+  }
+
+  @override
   void dispose() {
+    _tickerMode?.removeListener(_onTickerModeChanged);
     if (_recording) {
       final path = _recordingPath;
       try {
@@ -281,8 +309,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // transcript is still a usable memo.
     try {
       final transcriber = ref.read(voiceMemoTranscriberProvider);
+      // initialize() can outlive the recording: Stop or Cancel bumps the
+      // generation while this await is pending, and then start must not run.
+      final generation = ++_transcriberGeneration;
       final ready = await transcriber.initialize();
-      if (!ready || !mounted || !_recording) return;
+      if (!ready ||
+          !mounted ||
+          !_recording ||
+          generation != _transcriberGeneration) {
+        return;
+      }
       await transcriber.start((text, isFinal) {
         if (!mounted || !_recording) return;
         setState(() => _partialTranscript = text);
@@ -296,6 +332,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final path = _recordingPath;
     if (path == null || _stoppingRecording) return;
     _stoppingRecording = true;
+    // Invalidate any transcriber initialize still in flight from the start:
+    // when it settles it must not start listening again after Stop.
+    _transcriberGeneration++;
     try {
       await ref.read(voiceMemoRecorderProvider).stop();
     } catch (_) {
@@ -321,6 +360,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // Cancel during Stop would delete the file and then Stop would still
     // build a draft pointing at it.
     if (_stoppingRecording) return;
+    // Same race as Stop: a pending initialize must not start after Cancel.
+    _transcriberGeneration++;
     final path = _recordingPath;
     setState(() {
       _recording = false;
