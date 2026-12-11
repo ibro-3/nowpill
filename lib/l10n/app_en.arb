@@ -621,6 +621,70 @@
   "iconSun": "Morning",
   "iconHeart": "Self-care",
   "iconMind": "Mind",
+  "iconShower": "Shower",
+  "@iconShower": {
+    "description": "Label for the shower habit icon"
+  },
+  "iconMeds": "Meds",
+  "@iconMeds": {
+    "description": "Label for the medication habit icon"
+  },
+  "iconJournal": "Journal",
+  "@iconJournal": {
+    "description": "Label for the journaling habit icon"
+  },
+  "iconStudy": "Study",
+  "@iconStudy": {
+    "description": "Label for the study habit icon"
+  },
+  "iconLanguage": "Language",
+  "@iconLanguage": {
+    "description": "Label for the language-learning habit icon"
+  },
+  "iconBike": "Bike",
+  "@iconBike": {
+    "description": "Label for the cycling habit icon"
+  },
+  "iconSwim": "Swim",
+  "@iconSwim": {
+    "description": "Label for the swimming habit icon"
+  },
+  "iconStretch": "Stretch",
+  "@iconStretch": {
+    "description": "Label for the stretching habit icon"
+  },
+  "iconCook": "Cook",
+  "@iconCook": {
+    "description": "Label for the cooking habit icon"
+  },
+  "iconTidy": "Tidy",
+  "@iconTidy": {
+    "description": "Label for the tidying habit icon"
+  },
+  "iconMoney": "Money",
+  "@iconMoney": {
+    "description": "Label for the saving-money habit icon"
+  },
+  "iconPet": "Pet",
+  "@iconPet": {
+    "description": "Label for the pet-care habit icon"
+  },
+  "iconWork": "Work",
+  "@iconWork": {
+    "description": "Label for the work habit icon"
+  },
+  "iconKindness": "Kindness",
+  "@iconKindness": {
+    "description": "Label for the kindness habit icon"
+  },
+  "iconCoffee": "Coffee",
+  "@iconCoffee": {
+    "description": "Label for the coffee habit icon"
+  },
+  "iconConnect": "Connect",
+  "@iconConnect": {
+    "description": "Label for the connecting-with-others habit icon"
+  },
   "editHabit": "Edit habit",
   "habitName": "Habit name",
   "icon": "Icon",
