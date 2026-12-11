@@ -319,10 +319,20 @@ class ChatNotes extends Table {
   IntColumn get createdAt => integer().map(const UtcMillisConverter())();
 
   /// Note body, trimmed and capped at 4,000 characters by the repository.
-  TextColumn get body => text().withLength(min: 1, max: 4000)();
+  /// Empty only for voice memos ([audioPath] set); the repository rejects an
+  /// empty body otherwise.
+  TextColumn get body => text().withLength(max: 4000)();
 
   /// Optional parent note for replies (schema v14).
   TextColumn get parentUuid => text().nullable()();
+
+  /// Device-local audio file for a voice memo (schema v15). Audio files do
+  /// not travel in backups or sync; only this path and [transcript] do.
+  TextColumn get audioPath => text().nullable()();
+
+  /// Best-effort speech-to-text of the memo (schema v15), trimmed and capped
+  /// at 4,000 characters by the repository.
+  TextColumn get transcript => text().nullable()();
 }
 
 /// Deletion markers for sync (schema v3). When a row is deleted locally its

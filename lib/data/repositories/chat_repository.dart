@@ -41,14 +41,36 @@ class ChatRepository {
 
   Future<List<ChatNote>> getAll() => _notes.getAll();
 
-  Future<int> create(String body, {String? parentUuid}) {
+  /// Creates a note. A voice memo ([audioPath] set) may have an empty body;
+  /// every other note must have non-empty text. The transcript is trimmed and
+  /// capped at [kMaxChatNoteLength].
+  Future<int> create(
+    String body, {
+    String? parentUuid,
+    String? audioPath,
+    String? transcript,
+  }) {
+    final normalizedBody = body.trim().isEmpty && audioPath != null
+        ? ''
+        : normalizeChatNoteBody(body);
     return _notes.insertNote(
       ChatNotesCompanion.insert(
-        body: normalizeChatNoteBody(body),
+        body: normalizedBody,
         createdAt: DateTime.now().toUtc(),
         parentUuid: Value(parentUuid),
+        audioPath: Value(audioPath),
+        transcript: Value(_normalizeTranscript(transcript)),
       ),
     );
+  }
+
+  /// Trims the transcript, drops an empty one, and caps it at the note limit.
+  String? _normalizeTranscript(String? transcript) {
+    final trimmed = transcript?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed.length > kMaxChatNoteLength
+        ? trimmed.substring(0, kMaxChatNoteLength)
+        : trimmed;
   }
 
   Future<bool> edit(int id, String body) async {

@@ -54,7 +54,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 14);
+    expect(version, 15);
 
     final checkins = await db.select(db.habitCheckins).get();
     expect(checkins.single.mood, isNull);

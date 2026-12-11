@@ -38,7 +38,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 14);
+      expect(version, 15);
       expect(await db.select(db.chatNotes).get(), isEmpty);
       final surviving = await db
           .customSelect(
@@ -75,10 +75,45 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 14);
+      expect(version, 15);
       final note = (await db.select(db.chatNotes).get()).single;
       expect(note.body, 'kept note');
       expect(note.parentUuid, isNull);
+      await db.close();
+    });
+  });
+
+  group('migration → v15', () {
+    test('adds audio_path and transcript and keeps notes', () async {
+      final raw = sqlite3.openInMemory();
+      raw.execute('PRAGMA user_version = 14');
+      raw.execute('''
+        CREATE TABLE chat_notes (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          uuid TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          body TEXT NOT NULL,
+          parent_uuid TEXT
+        )
+      ''');
+      raw.execute('''
+        INSERT INTO chat_notes (uuid, updated_at, created_at, body, parent_uuid)
+        VALUES ('note-uuid', 10000, 10000, 'kept note', NULL)
+      ''');
+
+      final db = AppDatabase.withExecutor(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: true),
+      );
+      final version = await db
+          .customSelect('PRAGMA user_version')
+          .map((r) => r.data.values.first as int)
+          .getSingle();
+      expect(version, 15);
+      final note = (await db.select(db.chatNotes).get()).single;
+      expect(note.body, 'kept note');
+      expect(note.audioPath, isNull);
+      expect(note.transcript, isNull);
       await db.close();
     });
   });
@@ -129,6 +164,37 @@ void main() {
       );
       expect(await repo.getAll(), isEmpty);
     });
+
+    test('voice memos may have an empty body', () async {
+      final id = await repo.create(
+        '   ',
+        audioPath: '/tmp/voice/a.m4a',
+        transcript: '  hello there  ',
+      );
+      final note = (await repo.getAll()).single;
+      expect(note.id, id);
+      expect(note.body, isEmpty);
+      expect(note.audioPath, '/tmp/voice/a.m4a');
+      expect(note.transcript, 'hello there');
+    });
+
+    test('an empty body is still rejected without audio', () async {
+      expect(
+        () => repo.create('', transcript: 'orphan transcript'),
+        throwsA(isA<InvalidChatNoteException>()),
+      );
+      expect(await repo.getAll(), isEmpty);
+    });
+
+    test('transcript is capped at kMaxChatNoteLength', () async {
+      await repo.create(
+        '',
+        audioPath: '/tmp/voice/long.m4a',
+        transcript: 'x' * (kMaxChatNoteLength + 50),
+      );
+      final note = (await repo.getAll()).single;
+      expect(note.transcript, hasLength(kMaxChatNoteLength));
+    });
   });
 
   group('export / import', () {
@@ -173,6 +239,26 @@ void main() {
       final restoredParent = notes.singleWhere((n) => n.body == 'parent note');
       final restoredChild = notes.singleWhere((n) => n.body == 'reply note');
       expect(restoredChild.parentUuid, restoredParent.uuid);
+      await restored.close();
+    });
+
+    test('voice memo fields round-trip through export/import', () async {
+      final db = createTestDatabase();
+      final repo = ChatRepository(db);
+      await repo.create(
+        '',
+        audioPath: '/tmp/voice/a.m4a',
+        transcript: 'hello',
+      );
+      final json = await ExportService(db).exportToString();
+      await db.close();
+
+      final restored = createTestDatabase();
+      await ExportService(restored).importFromString(json);
+      final note = (await restored.select(restored.chatNotes).get()).single;
+      expect(note.body, isEmpty);
+      expect(note.audioPath, '/tmp/voice/a.m4a');
+      expect(note.transcript, 'hello');
       await restored.close();
     });
 

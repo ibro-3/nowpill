@@ -94,7 +94,7 @@ void main() {
 
     final json = await service.exportToString();
     final decoded = jsonDecode(json) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 14);
+    expect(decoded['schemaVersion'], 15);
     final data = decoded['data'] as Map<String, Object?>;
     expect(data['skips'], isA<List<Object?>>());
     expect(data['skips'] as List<Object?>, hasLength(1));

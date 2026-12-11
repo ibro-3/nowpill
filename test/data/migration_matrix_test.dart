@@ -6,7 +6,7 @@ import 'package:nowpill/domain/enums.dart';
 
 import 'test_database.dart';
 
-/// One fixture per backup schema version v1–v14, imported through the real
+/// One fixture per backup schema version v1–v15, imported through the real
 /// [ExportService] into a fresh database.
 ///
 /// Each fixture has the shape that version's export actually produced: rows
@@ -178,6 +178,10 @@ void main() {
               'createdAt': 10000,
               'body': 'matrix note',
               if (version >= 14) 'parentUuid': 'parent-uuid',
+              if (version >= 15) ...{
+                'audioPath': '/tmp/voice/matrix.m4a',
+                'transcript': 'matrix transcript',
+              },
             },
           ],
         if (version >= 10)
@@ -196,7 +200,7 @@ void main() {
     };
   }
 
-  for (var version = 1; version <= 14; version++) {
+  for (var version = 1; version <= 15; version++) {
     test('v$version fixture imports with the expected rows and fields', () async {
       final db = createTestDatabase();
       addTearDown(db.close);
@@ -309,6 +313,14 @@ void main() {
         expect(
           chatNotes.single.parentUuid,
           version >= 14 ? 'parent-uuid' : isNull,
+        );
+        expect(
+          chatNotes.single.audioPath,
+          version >= 15 ? '/tmp/voice/matrix.m4a' : isNull,
+        );
+        expect(
+          chatNotes.single.transcript,
+          version >= 15 ? 'matrix transcript' : isNull,
         );
       }
       expect(

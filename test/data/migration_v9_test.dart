@@ -126,7 +126,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 14);
+    expect(version, 15);
 
     final surviving = await db
         .customSelect(
