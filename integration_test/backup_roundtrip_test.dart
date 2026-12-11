@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/data/export/backup_service.dart';
+import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -21,10 +23,11 @@ import 'helpers/disk_file_picker.dart';
 
 /// End-to-end backup round-trip through the real Settings UI.
 ///
-/// Only the platform file dialog is substituted (a D-Bus portal on Linux is
-/// not a mockable platform channel); everything above it is production code:
-/// Settings → BackupService → ExportService, with real JSON bytes written to
-/// and read from real files on disk.
+/// Only the platform edges are substituted: the file dialog (a D-Bus portal
+/// on desktop, SAF on Android) and, on mobile, the share sheet that export
+/// opens. Everything above them is production code: Settings → BackupService
+/// → ExportService, with real JSON bytes written to and read from real files
+/// on disk.
 ///
 /// Journey: seed → export via the Export button → verify the file → mutate
 /// the database → import the saved file via the Import button + replace-all
@@ -35,6 +38,7 @@ void main() {
   late AppDatabase db;
   late Directory dir;
   late DiskFilePicker picker;
+  late BackupService backup;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
@@ -45,6 +49,18 @@ void main() {
     dir = await Directory.systemTemp.createTemp('nowpill_backup_e2e_');
     picker = DiskFilePicker(dir);
     picker.install();
+    // Android/iOS export through the share sheet, which the test cannot
+    // dismiss. Write the shared bytes to disk instead, exactly as the
+    // desktop save dialog does; BackupService and ExportService stay real.
+    backup = BackupService(
+      ExportService(db),
+      share: ({required bytes, required fileName, required mimeType}) async {
+        final file = File('${dir.path}/$fileName');
+        await file.writeAsBytes(bytes);
+        picker.lastSavedPath = file.path;
+        return true;
+      },
+    );
   });
 
   tearDown(() async {
@@ -60,7 +76,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          backupServiceProvider.overrideWithValue(backup),
+        ],
         child: const NowPillApp(),
       ),
     );
@@ -153,7 +172,7 @@ void main() {
     expect(exported.existsSync(), isTrue);
     final envelope =
         jsonDecode(await exported.readAsString()) as Map<String, Object?>;
-    expect(envelope['schemaVersion'], 13);
+    expect(envelope['schemaVersion'], kExportSchemaVersion);
     final data = envelope['data'] as Map<String, Object?>;
     expect(data['habits'], hasLength(2));
     expect(data['checkins'], hasLength(3));

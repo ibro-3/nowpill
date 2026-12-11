@@ -7,6 +7,16 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/l10n/service_strings.dart';
 import '../export/export_service.dart';
 
+/// Shares exported bytes through the platform share sheet.
+///
+/// Returns whether the share completed. Integration tests substitute this
+/// instead of driving the real sheet, which no test can dismiss.
+typedef BackupSharer = Future<bool> Function({
+  required Uint8List bytes,
+  required String fileName,
+  required String mimeType,
+});
+
 /// Outcome of an export attempt, for the Settings UI to report.
 enum ExportOutcome {
   /// A file was saved (desktop) or the share sheet completed (mobile/web).
@@ -24,9 +34,28 @@ enum ExportOutcome {
 /// [ExportService]; this layer adds platform file I/O (save dialog on desktop,
 /// share sheet on mobile, download on web).
 class BackupService {
-  BackupService(this._export);
+  BackupService(this._export, {BackupSharer? share})
+    : _share = share ?? _shareSheet;
 
   final ExportService _export;
+
+  /// The mobile share step. Defaults to the real share sheet.
+  final BackupSharer _share;
+
+  static Future<bool> _shareSheet({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+  }) async {
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(bytes, mimeType: mimeType, name: fileName)],
+        fileNameOverrides: [fileName],
+        subject: ServiceStrings.current.shareBackup,
+      ),
+    );
+    return result.status == ShareResultStatus.success;
+  }
 
   /// Suggested backup file name, e.g. `nowpill-backup-2026-11-23.json`.
   String suggestFileName([DateTime? now]) {
@@ -75,22 +104,12 @@ class BackupService {
       }
       if (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS) {
-        final result = await SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(
-                bytes,
-                mimeType: 'application/json',
-                name: fileName,
-              ),
-            ],
-            fileNameOverrides: [fileName],
-            subject: ServiceStrings.current.shareBackup,
-          ),
+        final shared = await _share(
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: 'application/json',
         );
-        return result.status == ShareResultStatus.success
-            ? ExportOutcome.shared
-            : ExportOutcome.cancelled;
+        return shared ? ExportOutcome.shared : ExportOutcome.cancelled;
       }
       // Native platforms: save dialog.
       final uri = await FilePicker.saveFile(
@@ -137,18 +156,12 @@ class BackupService {
       }
       if (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS) {
-        final result = await SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(bytes, mimeType: 'text/csv', name: fileName),
-            ],
-            fileNameOverrides: [fileName],
-            subject: ServiceStrings.current.shareBackup,
-          ),
+        final shared = await _share(
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: 'text/csv',
         );
-        return result.status == ShareResultStatus.success
-            ? ExportOutcome.shared
-            : ExportOutcome.cancelled;
+        return shared ? ExportOutcome.shared : ExportOutcome.cancelled;
       }
       final uri = await FilePicker.saveFile(
         dialogTitle: ServiceStrings.current.saveBackup,

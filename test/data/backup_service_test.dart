@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/backup_service.dart';
@@ -48,6 +51,38 @@ void main() {
         throwsA(isA<ImportFormatException>()),
       );
       expect(await db.select(db.habits).get(), hasLength(1));
+    });
+  });
+
+  group('exportToFile', () {
+    test('mobile export hands the JSON to the share seam', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      String? shared;
+      final service = BackupService(
+        ExportService(db),
+        share: ({required bytes, required fileName, required mimeType}) async {
+          shared = utf8.decode(bytes);
+          expect(fileName, endsWith('.json'));
+          expect(mimeType, 'application/json');
+          return true;
+        },
+      );
+
+      expect(await service.exportToFile(), ExportOutcome.shared);
+      expect(shared, contains('"schemaVersion"'));
+    });
+
+    test('a dismissed share sheet reports cancelled', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final service = BackupService(
+        ExportService(db),
+        share: ({required bytes, required fileName, required mimeType}) async =>
+            false,
+      );
+
+      expect(await service.exportToFile(), ExportOutcome.cancelled);
     });
   });
 
