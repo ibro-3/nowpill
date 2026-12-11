@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.20.0** (see `CHANGELOG.md`).
+Current release: **v0.30.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -26,10 +26,11 @@ Current release: **v0.20.0** (see `CHANGELOG.md`).
   2+ habits left); habits due → quit habits → done-today; an all-done
   celebration (ring overshoot, confetti) and one-shot streak milestones at
   7/30/100/365 days.
-- **To me** — a private, offline thought stream: send short notes to yourself,
-  browse them grouped by day, and tap `http`/`https` links to open them in your
-  browser. Local-first, included in backups and optional folder sync; no AI or
-  account.
+- **To me** — a private, offline chat with yourself: notes run oldest-first as
+  trailing-aligned bubbles, long-press one for Reply/Delete, and a reply quotes
+  the note it answers (tap the quote to jump back to it). Tap `http`/`https`
+  links to open them in your browser. Local-first, included in backups and
+  optional folder sync; no AI or account.
 - **Search** — one reactive screen over habits and personal chat notes;
   case- and accent-insensitive, tap-through to results.
 - **Habits** — daily / weekdays / weekly-target / every-N-days / monthly
@@ -41,8 +42,9 @@ Current release: **v0.20.0** (see `CHANGELOG.md`).
   tokens (earned automatically, auto-consumed to bridge a missed day, refunded on
   backfill), **manual freeze mode** (opt-in per habit: choose when to spend a
   token), **measurable habits** (numeric daily goal; only 100% counts toward the
-  streak, partial progress shown via a Today stepper), archive & delete from a
-  dedicated **Archived habits** manager (restore or permanently delete).
+  streak, logged on Today through one amount pill with an exact-entry sheet),
+  archive & delete from a dedicated **Archived habits** manager (restore or
+  permanently delete).
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,
   and clean-day rate for quit habits; Stats adds habit-completion and
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
@@ -76,7 +78,7 @@ Current release: **v0.20.0** (see `CHANGELOG.md`).
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
   habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v12, imports v1–v12);
+- **Backup & sync** — versioned JSON export/import (schema v14, imports v1–v14);
   spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's
   wide `Checkmarks.csv`)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,

@@ -1,5 +1,53 @@
 # Changelog
 
+## v0.30.0 — 2026-12-11
+
+NowPill 0.30: a quieter Today, read-only browsing of other days, a rebuilt
+measurable row, a larger icon set, and a chat-style "To me" with replies.
+Still local-first and offline.
+
+### Features
+- **Amount pill for measurable habits** — the Today row's amount bar and
+  stepper are now one pill: tap adds a unit (tap again when complete clears
+  the day), long-press opens an exact-entry sheet, and screen-reader actions
+  add, remove or edit. The pill states its progress in its fill and label and
+  keeps a 48dp target.
+- **Ambient motion on completed habits** — a checked habit's cookie spins
+  slowly and its streak flame pulses gently; both freeze under reduced motion.
+- **16 more habit icons** — shower, meds, journal, study, language, bike,
+  swim, stretch, cook, tidy, money, pet, work, kindness, coffee and connect,
+  labelled in all four languages.
+- **To me as a chat** — notes run oldest-first as trailing-aligned bubbles
+  beside the composer. Long-press a bubble for Reply/Delete; replies quote
+  their parent (tap the quote to jump to it and flash it), and the stream
+  auto-scrolls to the newest note (jumps under reduced motion).
+
+### Changed
+- **Today drops the redundant "Habits" heading** — the timeline sections and
+  done-today rows already label themselves.
+- **"Unrouted" retired** — routine-less habits render as plain rows; the
+  filter chip, editor chip, stats routine comparison and routine-delete copy
+  no longer name an Unrouted bucket. Tapping a selected routine chip in the
+  editor deselects it.
+
+### Fixed
+- **Other days are read-only on Today** — browsing yesterday or tomorrow no
+  longer offers check, uncheck, skip, relapse or amount controls; returning
+  to today restores them. Habit-detail heatmap backfill is unchanged.
+
+### Under the hood
+- Schema v14 and export v14 add `ChatNotes.parentUuid`; imports still accept
+  v1–v14, and folder sync carries the new field.
+- Tests cover the amount pill and entry sheet (including 2× text), ambient
+  loops under reduced motion, the new icon keys, chronological chat order,
+  quoted replies, and the read-only day gate.
+
+### Release
+- Version 0.30.0+26 (versionCode 26).
+- Verified locally: `flutter analyze` (no issues), the full test suite (885
+  tests), and a debug Android build
+  (`flutter build apk --debug --flavor github`).
+
 ## v0.20.0 — 2026-12-10
 
 NowPill 0.20: a coherent identity, a ritualised daily loop, choreographed
