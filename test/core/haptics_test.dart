@@ -463,10 +463,7 @@ void main() {
       final db = createTestDatabase();
       final habits = HabitRepository(db);
       final routineId = await habits.createRoutine('Morning', 0xFF2DD4A8);
-      final meditate = await habits.create(
-        name: 'Meditate',
-        color: 0xFF2DD4A8,
-      );
+      final meditate = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
       await habits.setHabitRoutine(meditate, routineId);
       return (db, routineId);
     }

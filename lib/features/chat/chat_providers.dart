@@ -38,9 +38,7 @@ final voiceMemoTranscriberProvider = Provider<VoiceMemoTranscriber>((ref) {
 ///
 /// Reads [voiceMemoSupported]; widget tests override it instead of faking a
 /// target platform.
-final voiceMemoAvailableProvider = Provider<bool>(
-  (ref) => voiceMemoSupported,
-);
+final voiceMemoAvailableProvider = Provider<bool>((ref) => voiceMemoSupported);
 
 /// The device-local folder that holds voice-memo audio files.
 ///

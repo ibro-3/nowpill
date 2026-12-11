@@ -76,8 +76,7 @@ class VoiceMemoPlayer extends ConsumerWidget {
                           final total = duration ?? Duration.zero;
                           final progress = total.inMilliseconds == 0
                               ? 0.0
-                              : (position.inMilliseconds /
-                                        total.inMilliseconds)
+                              : (position.inMilliseconds / total.inMilliseconds)
                                     .clamp(0.0, 1.0);
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,9 +91,7 @@ class VoiceMemoPlayer extends ConsumerWidget {
                                 _formatDuration(total),
                                 style: theme.typography.baseline.labelSmall
                                     .copyWith(
-                                      color: theme
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                               ),
                             ],

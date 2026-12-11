@@ -125,9 +125,7 @@ void main() {
     tester,
   ) async {
     final repo = HabitRepository(db);
-    final oldAnchor = DateTime.now()
-        .subtract(const Duration(days: 40))
-        .toUtc();
+    final oldAnchor = DateTime.now().subtract(const Duration(days: 40)).toUtc();
     final id = await repo.create(
       name: 'Smoking',
       color: 0xFF2DD4A8,
