@@ -127,7 +127,6 @@ void main() {
     // The progress ring exposes its fraction as a semantics label.
     expect(find.bySemanticsLabel(RegExp(r'done today')), findsWidgets);
     // Icon-only app-bar actions carry their tooltip as a spoken label.
-    expect(find.bySemanticsLabel('Planner'), findsWidgets);
     expect(find.bySemanticsLabel('Search'), findsWidgets);
     expect(find.bySemanticsLabel('Settings'), findsWidgets);
     // M3 requires a 48x48dp minimum target on every platform.
@@ -141,6 +140,12 @@ void main() {
       link: 'https://support.google.com/accessibility/android/answer/7101858',
     );
     expect(tester, meetsGuideline(guideline));
+
+    // The planner lives on Habits now.
+    await tester.tap(find.text('Habits').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.bySemanticsLabel('Planner'), findsWidgets);
 
     await cleanup(tester);
   });

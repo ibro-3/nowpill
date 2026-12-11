@@ -16,7 +16,6 @@ import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/features/today/widgets/confetti_overlay.dart';
 import 'package:nowpill/features/today/widgets/floating_pills.dart';
 import 'package:nowpill/features/today/widgets/today_progress_ring.dart';
-import 'package:nowpill/features/today/widgets/week_day_carousel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
@@ -358,37 +357,14 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('picking today from the carousel restores interactivity', (
+  testWidgets('Today has no week carousel and no calendar action', (
     tester,
   ) async {
-    final id = await HabitRepository(db)
-        .create(name: 'Water', color: 0xFF00B4D8);
-    final checkPill = find.descendant(
-      of: find.byKey(ValueKey('today-habit-$id')),
-      matching: find.byType(CheckPill),
-    );
     await pumpScreen(tester);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(TodayScreen)),
-    );
-    container
-        .read(selectedDayProvider.notifier)
-        .select(DateTime.now().subtract(const Duration(days: 1)));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(checkPill, findsNothing);
-
-    // The chip's callback must return to "following today" instead of pinning
-    // today's date, which isViewingTodayProvider would still read as another
-    // day.
-    tester
-        .widget<WeekDayCarousel>(find.byType(WeekDayCarousel))
-        .onSelect(DateTime.now());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(container.read(isViewingTodayProvider), isTrue);
-    expect(checkPill, findsOneWidget);
+    // The carousel was the only PageView on Today; its widget is gone, so the
+    // regression check is at the PageView level.
+    expect(find.byType(PageView), findsNothing);
+    expect(find.byIcon(M3EIcons.calendar_month_outlined), findsNothing);
     await cleanup(tester);
   });
 

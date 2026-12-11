@@ -7,14 +7,12 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/app_format.dart';
-import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/motion/ambient_loops.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/router/app_router.dart';
-import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/check_pill.dart';
 import '../../core/widgets/rolling_number.dart';
@@ -32,7 +30,6 @@ import '../habits/mood_sheet.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/milestone_ceremony.dart';
-import '../planner/planner_activity.dart';
 import '../shell/feature_placeholders.dart';
 import 'selected_day.dart';
 import 'today_providers.dart';
@@ -44,7 +41,6 @@ import 'widgets/day_wrap_up_sheet.dart';
 import 'widgets/floating_pills.dart';
 import 'widgets/today_progress_ring.dart';
 import 'widgets/up_next_card.dart';
-import 'widgets/week_day_carousel.dart';
 
 /// The Today dashboard: greeting + progress ring, then habits due → quit
 /// habits → done-today, with an all-done celebration. Creation lives on the
@@ -458,14 +454,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
     final now = (widget.clock ?? DateTime.now)();
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final firstWeekday = firstWeekdayOf(
-      context,
-      weekStartsOnMonday: ref.watch(
-        currentSettingsProvider.select((s) => s.weekStartsOnMonday),
-      ),
-    );
-    bool hasActivity(DateTime day) =>
-        allHabits.any((habit) => habitIsDueOn(habit, day));
     // The flexible app bar's collapsed title block has a fixed height; at
     // large system text the subtitle would overflow it. Keep the date on the
     // dashboard instead when scaling is high.
@@ -500,30 +488,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                           variant: showBarSubtitle
                               ? M3EAppBarVariant.largeFlexible
                               : M3EAppBarVariant.small,
-                          actions: const [
-                            PlannerAction(),
-                            SearchAction(),
-                            SettingsAction(),
-                          ],
-                        ),
-                        // Week-day strip: swipe a week, tap a day.
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppBreakpoints.margin(
-                                constraints.maxWidth,
-                              ),
-                              vertical: 8,
-                            ),
-                            child: WeekDayCarousel(
-                              selectedDay: selectedDay,
-                              firstWeekday: firstWeekday,
-                              onSelect: (day) => ref
-                                  .read(selectedDayProvider.notifier)
-                                  .select(day),
-                              hasActivity: hasActivity,
-                            ),
-                          ),
+                          actions: const [SearchAction(), SettingsAction()],
                         ),
                         // M3 layout-grid margins: 16dp compact, 24dp from the
                         // medium breakpoint the shell uses for its nav rail.

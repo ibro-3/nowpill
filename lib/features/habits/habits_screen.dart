@@ -182,6 +182,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 ),
               ]
             : const [
+                PlannerAction(),
                 TemplatesAction(),
                 ArchivedHabitsAction(),
                 SearchAction(),

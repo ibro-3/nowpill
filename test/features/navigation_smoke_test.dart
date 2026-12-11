@@ -14,8 +14,9 @@ import '../data/test_database.dart';
 
 /// IA cohesion: every feature has one canonical home.
 ///
-/// - Today: the daily loop, the planner entry and search.
-/// - Habits: the habit library, templates and the archived-habit manager.
+/// - Today: the daily loop and search.
+/// - Habits: the habit library, the planner entry, templates and the
+///   archived-habit manager.
 /// - Stats: growth, trophies and sharing.
 /// - To me: the journal.
 /// - Settings: a pushed route.
@@ -84,8 +85,12 @@ void main() {
     expect(find.byType(ArchivedHabitsScreen), findsOneWidget);
   });
 
-  testWidgets('Today keeps the planner entry', (tester) async {
+  testWidgets('Habits keeps the planner entry', (tester) async {
     await boot(tester, const Size(390, 844));
+
+    await tester.tap(find.text('Habits').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     await tester.tap(find.bySemanticsLabel('Planner').first);
     await tester.pump();

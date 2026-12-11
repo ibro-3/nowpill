@@ -61,6 +61,12 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('the planner action lives on the Habits app bar', (tester) async {
+    await pumpScreen(tester, const HabitsScreen());
+    expect(find.byIcon(M3EIcons.calendar_month_outlined), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('habit appears with name and zero streak', (tester) async {
     final repo = HabitRepository(db);
     await repo.create(name: 'Meditate', color: 0xFF2DD4A8);
