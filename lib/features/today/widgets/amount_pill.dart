@@ -13,9 +13,9 @@ String _formatAmount(double v) =>
 /// The single trailing control for a measurable habit row.
 ///
 /// Tap logs one unit (or clears the goal once complete), long-press opens the
-/// exact-amount entry sheet, and the screen-reader custom action removes one.
-/// The pill reads as one button: its fill and label state the progress, and
-/// the whole 96x48dp surface is the touch target.
+/// exact-amount entry sheet, and the screen-reader actions add/remove one unit
+/// or open exact entry. The pill reads as one button: its fill and label state
+/// the progress, and the whole 96x48dp surface is the touch target.
 class AmountPill extends StatelessWidget {
   const AmountPill({
     required this.habitName,

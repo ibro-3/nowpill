@@ -996,6 +996,9 @@
     }
   },
   "editAmount": "Edit amount",
+  "@editAmount": {
+    "description": "Custom semantics action that opens the exact amount entry sheet for a measurable habit."
+  },
   "addAmount": "Log one more for {name}",
   "@addAmount": {
     "placeholders": {
