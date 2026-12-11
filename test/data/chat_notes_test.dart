@@ -195,6 +195,19 @@ void main() {
       final note = (await repo.getAll()).single;
       expect(note.transcript, hasLength(kMaxChatNoteLength));
     });
+
+    test('a memo body is capped instead of rejected', () async {
+      // The UI passes the transcript as the body; a long memo must still save.
+      final long = 'x' * (kMaxChatNoteLength + 50);
+      await repo.create(
+        long,
+        audioPath: '/tmp/voice/long.m4a',
+        transcript: long,
+      );
+      final note = (await repo.getAll()).single;
+      expect(note.body, hasLength(kMaxChatNoteLength));
+      expect(note.transcript, hasLength(kMaxChatNoteLength));
+    });
   });
 
   group('export / import', () {
@@ -245,11 +258,7 @@ void main() {
     test('voice memo fields round-trip through export/import', () async {
       final db = createTestDatabase();
       final repo = ChatRepository(db);
-      await repo.create(
-        '',
-        audioPath: '/tmp/voice/a.m4a',
-        transcript: 'hello',
-      );
+      await repo.create('', audioPath: '/tmp/voice/a.m4a', transcript: 'hello');
       final json = await ExportService(db).exportToString();
       await db.close();
 

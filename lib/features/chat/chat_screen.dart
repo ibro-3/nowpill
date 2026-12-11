@@ -60,9 +60,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// The stopped recording waiting for Send or Discard.
   _VoiceDraft? _draft;
+
+  /// A draft send is in flight; a second tap must not insert it twice.
+  bool _sendingDraft = false;
   bool _recording = false;
   bool _startingRecording = false;
   bool _stoppingRecording = false;
+
+  /// The file the recorder is opening, before [_recordingPath] can be set.
+  String? _openingVoicePath;
   String? _recordingPath;
   String _partialTranscript = '';
 
@@ -169,8 +175,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// Removes voice files that no note references any more.
   ///
   /// Deleting a note deliberately keeps its audio for the undo window, so
-  /// this only runs when the chat opens.
+  /// this only runs when the chat opens. The sweep races a recording the user
+  /// starts while it is still listing files, so anything touched after the
+  /// sweep began (or still in flight) is left alone.
   Future<void> _sweepVoiceFiles() async {
+    final sweepStart = DateTime.now();
     try {
       final directoryPath = await ref.read(voiceMemoDirectoryProvider.future);
       final directory = Directory(directoryPath);
@@ -182,7 +191,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       };
       for (final entity in directory.listSync()) {
         if (entity is! File || referenced.contains(entity.path)) continue;
+        if (entity.path == _openingVoicePath ||
+            entity.path == _recordingPath ||
+            entity.path == _draft?.path) {
+          continue;
+        }
         try {
+          if (!entity.statSync().modified.isBefore(sweepStart)) continue;
           entity.deleteSync();
         } catch (_) {
           // Leave it for the next load rather than failing the sweep.
@@ -194,7 +209,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _startRecording() async {
-    if (_recording || _startingRecording) return;
+    // A draft owns the composer until it is sent or discarded; the mic is
+    // disabled rather than silently throwing the memo away.
+    if (_recording || _startingRecording || _draft != null) return;
     // Set before the first await: a second tap must not open a second mic.
     setState(() => _startingRecording = true);
     final recorder = ref.read(voiceMemoRecorderProvider);
@@ -209,23 +226,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         return;
       }
       if (!mounted) return;
-      // A new recording replaces an unsent draft; its audio would otherwise
-      // linger until the next sweep.
-      final previousDraft = _draft;
-      if (previousDraft != null) {
-        setState(() => _draft = null);
-        try {
-          await ref.read(voicePlaybackProvider).stop();
-        } catch (_) {
-          // The player may already be gone.
-        }
-        _deleteVoiceFile(previousDraft.path);
-      }
       final directoryPath = await ref.read(voiceMemoDirectoryProvider.future);
       if (!mounted) return;
       Directory(directoryPath).createSync(recursive: true);
       path = p.join(directoryPath, '${const Uuid().v4()}.m4a');
+      // Recording over a playing memo would mix the two; stop it first.
+      try {
+        await ref.read(voicePlaybackProvider).stop();
+      } catch (_) {
+        // The player may already be gone.
+      }
+      _openingVoicePath = path;
       await recorder.start(path);
+      _openingVoicePath = null;
       if (!mounted) {
         // The screen left while the mic opened: stop and drop the file.
         try {
@@ -243,6 +256,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       });
     } catch (_) {
       // A failed start must never leave the mic recording with no UI.
+      _openingVoicePath = null;
       final failedPath = path;
       if (failedPath != null) {
         try {
@@ -298,10 +312,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     setState(() {
       _recording = false;
       _recordingPath = null;
-      _draft = _VoiceDraft(
-        path: path,
-        transcript: _partialTranscript.trim(),
-      );
+      _draft = _VoiceDraft(path: path, transcript: _partialTranscript.trim());
       _partialTranscript = '';
     });
   }
@@ -330,8 +341,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _sendDraft() async {
+    if (_sendingDraft) return;
     final draft = _draft;
     if (draft == null) return;
+    // Set before the first await: a rapid second tap must not insert twice.
+    _sendingDraft = true;
     try {
       await ref
           .read(chatRepositoryProvider)
@@ -349,6 +363,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       }
       return;
+    } finally {
+      _sendingDraft = false;
     }
     if (!mounted) return;
     setState(() => _draft = null);
@@ -603,7 +619,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             hasText: _hasText,
             onSend: _send,
             canRecordVoice: canRecordVoice,
-            onMicTap: _recording || _startingRecording
+            // A pending draft must be sent or discarded first: a new
+            // recording would silently destroy its audio.
+            onMicTap: _recording || _startingRecording || _draft != null
                 ? null
                 : _startRecording,
             replyingTo: _replyTo,

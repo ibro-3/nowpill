@@ -71,10 +71,16 @@ class _FailingVoiceMemoRecorder extends _FakeVoiceMemoRecorder {
 /// Records what the UI asks the shared player to do without touching audio.
 class _SpyPlaybackController extends VoicePlaybackController {
   final toggled = <String>[];
+  int stops = 0;
 
   @override
   Future<void> toggle(String path) async {
     toggled.add(path);
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
   }
 }
 
@@ -373,11 +379,10 @@ void main() {
     File(path).writeAsBytesSync([0, 1, 2]);
     final longText =
         'A transcript long enough to wrap over several lines at twice the '
-        'text size inside a bubble that is most of the pane wide. ' *
+            'text size inside a bubble that is most of the pane wide. ' *
         3;
-    await ChatRepository(
-      db,
-    ).create(longText, audioPath: path, transcript: longText);
+    await ChatRepository(db)
+        .create(longText, audioPath: path, transcript: longText);
 
     await boot(
       tester,
@@ -434,6 +439,171 @@ void main() {
     expect(p.dirname(notes.single.audioPath!), voiceDir.path);
     expect(notes.single.audioPath, endsWith('.m4a'));
     expect(File(notes.single.audioPath!).existsSync(), isTrue);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a transcript over the note limit still sends', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final transcriber = _FakeVoiceMemoTranscriber()
+      ..transcript = 'word ' * 1000; // 5000 chars, over kMaxChatNoteLength.
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FakeVoiceMemoRecorder(),
+        transcriber: transcriber,
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.byKey(const ValueKey('chat-draft-send')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final notes = await ChatRepository(db).getAll();
+    expect(notes, hasLength(1), reason: 'the memo must not be unsendable');
+    expect(notes.single.body.length, kMaxChatNoteLength);
+    expect(notes.single.transcript!.length, kMaxChatNoteLength);
+    expect(notes.single.audioPath, isNotNull);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a double tap on Send inserts the memo once', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FakeVoiceMemoRecorder(),
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final send = find.byKey(const ValueKey('chat-draft-send'));
+    await tester.tap(send);
+    await tester.tap(send); // Before the first insert settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(await ChatRepository(db).getAll(), hasLength(1));
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('the mic is disabled while a draft is pending', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FakeVoiceMemoRecorder(),
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
+    final mic = tester.widget<M3EIconButton>(
+      find.descendant(
+        of: find.byKey(const ValueKey('chat-mic')),
+        matching: find.byType(M3EIconButton),
+      ),
+    );
+    expect(
+      mic.onPressed,
+      isNull,
+      reason: 'a new recording would destroy the pending draft',
+    );
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('starting a recording stops playback first', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final spy = _SpyPlaybackController();
+    addTearDown(spy.dispose);
+    await boot(
+      tester,
+      db,
+      overrides: [
+        ...voiceOverrides(
+          voiceDir: voiceDir,
+          recorder: _FakeVoiceMemoRecorder(),
+          transcriber: _FakeVoiceMemoTranscriber(),
+        ),
+        voicePlaybackProvider.overrideWithValue(spy),
+      ],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(spy.stops, 1, reason: 'the mic must not record over audio');
+
+    await tester.tap(find.byKey(const ValueKey('chat-record-cancel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('the voice sweep keeps a file touched after it started', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    // An old orphan proves the sweep ran; the recent file must survive it.
+    final orphan = File(p.join(voiceDir.path, 'orphan.m4a'))
+      ..writeAsBytesSync([0]);
+    orphan.setLastModifiedSync(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    final inFlight = File(p.join(voiceDir.path, 'in-flight.m4a'))
+      ..writeAsBytesSync([0]);
+    inFlight.setLastModifiedSync(
+      DateTime.now().add(const Duration(minutes: 1)),
+    );
+
+    await boot(
+      tester,
+      db,
+      overrides: [
+        voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
+      ],
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(orphan.existsSync(), isFalse, reason: 'the sweep ran');
+    expect(inFlight.existsSync(), isTrue, reason: 'a fresh file may be in use');
 
     await cleanup(tester, db);
   });
@@ -554,9 +724,8 @@ void main() {
     final voiceDir = createVoiceDirectory();
     final path = p.join(voiceDir.path, 'memo.m4a');
     File(path).writeAsBytesSync([0, 1, 2]);
-    await ChatRepository(
-      db,
-    ).create('memo text', audioPath: path, transcript: 'memo text');
+    await ChatRepository(db)
+        .create('memo text', audioPath: path, transcript: 'memo text');
     final spy = _SpyPlaybackController();
     addTearDown(spy.dispose);
 
@@ -666,11 +835,8 @@ void main() {
   ) async {
     final db = createTestDatabase();
     const missingPath = '/nowhere/gone.m4a';
-    await ChatRepository(db).create(
-      '',
-      audioPath: missingPath,
-      transcript: 'kept text',
-    );
+    await ChatRepository(db)
+        .create('', audioPath: missingPath, transcript: 'kept text');
 
     await boot(tester, db);
 
@@ -686,9 +852,8 @@ void main() {
     final voiceDir = createVoiceDirectory();
     final path = p.join(voiceDir.path, 'memo.m4a');
     File(path).writeAsBytesSync([0, 1, 2, 3]);
-    await ChatRepository(
-      db,
-    ).create('memo text', audioPath: path, transcript: 'memo text');
+    await ChatRepository(db)
+        .create('memo text', audioPath: path, transcript: 'memo text');
 
     await boot(
       tester,

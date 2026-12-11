@@ -42,16 +42,17 @@ class ChatRepository {
   Future<List<ChatNote>> getAll() => _notes.getAll();
 
   /// Creates a note. A voice memo ([audioPath] set) may have an empty body;
-  /// every other note must have non-empty text. The transcript is trimmed and
-  /// capped at [kMaxChatNoteLength].
+  /// every other note must have non-empty text. Both the body of a memo and
+  /// the transcript are trimmed and capped at [kMaxChatNoteLength], so a long
+  /// transcript can always be sent.
   Future<int> create(
     String body, {
     String? parentUuid,
     String? audioPath,
     String? transcript,
   }) {
-    final normalizedBody = body.trim().isEmpty && audioPath != null
-        ? ''
+    final normalizedBody = audioPath != null
+        ? _normalizeTranscript(body) ?? ''
         : normalizeChatNoteBody(body);
     return _notes.insertNote(
       ChatNotesCompanion.insert(
