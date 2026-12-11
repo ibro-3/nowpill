@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.40.0 — 2026-12-11
+
+NowPill 0.40: a leaner Today, a planner that lives with the habit library,
+a "To me" chat with swipe-to-reply, Copy and voice memos that transcribe
+themselves on device, and one fewer platform to maintain. Still local-first
+and offline.
+
+### Features
+- **Voice memos in "To me"** — on Android and iOS the composer records a
+  memo, sends it with an on-device speech-to-text transcript as subtext, and
+  plays it back inline. The memo always saves; the transcript is best-effort
+  (the recognizer can be unavailable or contend for the microphone), and the
+  audio file stays on the device.
+- **Faster chat actions** — swipe a bubble end-ward to reply (it springs back
+  into the stream), and long-press for Reply / Copy / Delete. Copy puts the
+  note on the clipboard and confirms with a snackbar.
+
+### Changed
+- **Today loses the week strip** — the swipeable week carousel and its
+  calendar action are gone; Today stays focused on the current day.
+- **The planner moves to Habits** — the seven-day planner is now opened from
+  the Habits tab instead of Today.
+- **Linux desktop is retired** — NowPill targets Android, iOS and web. The
+  `linux/` runner and the Linux branches of notifications, folder sync,
+  updates and device lock were removed.
+
+### Under the hood
+- Schema v15 and export v15 add `ChatNotes.audioPath` and `transcript`;
+  imports still accept v1–v15, and folder sync carries both fields (audio
+  bytes stay device-local, so a restored note keeps its text and loses its
+  sound).
+- CI runs the integration tests on an Android emulator instead of a headless
+  Linux host, and the release workflow no longer builds the Linux tarball.
+
+### Release
+- Version 0.40.0+27 (versionCode 27).
+- Verified locally: `flutter analyze` (no issues), the full test suite (909
+  tests), and a debug Android build
+  (`flutter build apk --debug --flavor github`).
+
 ## v0.30.0 — 2026-12-11
 
 NowPill 0.30: a quieter Today, read-only browsing of other days, a rebuilt

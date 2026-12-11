@@ -25,15 +25,14 @@ SEARCH ANYTHING
 
 A TODAY SCREEN THAT CELEBRATES
 • Habits due today, a spring progress ring, and quit-habit clean-day streaks.
-• Browse past or future days read-only — look back (or ahead) without changing
-  a check-in.
 • Finish everything and enjoy a confetti celebration.
 • An evening wrap-up after 20:00 (optional) sums up your day, leaves one line
   for tomorrow-you, and previews what is next.
 • A one-shot ceremony when a streak reaches 7, 30, 100 or 365 days.
 
 STAY ON TRACK
-• Reminders with exact alarms on Android (graceful fallback), iOS, and Linux.
+• Reminders with exact alarms on Android (graceful fallback) and iOS; web
+  reminders fire in-tab.
 • Home-screen widgets: today's progress and your top streak, plus a “Today's
   habits” list with one-tap check pills — no need to open the app.
 • Done / Snooze actions right on the reminder — check off a habit without
@@ -49,9 +48,11 @@ PRIVATE BY DESIGN
   Google Play version makes no outbound app requests; (GitHub-only builds can
   optionally check GitHub for updates; you can turn that off in Settings.)
 • "To me": a private, offline chat with yourself. Notes run as a stream of
-  bubbles; long-press one to reply or delete, and a reply quotes the note it
-  answers. Links you type become tappable, and everything is included in the
-  same backups and optional folder sync as the rest of your data.
+  bubbles; swipe one to reply, or long-press to reply, copy or delete, and a
+  reply quotes the note it answers. On Android and iOS you can record voice
+  memos that play back with an on-device transcript. Links you type become
+  tappable, and everything is included in the same backups and optional folder
+  sync as the rest of your data.
 • Versioned JSON export/import so your data is always yours.
 • Automatic daily backups (last 7 kept) with one-tap restore.
 • Optional folder sync: keep devices in step through a folder you choose

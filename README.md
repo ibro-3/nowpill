@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.30.0** (see `CHANGELOG.md`).
+Current release: **v0.40.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -27,10 +27,12 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
   celebration (ring overshoot, confetti) and one-shot streak milestones at
   7/30/100/365 days.
 - **To me** — a private, offline chat with yourself: notes run oldest-first as
-  trailing-aligned bubbles, long-press one for Reply/Delete, and a reply quotes
-  the note it answers (tap the quote to jump back to it). Tap `http`/`https`
-  links to open them in your browser. Local-first, included in backups and
-  optional folder sync; no AI or account.
+  trailing-aligned bubbles; swipe one end-ward to reply, or long-press for
+  Reply/Copy/Delete. A reply quotes the note it answers (tap the quote to jump
+  back to it). On Android and iOS the composer records voice memos that
+  play inline with an on-device transcript as subtext. Tap `http`/`https` links
+  to open them in your browser. Local-first, included in backups and optional
+  folder sync; no AI or account.
 - **Search** — one reactive screen over habits and personal chat notes;
   case- and accent-insensitive, tap-through to results.
 - **Habits** — daily / weekdays / weekly-target / every-N-days / monthly
@@ -78,7 +80,7 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
   habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v14, imports v1–v14);
+- **Backup & sync** — versioned JSON export/import (schema v15, imports v1–v15);
   spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's
   wide `Checkmarks.csv`)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
@@ -94,7 +96,7 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
 - **Undo deletes** — a deleted habit or note can be brought back with
   all of its linked data and sync tombstones cleared.
 - **Week planner** — a glanceable seven-day view of habit check-ins,
-  accessible from Today and the expanded rail.
+  accessible from Habits.
 - **Adaptive layout** — M3 window-class breakpoints drive the navigation
   shell, centred width-capped content, a Settings two-pane layout, a
   multi-column habit feed on medium+ windows, charts that keep their aspect
@@ -107,8 +109,8 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
   taps open the entity they refer to; clean path URLs on the web.
 - **Privacy** — optional app lock using the device's own unlock method
   (biometrics/PIN/pattern) on launch and resume, plus an independent screenshot
-  blocker (Android `FLAG_SECURE`, iOS capture blur, desktop/web app-switcher
-  cover). Both live in Settings → Privacy and are off by default.
+  blocker (Android `FLAG_SECURE`, iOS capture blur, web app-switcher cover).
+  Both live in Settings → Privacy and are off by default.
 - **Languages** — English, Spanish, Portuguese and Arabic with ICU plural
   forms, locale-aware dates/times and week start, and RTL-safe layout;
   switchable live in Settings. Portuguese and Arabic ship as translation
