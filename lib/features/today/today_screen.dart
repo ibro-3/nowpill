@@ -113,6 +113,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   }
 
   Future<void> _logRelapse(int habitId) async {
+    if (!ref.read(isViewingTodayProvider)) return;
     final note = await showRelapseDialog(context);
     if (note == null) return;
     // Logging a relapse is a destructive confirm: it resets a streak.
@@ -132,6 +133,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   }
 
   Future<void> _toggleHabit(TodayHabit item) async {
+    if (!ref.read(isViewingTodayProvider)) return;
     final repo = ref.read(habitRepositoryProvider);
     final today = formatDate(_selectedDay);
     if (item.checkedToday) {
@@ -198,6 +200,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Logs one more unit toward a measurable habit's daily goal. Reaching the
   /// goal counts as the day's check-in (streak); partial progress is UI-only.
   Future<void> _addAmount(TodayHabit item) async {
+    if (!ref.read(isViewingTodayProvider)) return;
     final repo = ref.read(habitRepositoryProvider);
     final today = formatDate(_selectedDay);
     final target = item.targetAmount ?? 1;
@@ -209,6 +212,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// Removes one logged unit; dropping to zero clears the day's check-in.
   Future<void> _removeAmount(TodayHabit item) async {
+    if (!ref.read(isViewingTodayProvider)) return;
     final repo = ref.read(habitRepositoryProvider);
     final today = formatDate(_selectedDay);
     final next = (item.amountToday ?? 0) - 1;
@@ -248,6 +252,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// Swipe-left on an unchecked row: skip today (planned-neutral, like a
   /// vacation day) with an Undo snackbar.
   Future<void> _skipHabit(TodayHabit item) async {
+    if (!ref.read(isViewingTodayProvider)) return;
     final repo = ref.read(habitRepositoryProvider);
     final dayKey = formatDate(_selectedDay);
     await repo.skipDay(item.habit.id, dayKey);
@@ -294,6 +299,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// Marks a measurable habit's goal fully met (or clears it when done).
   Future<void> _completeGoal(TodayHabit item) async {
+    if (!ref.read(isViewingTodayProvider)) return;
     final repo = ref.read(habitRepositoryProvider);
     final today = formatDate(_selectedDay);
     if (item.checkedToday) {
@@ -308,8 +314,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// long-press a checked row for mood.
   ///
   /// [onCheck] is the timeline's check action for open rows; the done list
-  /// keeps the default undo behavior.
-  Widget _habitRow(TodayHabit item, {VoidCallback? onCheck}) {
+  /// keeps the default undo behavior. [interactive] is false while browsing
+  /// another day: the row shows state only, with no swipe, pill or stepper.
+  Widget _habitRow(
+    TodayHabit item, {
+    VoidCallback? onCheck,
+    required bool interactive,
+  }) {
     final theme = M3ETheme.of(context);
     final color = Color(item.habit.color);
     final toggle = onCheck ?? () => _toggleHabit(item);
@@ -319,7 +330,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     // paused disclosure).
     return Dismissible(
       key: ValueKey('today-swipe-${item.habit.id}'),
-      direction: item.checkedToday
+      direction: item.checkedToday || !interactive
           ? DismissDirection.none
           : DismissDirection.horizontal,
       confirmDismiss: (direction) async {
@@ -363,11 +374,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       child: _TodayHabitTile(
         key: ValueKey('today-habit-${item.habit.id}'),
         item: item,
+        interactive: interactive,
         onToggle: toggle,
         onAddAmount: () => _addAmount(item),
         onRemoveAmount: () => _removeAmount(item),
         onCompleteGoal: () => _completeGoal(item),
-        onLongPress: item.checkedToday ? () => _pickMood(item) : null,
+        onLongPress: interactive && item.checkedToday
+            ? () => _pickMood(item)
+            : null,
       ),
     );
   }
@@ -377,6 +391,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
     final selectedDay = ref.watch(selectedDayValueProvider);
+    // Browsing another day is read-only: hide every check-in control.
+    final interactive = ref.watch(isViewingTodayProvider);
     final vm = ref.watch(todayViewModelProvider);
     final periods =
         ref.watch(vacationPeriodsProvider).value ?? const <VacationPeriod>[];
@@ -501,8 +517,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 showDate: !showBarSubtitle,
                               ),
                               const SizedBox(height: 20),
-                              if (ref.watch(isViewingTodayProvider) &&
-                                  vm.upNext != null) ...[
+                              if (interactive && vm.upNext != null) ...[
                                 SpringEntrance(
                                   key: ValueKey(
                                     'up-next-${vm.upNext!.habit.id}',
@@ -576,6 +591,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                           _habitRow(
                                             openById[habit.id]!,
                                             onCheck: onCheck,
+                                            interactive: interactive,
                                           ),
                                     ),
                                     // Done today stays at the bottom of the
@@ -585,7 +601,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                         padding: const EdgeInsets.only(
                                           bottom: 8,
                                         ),
-                                        child: _habitRow(item),
+                                        child: _habitRow(
+                                          item,
+                                          interactive: interactive,
+                                        ),
                                       ),
                                     const SizedBox(height: 12),
                                   ]),
@@ -994,6 +1013,7 @@ class _SectionHeader extends StatelessWidget {
 class _TodayHabitTile extends StatelessWidget {
   const _TodayHabitTile({
     required this.item,
+    required this.interactive,
     required this.onToggle,
     required this.onAddAmount,
     required this.onRemoveAmount,
@@ -1003,6 +1023,9 @@ class _TodayHabitTile extends StatelessWidget {
   });
 
   final TodayHabit item;
+
+  /// False while browsing another day: state is shown, never changed.
+  final bool interactive;
   final VoidCallback onToggle;
   final VoidCallback onAddAmount;
   final VoidCallback onRemoveAmount;
@@ -1018,6 +1041,62 @@ class _TodayHabitTile extends StatelessWidget {
     final habit = item.habit;
     final color = Color(habit.color);
     final measurable = item.targetAmount != null;
+
+    // The trailing control. While browsing another day there is nothing to
+    // press: measurable habits show their progress text, classic habits a
+    // static check/outline icon mirroring the pill's state.
+    final Widget trailing;
+    if (!interactive) {
+      trailing = measurable
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                l10n.amountProgress(
+                  _formatAmount(item.amountToday ?? 0),
+                  _formatAmount(item.targetAmount ?? 1),
+                ),
+                style: theme.typography.baseline.labelMedium.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          : SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Icon(
+                  item.checkedToday
+                      ? M3EIcons.check_circle
+                      : M3EIcons.radio_button_unchecked,
+                  size: 24,
+                  // Theme roles rather than the raw habit color: a static
+                  // glyph needs 3:1, which user-picked colors don't guarantee.
+                  color: item.checkedToday
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                  semanticLabel: item.checkedToday ? l10n.completedLabel : null,
+                ),
+              ),
+            );
+    } else if (measurable) {
+      trailing = _AmountStepper(
+        item: item,
+        color: color,
+        l10n: l10n,
+        onAdd: onAddAmount,
+        onRemove: onRemoveAmount,
+        onComplete: onCompleteGoal,
+      );
+    } else {
+      trailing = CheckPill(
+        checked: item.checkedToday,
+        activeColor: color,
+        onChanged: (_) => onToggle(),
+        semanticLabel: item.checkedToday
+            ? l10n.undoCheckInHabit(habit.name)
+            : l10n.checkInHabit(habit.name),
+      );
+    }
 
     return M3ECard(
       variant: M3ECardVariant.filled,
@@ -1065,7 +1144,7 @@ class _TodayHabitTile extends StatelessWidget {
                         : theme.colorScheme.onSurface,
                   ),
                 ),
-                if (measurable) ...[
+                if (measurable && interactive) ...[
                   const SizedBox(height: 4),
                   _AmountBar(
                     progress: item.amountProgress,
@@ -1081,24 +1160,7 @@ class _TodayHabitTile extends StatelessWidget {
           const SizedBox(width: 8),
           _HabitStreakBadge(habitId: habit.id),
           const SizedBox(width: 12),
-          if (measurable)
-            _AmountStepper(
-              item: item,
-              color: color,
-              l10n: l10n,
-              onAdd: onAddAmount,
-              onRemove: onRemoveAmount,
-              onComplete: onCompleteGoal,
-            )
-          else
-            CheckPill(
-              checked: item.checkedToday,
-              activeColor: color,
-              onChanged: (_) => onToggle(),
-              semanticLabel: item.checkedToday
-                  ? l10n.undoCheckInHabit(habit.name)
-                  : l10n.checkInHabit(habit.name),
-            ),
+          trailing,
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/format/app_format.dart';
+import 'package:nowpill/core/widgets/check_pill.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -254,12 +255,12 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('habit check-in records against the selected day', (
-    tester,
-  ) async {
+  testWidgets('a past day is browse-only', (tester) async {
     final habits = HabitRepository(db);
-    final habitId = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
     final past = DateTime(2026, 11, 29);
+    final openId = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    final doneId = await habits.create(name: 'Read', color: 0xFF5B8DEF);
+    await habits.checkIn(doneId, formatDate(past));
     tester.view.physicalSize = const Size(420, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -274,17 +275,31 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.ensureVisible(find.bySemanticsLabel('Check in Meditate'));
-    await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Check in Meditate'));
-    await settle(tester);
-
-    final checkins = await habits.getCheckins(habitId);
-    expect(checkins.map((c) => c.date), contains(formatDate(past)));
+    // No interactive check controls, only static state icons.
+    expect(find.byType(CheckPill), findsNothing);
+    expect(find.bySemanticsLabel('Check in Meditate'), findsNothing);
     expect(
-      checkins.map((c) => c.date),
-      isNot(contains(formatDate(DateTime.now()))),
+      find.descendant(
+        of: find.byKey(ValueKey('today-habit-$openId')),
+        matching: find.byIcon(M3EIcons.radio_button_unchecked),
+      ),
+      findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('today-habit-$doneId')),
+        matching: find.byIcon(M3EIcons.check_circle),
+      ),
+      findsOneWidget,
+    );
+
+    // Tapping the static icon records nothing.
+    await tester.tap(find.byIcon(M3EIcons.radio_button_unchecked));
+    await settle(tester);
+    expect(await habits.getCheckins(openId), isEmpty);
+    expect((await habits.getCheckins(doneId)).map((c) => c.date), [
+      formatDate(past),
+    ]);
     await cleanup(tester);
   });
 
@@ -292,6 +307,29 @@ void main() {
     await HabitRepository(db).create(name: 'Water', color: 0xFF00B4D8);
     await pumpScreen(tester);
     expect(find.text('Habits'), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('browsing another day disables check-ins', (tester) async {
+    final habits = HabitRepository(db);
+    final id = await habits.create(name: 'Water', color: 0xFF00B4D8);
+    await pumpScreen(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TodayScreen)),
+    );
+    container
+        .read(selectedDayProvider.notifier)
+        .select(DateTime.now().subtract(const Duration(days: 1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('today-habit-$id')),
+        matching: find.byType(CheckPill),
+      ),
+      findsNothing,
+    );
+    expect(await habits.getCheckins(id), isEmpty);
     await cleanup(tester);
   });
 }
