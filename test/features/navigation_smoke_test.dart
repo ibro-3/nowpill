@@ -12,6 +12,7 @@ import 'package:nowpill/features/chat/chat_providers.dart';
 import 'package:nowpill/features/chat/voice/voice_playback.dart';
 import 'package:nowpill/features/habits/archived_habits_screen.dart';
 import 'package:nowpill/features/planner/planner_sheet.dart';
+import 'package:nowpill/features/today/selected_day.dart';
 import 'package:nowpill/main.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -115,6 +116,45 @@ void main() {
     expect(find.byType(PlannerSheet), findsOneWidget);
   });
 
+  testWidgets('picking a planner day opens it on Today', (tester) async {
+    await boot(tester, const Size(390, 844));
+
+    await tester.tap(find.text('Habits').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.bySemanticsLabel('Planner').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PlannerSheet), findsOneWidget);
+
+    // A day that is not today: today follows the clock instead of pinning.
+    final now = DateTime.now();
+    final target = DateTime(now.year, now.month, now.day == 1 ? 2 : 1);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(PlannerSheet),
+            matching: find.text('${target.day}'),
+          )
+          .first,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NowPillApp)),
+    );
+    expect(container.read(selectedDayProvider), target);
+    expect(
+      tester
+          .widget<M3ENavigationBar>(find.byType(M3ENavigationBar))
+          .selectedIndex,
+      0,
+      reason: 'the picked day is shown on the Today branch',
+    );
+  });
+
   testWidgets('leaving the To me branch stops voice playback', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -134,9 +174,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await db.close();
     });
-    await ChatRepository(
-      db,
-    ).create('memo text', audioPath: path, transcript: 'memo text');
+    await ChatRepository(db)
+        .create('memo text', audioPath: path, transcript: 'memo text');
 
     final spy = _SpyPlaybackController();
     addTearDown(spy.dispose);
@@ -145,9 +184,7 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          voiceMemoDirectoryProvider.overrideWith(
-            (ref) async => voiceDir.path,
-          ),
+          voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
           voicePlaybackProvider.overrideWithValue(spy),
         ],
         child: const NowPillApp(),

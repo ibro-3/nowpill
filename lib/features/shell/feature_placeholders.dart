@@ -62,7 +62,12 @@ class PlannerAction extends StatelessWidget {
     return AppIconButton(
       icon: const Icon(M3EIcons.calendar_month_outlined),
       tooltip: AppLocalizations.of(context).navPlanner,
-      onPressed: () => showPlannerSheet(context),
+      // Picking a day only sets the selected day; Today is the screen that
+      // shows it, so bring the user there (read-only for an off day).
+      onPressed: () async {
+        final picked = await showPlannerSheet(context);
+        if (picked && context.mounted) context.go(AppRoutes.today);
+      },
     );
   }
 }
