@@ -11,7 +11,8 @@ import 'motion_scheme_provider.dart';
 ///
 /// Uses the shared [AmbientClock] rather than a spring: a settling animation
 /// would stutter on every loop. Reduced motion (or an inactive trigger) freezes
-/// the child at its static frame.
+/// the child at its static frame. An active loop keeps a ticker running, so
+/// widget tests showing one must use explicit pumps rather than `pumpAndSettle`.
 class SlowSpin extends StatefulWidget {
   const SlowSpin({
     required this.active,
@@ -88,7 +89,9 @@ class _SlowSpinState extends State<SlowSpin>
 /// A gentle scale/opacity wave on [child] while [active], ~1.8s per cycle.
 ///
 /// Same clock and reduced-motion behavior as [SlowSpin]: it freezes at the
-/// static frame instead of looping when motion is reduced or inactive.
+/// neutral frame (scale 1, full opacity) instead of looping when motion is
+/// reduced or inactive. An active loop keeps a ticker running, so widget tests
+/// showing one must use explicit pumps rather than `pumpAndSettle`.
 class FlamePulse extends StatefulWidget {
   const FlamePulse({required this.active, required this.child, super.key});
 
@@ -142,8 +145,10 @@ class _FlamePulseState extends State<FlamePulse>
       animation: _clock.seconds,
       builder: (context, child) {
         final seconds = tokens.reduced ? 0.0 : _clock.seconds.value;
+        // Cosine-phased so the wave starts (and rests) at 0: the flame is
+        // exactly neutral whenever the clock is frozen.
         final wave =
-            0.5 + 0.5 * math.sin(2 * math.pi * seconds / _periodSeconds);
+            0.5 - 0.5 * math.cos(2 * math.pi * seconds / _periodSeconds);
         return Transform.scale(
           scale: 1 + 0.1 * wave,
           child: Opacity(opacity: 1 - 0.15 * wave, child: child),

@@ -88,6 +88,11 @@ void main() {
         closeTo(frozenBefore, 1e-9),
         reason: 'reduced motion must freeze the pulse',
       );
+      expect(
+        frozenAfter,
+        closeTo(1.0, 1e-9),
+        reason: 'the flame rests at its neutral scale',
+      );
     },
   );
 }
