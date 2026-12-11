@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
 import '../../../core/widgets/app_icon_button.dart';
+import '../../../data/db/app_database.dart';
 import '../../../data/repositories/chat_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
@@ -14,12 +15,16 @@ import '../../../l10n/generated/app_localizations.dart';
 /// clear affordance once text is present; the filled icon button is the single
 /// high-emphasis action, and Enter sends. Docking above navigation and the
 /// 8dp gap to Send are my design decisions (M3 has no chat composer spec).
+/// While replying, a strip above the field names the parent and can be
+/// cancelled without losing the draft.
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
     required this.controller,
     required this.focusNode,
     required this.hasText,
     required this.onSend,
+    this.replyingTo,
+    this.onCancelReply,
     this.onChanged,
     super.key,
   });
@@ -28,6 +33,13 @@ class ChatComposer extends StatelessWidget {
   final FocusNode focusNode;
   final bool hasText;
   final VoidCallback onSend;
+
+  /// The note being answered; null hides the reply strip.
+  final ChatNote? replyingTo;
+
+  /// Clears [replyingTo] without touching the draft.
+  final VoidCallback? onCancelReply;
+
   final ValueChanged<String>? onChanged;
 
   @override
@@ -44,46 +56,123 @@ class ChatComposer extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: M3ETextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  label: l10n.chatComposerLabel,
-                  maxLines: 4,
-                  minLines: 1,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => onSend(),
-                  onChanged: onChanged,
-                  showClearButton: true,
-                  clearButtonSemanticsLabel: l10n.chatClear,
-                  maxLength: kMaxChatNoteLength,
-                  showCounter: false,
+              if (replyingTo != null)
+                _ReplyStrip(
+                  note: replyingTo!,
+                  onCancel: onCancelReply,
+                  l10n: l10n,
+                  theme: theme,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                // Align the 48dp target with the first line of the growing field.
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppIconButton(
-                  variant: M3EIconButtonVariant.filled,
-                  size: M3EIconButtonSize.sm,
-                  icon: rtl
-                      ? Transform.rotate(
-                          angle: math.pi,
-                          child: const Icon(M3EIcons.send),
-                        )
-                      : const Icon(M3EIcons.send),
-                  tooltip: l10n.chatSend,
-                  semanticLabel: l10n.chatSend,
-                  onPressed: hasText ? onSend : null,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: M3ETextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      label: l10n.chatComposerLabel,
+                      maxLines: 4,
+                      minLines: 1,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => onSend(),
+                      onChanged: onChanged,
+                      showClearButton: true,
+                      clearButtonSemanticsLabel: l10n.chatClear,
+                      maxLength: kMaxChatNoteLength,
+                      showCounter: false,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    // Align the 48dp target with the first line of the field.
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: AppIconButton(
+                      variant: M3EIconButtonVariant.filled,
+                      size: M3EIconButtonSize.sm,
+                      icon: rtl
+                          ? Transform.rotate(
+                              angle: math.pi,
+                              child: const Icon(M3EIcons.send),
+                            )
+                          : const Icon(M3EIcons.send),
+                      tooltip: l10n.chatSend,
+                      semanticLabel: l10n.chatSend,
+                      onPressed: hasText ? onSend : null,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Names the note being answered and offers a way out of the reply.
+class _ReplyStrip extends StatelessWidget {
+  const _ReplyStrip({
+    required this.note,
+    required this.onCancel,
+    required this.l10n,
+    required this.theme,
+  });
+
+  final ChatNote note;
+  final VoidCallback? onCancel;
+  final AppLocalizations l10n;
+  final M3EThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            M3EIcons.reply,
+            size: 18,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.chatReplyingTo,
+                  style: theme.typography.baseline.labelSmall.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  note.body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.typography.baseline.bodySmall.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AppIconButton(
+            key: const ValueKey('chat-cancel-reply'),
+            icon: const Icon(M3EIcons.close),
+            tooltip: l10n.chatCancelReply,
+            onPressed: onCancel,
+          ),
+        ],
       ),
     );
   }

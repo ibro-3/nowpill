@@ -10,7 +10,7 @@ class ChatDayGroup {
   final List<ChatNote> notes;
 }
 
-/// The chat stream grouped into days, newest first.
+/// The chat stream grouped into days, oldest first.
 class ChatViewModel {
   const ChatViewModel({required this.groups});
 
@@ -24,11 +24,18 @@ class ChatViewModel {
 /// Pure derivation of day sections from note rows.
 ///
 /// Notes are stored as UTC millis but grouped by *local* calendar day, so a
-/// note sent just after midnight appears under the new day. Within a day the
-/// newest note comes first, matching a conversation read bottom-to-top.
+/// note sent just after midnight appears under the new day. Days and notes are
+/// oldest-first, so the stream reads top-to-bottom like a conversation, with
+/// the newest note next to the composer.
 ChatViewModel computeChatViewModel(List<ChatNote> notes) {
   if (notes.isEmpty) return ChatViewModel.empty;
-  final sorted = [...notes]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  // Ties break on id: a reply created in the same millisecond as its parent
+  // still renders below it.
+  final sorted = [...notes]
+    ..sort((a, b) {
+      final byTime = a.createdAt.compareTo(b.createdAt);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
   final byDay = <String, List<ChatNote>>{};
   for (final note in sorted) {
     final key = formatDate(note.createdAt.toLocal());

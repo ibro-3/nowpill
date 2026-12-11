@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/app_format.dart';
 import '../../core/layout/window_size_builder.dart';
+import '../../core/motion/motion_scheme_provider.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/link_launcher.dart';
 import '../../data/db/app_database.dart';
@@ -20,11 +23,13 @@ import 'widgets/chat_date_heading.dart';
 import 'widgets/chat_empty_state.dart';
 import 'widgets/note_card.dart';
 
+enum _NoteAction { reply, delete }
+
 /// Personal chat: a private, offline stream of notes to yourself.
 ///
 /// The composer is the only creation affordance — no FAB competes with it.
-/// Notes are shown newest-first in one start-aligned column; M3 has no
-/// chat-bubble component, so bubble tails and alternating sides are out.
+/// Notes run oldest-first as trailing-aligned bubbles, newest beside the
+/// composer, and long-press opens Reply/Delete instead of crowding the bubble.
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({this.autoFocusCompose = false, super.key});
 
@@ -38,7 +43,13 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+  final _scroll = ScrollController();
+  final _bubbleKeys = <String, GlobalKey>{};
   bool _hasText = false;
+  ChatNote? _replyTo;
+  String? _highlightedUuid;
+  Timer? _highlightTimer;
+  bool _didInitialScroll = false;
 
   @override
   void initState() {
@@ -49,6 +60,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final hasText = _controller.text.trim().isNotEmpty;
       if (hasText != _hasText && mounted) setState(() => _hasText = hasText);
     });
+    _didInitialScroll = ref.read(allChatNotesProvider).hasValue;
+    _scheduleScrollToBottom(animate: false);
     if (widget.autoFocusCompose) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _focus.requestFocus();
@@ -58,17 +71,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
     _controller.dispose();
     _focus.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  bool get _reduceMotion =>
+      MotionScope.of(context).reduced ||
+      (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+
+  void _scheduleScrollToBottom({bool animate = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollToBottom(animate: animate);
+    });
+  }
+
+  void _scrollToBottom({bool animate = true}) {
+    if (!_scroll.hasClients) return;
+    final target = _scroll.position.maxScrollExtent;
+    if (animate && !_reduceMotion) {
+      _scroll.animateTo(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _scroll.jumpTo(target);
+    }
   }
 
   Future<void> _send() async {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
-    await ref.read(chatRepositoryProvider).create(text);
+    final replyTo = _replyTo;
+    await ref
+        .read(chatRepositoryProvider)
+        .create(text, parentUuid: replyTo?.uuid);
     _controller.clear();
     _focus.unfocus();
+    if (!mounted) return;
+    setState(() => _replyTo = null);
+    _scheduleScrollToBottom();
   }
 
   /// Opens detected links in the system browser. Unsupported schemes never
@@ -83,6 +128,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         context,
         message: AppLocalizations.of(context).chatLinkError,
       );
+    }
+  }
+
+  Future<void> _showNoteActions(ChatNote note) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await M3EBottomSheet.showAdaptive<_NoteAction>(
+      context,
+      title: note.body,
+      initialValue: M3EBottomSheetValue.expanded,
+      builder: (sheetContext) => Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const ValueKey('chat-action-reply'),
+                leading: const Icon(M3EIcons.reply),
+                title: Text(l10n.chatReply),
+                onTap: () => Navigator.of(sheetContext).pop(_NoteAction.reply),
+              ),
+              ListTile(
+                key: const ValueKey('chat-action-delete'),
+                leading: const Icon(M3EIcons.delete_outlined),
+                title: Text(l10n.chatDelete),
+                onTap: () => Navigator.of(sheetContext).pop(_NoteAction.delete),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _NoteAction.reply:
+        setState(() => _replyTo = note);
+        _focus.requestFocus();
+      case _NoteAction.delete:
+        await _confirmDelete(note);
     }
   }
 
@@ -109,13 +193,41 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ],
       ),
     );
-    if (confirmed == true) {
-      final snapshot = await ref
-          .read(chatRepositoryProvider)
-          .deleteWithUndo(note.id);
-      if (!mounted) return;
-      showDeleteUndo(context, ref, snapshot);
-    }
+    if (confirmed != true) return;
+    final snapshot = await ref
+        .read(chatRepositoryProvider)
+        .deleteWithUndo(note.id);
+    if (!mounted) return;
+    if (_replyTo?.uuid == note.uuid) setState(() => _replyTo = null);
+    showDeleteUndo(context, ref, snapshot);
+  }
+
+  GlobalKey _bubbleKey(String uuid) =>
+      _bubbleKeys.putIfAbsent(uuid, GlobalKey.new);
+
+  /// Jumps to the parent bubble and flashes it so the eye can land on it.
+  void _jumpToParent(ChatNote child) {
+    final parentUuid = child.parentUuid;
+    if (parentUuid == null) return;
+    final target = _bubbleKeys[parentUuid]?.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      alignment: 0.5,
+      duration: _reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+    _flashBubble(parentUuid);
+  }
+
+  void _flashBubble(String uuid) {
+    _highlightTimer?.cancel();
+    setState(() => _highlightedUuid = uuid);
+    _highlightTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _highlightedUuid = null);
+    });
   }
 
   String _dayLabel(ChatDayGroup group, AppLocalizations l10n) {
@@ -134,6 +246,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(chatViewModelProvider);
+    final byUuid = {
+      for (final group in vm.groups)
+        for (final note in group.notes) note.uuid: note,
+    };
+
+    // The stream arrives asynchronously: keep the newest note in view the
+    // first time data lands, without fighting the user afterwards.
+    ref.listen(allChatNotesProvider, (previous, next) {
+      if (next.hasValue && !_didInitialScroll) {
+        _didInitialScroll = true;
+        _scheduleScrollToBottom();
+      }
+    });
 
     return Scaffold(
       // The shell paints the shared ambient backdrop behind the branch.
@@ -158,6 +283,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           maxWidth: size.isWide ? 640 : double.infinity,
                         ),
                         child: ListView(
+                          controller: _scroll,
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                           children: [
                             for (final group in vm.groups) ...[
@@ -171,8 +297,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   child: Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: NoteCard(
+                                      key: _bubbleKey(note.uuid),
                                       note: note,
-                                      onDelete: () => _confirmDelete(note),
+                                      parent: note.parentUuid == null
+                                          ? null
+                                          : byUuid[note.parentUuid],
+                                      highlighted:
+                                          _highlightedUuid == note.uuid,
+                                      onTapParent:
+                                          byUuid[note.parentUuid] == null
+                                          ? null
+                                          : () => _jumpToParent(note),
+                                      onLongPress: () => _showNoteActions(note),
                                       onOpenLink: _openLink,
                                     ),
                                   ),
@@ -189,6 +325,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             focusNode: _focus,
             hasText: _hasText,
             onSend: _send,
+            replyingTo: _replyTo,
+            onCancelReply: () => setState(() => _replyTo = null),
           ),
         ],
       ),

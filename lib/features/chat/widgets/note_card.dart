@@ -1,54 +1,90 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_3_expressive/material_3_expressive.dart';
 
-import '../../../core/widgets/app_icon_button.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/chat_links.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
-/// A single note in the thought stream.
+/// A single note in the thought stream, drawn as one of my chat bubbles.
 ///
 /// From M3: a filled card uses `surface container highest` with 12dp corners,
 /// 16dp horizontal padding and `on surface` body text. Links use `primary` and
-/// are underlined (links are `primary` in M3; TYPO §Accessibility).
-/// There is no M3 chat-bubble component, so consecutive notes form one
-/// start-aligned column rather than left/right alternating bubbles.
+/// are underlined (links are `primary` in M3; TYPO §Accessibility). Every note
+/// is mine, so bubbles hug the trailing edge and the small corner sits on that
+/// side; the 82% width cap keeps a long note from spanning the whole pane.
 class NoteCard extends StatelessWidget {
   const NoteCard({
     required this.note,
-    required this.onDelete,
+    required this.onLongPress,
     required this.onOpenLink,
+    this.parent,
+    this.onTapParent,
+    this.highlighted = false,
     super.key,
   });
 
   final ChatNote note;
-  final VoidCallback onDelete;
+
+  /// The note this one replies to, when it is still in the loaded stream.
+  ///
+  /// Null (deleted or not loaded) hides the quote entirely.
+  final ChatNote? parent;
+
+  /// Opens the long-press action sheet.
+  final VoidCallback onLongPress;
+
+  /// Scrolls to [parent]. Null when the parent is gone or not loaded.
+  final VoidCallback? onTapParent;
+
+  /// Briefly outlines the bubble after a quote jumps to it.
+  final bool highlighted;
+
   final ValueChanged<String> onOpenLink;
 
   @override
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
-    final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final time = DateFormat.jm(locale).format(note.createdAt.toLocal());
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final radius = BorderRadius.only(
+      topLeft: const Radius.circular(16),
+      topRight: const Radius.circular(16),
+      bottomLeft: Radius.circular(rtl ? 4 : 16),
+      bottomRight: Radius.circular(rtl ? 16 : 4),
+    );
 
-    return M3ECard(
-      variant: M3ECardVariant.filled,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: ConstrainedBox(
+          // 82% of the pane, not the window: the stream is capped at 640dp on
+          // wide layouts but the bubble should still leave a gutter.
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.82),
+          child: M3ECard(
+            variant: M3ECardVariant.filled,
+            borderRadius: radius,
+            border: highlighted
+                ? BorderSide(color: theme.colorScheme.primary, width: 2)
+                : null,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            onLongPress: onLongPress,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (parent != null)
+                  _QuoteBlock(
+                    childUuid: note.uuid,
+                    parent: parent!,
+                    onTapParent: onTapParent,
+                  ),
                 _LinkedBody(
                   key: ValueKey('body-${note.uuid}'),
                   body: note.body,
                   onOpenLink: onOpenLink,
-                  l10n: l10n,
+                  l10n: AppLocalizations.of(context),
                 ),
                 const SizedBox(height: 6),
                 Semantics(
@@ -63,15 +99,59 @@ class NoteCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          AppIconButton(
-            variant: M3EIconButtonVariant.standard,
-            icon: const Icon(M3EIcons.delete_outlined),
-            tooltip: l10n.chatDelete,
-            semanticLabel: l10n.chatDelete,
-            onPressed: onDelete,
+        ),
+      ),
+    );
+  }
+}
+
+/// The quoted parent above a reply body.
+///
+/// A tinted, recessed block: two lines of the parent, ellipsized, tappable to
+/// jump back to the original. It is only built when the parent is loaded, so a
+/// reply to a deleted note renders as a plain bubble.
+class _QuoteBlock extends StatelessWidget {
+  const _QuoteBlock({
+    required this.childUuid,
+    required this.parent,
+    this.onTapParent,
+  });
+
+  final String childUuid;
+  final ChatNote parent;
+  final VoidCallback? onTapParent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = M3ETheme.of(context);
+    final l10n = AppLocalizations.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        button: onTapParent != null,
+        label: l10n.chatOpenOriginal,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTapParent,
+          child: Container(
+            key: ValueKey('chat-quote-$childUuid'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              parent.body,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.typography.baseline.bodySmall.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }

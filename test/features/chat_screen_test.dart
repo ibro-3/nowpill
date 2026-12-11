@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +40,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await db.close();
   }
+
+  /// Matches the quote block rendered above a reply's body.
+  Finder quoteBlocks() => find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('chat-quote-'),
+  );
 
   testWidgets('empty stream offers a single primary action', (tester) async {
     final db = createTestDatabase();
@@ -96,7 +104,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('delete me'), findsOneWidget);
 
-    await tester.tap(find.byIcon(M3EIcons.delete_outlined).last);
+    await tester.longPress(find.text('delete me'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('chat-action-delete')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Delete note?'), findsOneWidget);
@@ -104,6 +115,69 @@ void main() {
     await tester.tap(find.widgetWithText(M3EButton, 'Delete').last);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('delete me'), findsNothing);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a reply whose parent was deleted renders without a quote', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final repo = ChatRepository(db);
+    await repo.create('parent note');
+    final parent = (await repo.getAll()).single;
+    await repo.create('orphan reply', parentUuid: parent.uuid);
+    await repo.delete(parent.id);
+
+    await boot(tester, db);
+
+    expect(find.text('orphan reply'), findsOneWidget);
+    expect(quoteBlocks(), findsNothing);
+    expect(find.text('parent note'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('long-press a note, reply, and see the quote', (tester) async {
+    final db = createTestDatabase();
+    await boot(tester, db);
+
+    await tester.enterText(find.byType(M3ETextField), 'first');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.longPress(find.text('first'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const ValueKey('chat-action-reply')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('chat-action-reply')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Replying to'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-cancel-reply')), findsOneWidget);
+
+    await tester.enterText(find.byType(M3ETextField), 'answer');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('answer'), findsOneWidget);
+    expect(find.text('Replying to'), findsNothing);
+    final quote = quoteBlocks();
+    expect(quote, findsOneWidget);
+    expect(
+      find.descendant(of: quote, matching: find.text('first')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(quote).dy,
+      lessThan(tester.getTopLeft(find.text('answer')).dy),
+      reason: 'the quote sits above the reply body',
+    );
 
     await cleanup(tester, db);
   });
@@ -118,6 +192,11 @@ void main() {
     addTearDown(() => tester.platformDispatcher.textScaleFactorTestValue = 1.0);
 
     final db = createTestDatabase();
+    await ChatRepository(db).create(
+      'A long note that has to wrap onto many lines at twice the text size '
+              'inside a bubble that is at most most of the pane wide. ' *
+          4,
+    );
     await boot(tester, db);
     expect(tester.takeException(), isNull, reason: 'chat overflowed');
     await cleanup(tester, db);

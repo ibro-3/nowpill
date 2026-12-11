@@ -1461,6 +1461,22 @@
   "chatWriteFirst": "Write your first note",
   "chatToday": "Today",
   "chatYesterday": "Yesterday",
+  "chatReply": "Reply",
+  "@chatReply": {
+    "description": "Long-press action that starts a reply to a note"
+  },
+  "chatReplyingTo": "Replying to",
+  "@chatReplyingTo": {
+    "description": "Label above the composer while answering a note"
+  },
+  "chatCancelReply": "Cancel reply",
+  "@chatCancelReply": {
+    "description": "Tooltip for the button that abandons a reply"
+  },
+  "chatOpenOriginal": "Open original note",
+  "@chatOpenOriginal": {
+    "description": "Screen-reader label for the quoted parent of a reply"
+  },
   "searchNotes": "Notes",
   "settingsUpdates": "Updates",
   "updateCheckMode": "Check for updates",

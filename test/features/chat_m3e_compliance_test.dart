@@ -7,30 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/motion/motion_scheme_provider.dart';
 import 'package:nowpill/core/theme/app_theme.dart';
 import 'package:nowpill/data/db/app_database.dart';
-import 'package:nowpill/features/chat/widgets/note_card.dart';
+import 'package:nowpill/features/chat/chat_providers.dart';
+import 'package:nowpill/features/chat/chat_screen.dart';
 
 import '../helpers/test_localizations.dart';
 
 /// M3E token regressions for the chat surface: exact type steps, role contrast
-/// and a 48dp delete target on a card.
+/// and 48dp targets in the bubble action sheet.
 void main() {
-  Widget wrap(Widget child) {
-    return ProviderScope(
-      child: MaterialApp(
-        theme: ThemeData(useMaterial3: true),
-        localizationsDelegates: testLocalizationsDelegates,
-        supportedLocales: testSupportedLocales,
-        home: MediaQuery(
-          data: const MediaQueryData(),
-          child: M3ETheme(
-            data: M3EThemeData.light(),
-            child: MotionScope(child: child),
-          ),
-        ),
-      ),
-    );
-  }
-
   double luminance(Color color) {
     double channel(double c) => c <= 0.04045
         ? c / 12.92
@@ -80,31 +64,52 @@ void main() {
     }
   });
 
-  testWidgets('note delete affordance has a 48dp touch target', (tester) async {
+  testWidgets('bubble actions live in a long-press sheet with 48dp targets', (
+    tester,
+  ) async {
     final now = DateTime(2026, 11, 25, 9);
+    final note = ChatNote(
+      id: 1,
+      uuid: 'n1',
+      createdAt: now,
+      updatedAt: now,
+      body: 'hello',
+    );
+
     await tester.pumpWidget(
-      wrap(
-        Center(
-          child: NoteCard(
-            note: ChatNote(
-              id: 1,
-              uuid: 'n1',
-              createdAt: now,
-              updatedAt: now,
-              body: 'hello',
+      ProviderScope(
+        overrides: [
+          allChatNotesProvider.overrideWith((ref) => Stream.value([note])),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: M3ETheme(
+              data: M3EThemeData.light(),
+              child: const MotionScope(child: ChatScreen()),
             ),
-            onDelete: () {},
-            onOpenLink: (_) {},
           ),
         ),
       ),
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    final button = find.byType(M3EIconButton);
-    expect(button, findsOneWidget);
-    final size = tester.getSize(button);
-    expect(size.width, greaterThanOrEqualTo(48));
-    expect(size.height, greaterThanOrEqualTo(48));
+    await tester.longPress(find.text('hello'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    for (final key in ['chat-action-reply', 'chat-action-delete']) {
+      final target = find.byKey(ValueKey(key));
+      expect(target, findsOneWidget, reason: '$key is in the action sheet');
+      expect(
+        tester.getSize(target).height,
+        greaterThanOrEqualTo(48),
+        reason: '$key keeps a 48dp touch target',
+      );
+    }
   });
 }
