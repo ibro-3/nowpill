@@ -7,10 +7,11 @@ import 'package:file_picker/file_picker.dart';
 
 /// A disk-backed stand-in for the platform file picker in integration tests.
 ///
-/// The real Linux picker is a D-Bus portal dialog (not a mockable platform
-/// channel), so tests swap in this implementation of [FilePickerPlatform].
-/// Everything above it is the production path: Settings → BackupService →
-/// ExportService, real JSON bytes written to and read from real files.
+/// The real picker opens a platform dialog (a D-Bus portal on desktop, SAF on
+/// Android) that tests cannot drive, so they swap in this implementation of
+/// [FilePickerPlatform]. Everything above it is the production path:
+/// Settings → BackupService → ExportService, real JSON bytes written to and
+/// read from real files.
 ///
 /// Call [install] before booting the app; restore with [uninstall] afterwards.
 class DiskFilePicker extends FilePickerPlatform {

@@ -61,8 +61,8 @@ void main() {
   }
 
   // Screenshots are only supported when driven by `flutter drive` (the
-  // onScreenshot callback is registered there). Under `flutter test -d linux`
-  // the captureScreenshot channel has no implementation, so skip gracefully.
+  // onScreenshot callback is registered there). Plain `flutter test` runners,
+  // including the Android emulator job, have no capture handler, so skip.
   Future<void> screenshot(WidgetTester tester, String name) async {
     try {
       await binding.takeScreenshot(name);

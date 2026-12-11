@@ -20,7 +20,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Captures placeholder-data screenshots for every page in both themes.
 ///
-/// Run on Linux with:
+/// Needs a desktop runner (`-d linux`), which this repo no longer ships: add
+/// the Linux platform back with `flutter create --platforms=linux .` to run:
 ///   flutter test integration_test/screenshots_test.dart -d linux
 /// Raw PNGs land in /tmp/opencode/nowpill-shots; tool/compose_screenshots.py
 /// turns each light/dark pair into one diagonally split README asset.

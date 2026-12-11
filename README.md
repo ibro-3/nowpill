@@ -184,7 +184,7 @@ flutter drive --no-dds --driver=test_driver/integration_test.dart \
 ```
 
 CI (`.github/workflows/ci.yml`) runs analyze → format → build_runner → tests,
-then builds web + APK.
+then builds web + APK, and runs the integration tests on an Android emulator.
 
 Generated code (`*.g.dart`, `*.freezed.dart`, `*.drift.dart`) is gitignored;
 regenerate with `dart run build_runner build`.
