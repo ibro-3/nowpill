@@ -34,10 +34,11 @@ class HabitCard extends ConsumerWidget {
   final VoidCallback onCheckIn;
   final VoidCallback? onLogRelapse;
 
-  /// Whether the trailing action is offered at all.
+  /// Whether a quit habit's trailing relapse action is offered.
   ///
   /// The Today dashboard passes false while browsing another day: a visible
-  /// button whose handler is a no-op is worse than no button.
+  /// button whose handler is a no-op is worse than no button. Classic habits
+  /// keep their check pill either way.
   final bool showAction;
 
   /// Multi-select state supplied by the Habits screen.

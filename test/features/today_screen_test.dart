@@ -16,6 +16,7 @@ import 'package:nowpill/features/today/today_screen.dart';
 import 'package:nowpill/features/today/widgets/confetti_overlay.dart';
 import 'package:nowpill/features/today/widgets/floating_pills.dart';
 import 'package:nowpill/features/today/widgets/today_progress_ring.dart';
+import 'package:nowpill/features/today/widgets/week_day_carousel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
@@ -278,13 +279,11 @@ void main() {
     // No interactive check controls, only static state icons.
     expect(find.byType(CheckPill), findsNothing);
     expect(find.bySemanticsLabel('Check in Meditate'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(ValueKey('today-habit-$openId')),
-        matching: find.byIcon(M3EIcons.radio_button_unchecked),
-      ),
-      findsOneWidget,
+    final openStateIcon = find.descendant(
+      of: find.byKey(ValueKey('today-habit-$openId')),
+      matching: find.byIcon(M3EIcons.radio_button_unchecked),
     );
+    expect(openStateIcon, findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(ValueKey('today-habit-$doneId')),
@@ -294,7 +293,7 @@ void main() {
     );
 
     // Tapping the static icon records nothing.
-    await tester.tap(find.byIcon(M3EIcons.radio_button_unchecked));
+    await tester.tap(openStateIcon);
     await settle(tester);
     expect(await habits.getCheckins(openId), isEmpty);
     expect((await habits.getCheckins(doneId)).map((c) => c.date), [
@@ -356,6 +355,97 @@ void main() {
       findsNothing,
     );
     expect(await habits.getCheckins(id), isEmpty);
+    await cleanup(tester);
+  });
+
+  testWidgets('picking today from the carousel restores interactivity', (
+    tester,
+  ) async {
+    final id = await HabitRepository(db)
+        .create(name: 'Water', color: 0xFF00B4D8);
+    final checkPill = find.descendant(
+      of: find.byKey(ValueKey('today-habit-$id')),
+      matching: find.byType(CheckPill),
+    );
+    await pumpScreen(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TodayScreen)),
+    );
+    container
+        .read(selectedDayProvider.notifier)
+        .select(DateTime.now().subtract(const Duration(days: 1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(checkPill, findsNothing);
+
+    // The chip's callback must return to "following today" instead of pinning
+    // today's date, which isViewingTodayProvider would still read as another
+    // day.
+    tester
+        .widget<WeekDayCarousel>(find.byType(WeekDayCarousel))
+        .onSelect(DateTime.now());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(container.read(isViewingTodayProvider), isTrue);
+    expect(checkPill, findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('swiping a habit row is disabled on another day', (tester) async {
+    final habits = HabitRepository(db);
+    final id = await habits.create(name: 'Water', color: 0xFF00B4D8);
+    await pumpScreen(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TodayScreen)),
+    );
+    container
+        .read(selectedDayProvider.notifier)
+        .select(DateTime.now().subtract(const Duration(days: 1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final row = find.byKey(ValueKey('today-habit-$id'));
+    final dismissible = tester.widget<Dismissible>(
+      find.ancestor(of: row, matching: find.byType(Dismissible)),
+    );
+    expect(dismissible.direction, DismissDirection.none);
+
+    await tester.drag(row, const Offset(300, 0));
+    await settle(tester);
+    expect(await habits.getCheckins(id), isEmpty);
+    await cleanup(tester);
+  });
+
+  testWidgets('read-only habit rows render at 2x text', (tester) async {
+    final id = await HabitRepository(db)
+        .create(name: 'Water', color: 0xFF00B4D8);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(() => tester.platformDispatcher.textScaleFactorTestValue = 1.0);
+    tester.view.physicalSize = const Size(420, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      wrap(
+        const TodayScreen(),
+        overrides: [
+          selectedDayProvider.overrideWith(
+            () => _PinnedSelectedDay(DateTime(2026, 11, 29)),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('today-habit-$id')),
+        matching: find.byIcon(M3EIcons.radio_button_unchecked),
+      ),
+      findsOneWidget,
+    );
     await cleanup(tester);
   });
 }

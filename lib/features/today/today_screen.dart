@@ -492,9 +492,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                             child: WeekDayCarousel(
                               selectedDay: selectedDay,
                               firstWeekday: firstWeekday,
-                              onSelect: (day) => ref
-                                  .read(selectedDayProvider.notifier)
-                                  .select(day),
+                              // Picking the real today goes back to following
+                              // the clock: a pinned today's date would otherwise
+                              // read as "not today" and lock the dashboard.
+                              onSelect: (day) {
+                                final notifier = ref.read(
+                                  selectedDayProvider.notifier,
+                                );
+                                if (formatDate(day) ==
+                                    formatDate(DateTime.now())) {
+                                  notifier.resetToToday();
+                                } else {
+                                  notifier.select(day);
+                                }
+                              },
                               hasActivity: hasActivity,
                             ),
                           ),
@@ -1075,7 +1086,11 @@ class _TodayHabitTile extends StatelessWidget {
                   color: item.checkedToday
                       ? theme.colorScheme.primary
                       : theme.colorScheme.outline,
-                  semanticLabel: item.checkedToday ? l10n.completedLabel : null,
+                  // "Not done yet" is the existing pending-state copy; the
+                  // unchecked glyph should not be silent for screen readers.
+                  semanticLabel: item.checkedToday
+                      ? l10n.completedLabel
+                      : l10n.a11yHeatmapPending,
                 ),
               ),
             );

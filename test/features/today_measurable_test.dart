@@ -9,6 +9,7 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
+import 'package:nowpill/features/today/selected_day.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 
 import '../data/test_database.dart';
@@ -214,6 +215,38 @@ void main() {
       find.byKey(const Key('spring-progress-circular')),
     );
     expect(bar.value, 0.5);
+
+    await cleanup(tester);
+  });
+
+  testWidgets('browsing another day shows progress text without controls', (
+    tester,
+  ) async {
+    final id = await habits.create(
+      name: 'Water',
+      color: 0xFF00B4D8,
+      targetAmount: 8,
+    );
+    await habits.checkIn(
+      id,
+      formatDate(DateTime.now().subtract(const Duration(days: 1))),
+      amount: 3,
+    );
+    await pumpScreen(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TodayScreen)),
+    );
+    container
+        .read(selectedDayProvider.notifier)
+        .select(DateTime.now().subtract(const Duration(days: 1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Progress text stays; the stepper and the amount ring are controls.
+    expect(find.text('3 / 8'), findsOneWidget);
+    expect(find.byKey(ValueKey('amount-plus-$id')), findsNothing);
+    expect(find.byKey(ValueKey('amount-minus-$id')), findsNothing);
+    expect(find.byType(SpringWavyProgressBar), findsNothing);
 
     await cleanup(tester);
   });
