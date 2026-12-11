@@ -1477,6 +1477,10 @@
   "@chatOpenOriginal": {
     "description": "Screen-reader label for the quoted parent of a reply"
   },
+  "chatNoteActions": "Note actions",
+  "@chatNoteActions": {
+    "description": "Title of the long-press action sheet for a chat note"
+  },
   "chatCopy": "Copy",
   "@chatCopy": {
     "description": "Long-press action that copies a note's text to the clipboard"
@@ -1504,6 +1508,10 @@
   "voiceDiscard": "Discard",
   "@voiceDiscard": {
     "description": "Button that discards a voice memo draft and deletes its audio"
+  },
+  "voiceDiscardDraftTitle": "Discard draft?",
+  "@voiceDiscardDraftTitle": {
+    "description": "Dialog title asking whether a new recording replaces the pending voice memo draft"
   },
   "voiceTranscript": "Transcript",
   "@voiceTranscript": {

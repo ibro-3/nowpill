@@ -12,6 +12,7 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/features/chat/chat_providers.dart';
+import 'package:nowpill/features/chat/chat_screen.dart';
 import 'package:nowpill/features/chat/voice/voice_memo_service.dart';
 import 'package:nowpill/features/chat/voice/voice_playback.dart';
 import 'package:nowpill/main.dart';
@@ -87,6 +88,18 @@ class _FailingVoiceMemoRecorder extends _FakeVoiceMemoRecorder {
   @override
   Future<void> start(String path) async {
     throw StateError('microphone busy');
+  }
+}
+
+/// Holds [start] open until the test completes it, so a tab switch can land
+/// while the microphone is still opening.
+class _PendingStartVoiceMemoRecorder extends _FakeVoiceMemoRecorder {
+  final startCompleter = Completer<void>();
+
+  @override
+  Future<void> start(String path) async {
+    await startCompleter.future;
+    await super.start(path);
   }
 }
 
@@ -264,6 +277,35 @@ void main() {
     await cleanup(tester, db);
   });
 
+  testWidgets('bubble keys are pruned when a note is deleted', (tester) async {
+    final db = createTestDatabase();
+    await ChatRepository(db).create('first note');
+    await ChatRepository(db).create('second note');
+    await boot(tester, db);
+
+    int bubbleKeys() =>
+        (tester.state(find.byType(ChatScreen)) as dynamic).debugBubbleKeyCount
+            as int;
+    expect(bubbleKeys(), 2);
+
+    await tester.longPress(find.text('first note'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('chat-action-delete')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.widgetWithText(M3EButton, 'Delete').last);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      bubbleKeys(),
+      1,
+      reason: 'a key for a note that left the stream only leaks memory',
+    );
+
+    await cleanup(tester, db);
+  });
+
   testWidgets('a reply whose parent was deleted renders without a quote', (
     tester,
   ) async {
@@ -327,6 +369,56 @@ void main() {
     await cleanup(tester, db);
   });
 
+  testWidgets('tapping a quote whose parent is off-screen opens the original', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final repo = ChatRepository(db);
+    await repo.create('the original note');
+    final parent = (await repo.getAll()).single;
+    // Enough notes that the parent scrolls out of the list and its bubble
+    // is no longer built (the ListView only keeps what is near the viewport).
+    for (var i = 0; i < 30; i++) {
+      await repo.create('filler note $i');
+    }
+    await repo.create('a reply far below', parentUuid: parent.uuid);
+
+    await boot(tester, db);
+
+    // The lazy list estimates its extent from built children, so a single
+    // jump can stop short of the real bottom; scroll until the reply is
+    // actually laid out.
+    final chatList = find.byType(ListView).last;
+    await tester.scrollUntilVisible(
+      find.text('a reply far below'),
+      300,
+      scrollable: find.descendant(
+        of: chatList,
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pump();
+
+    final reply = (await repo.getAll()).firstWhere(
+      (note) => note.body == 'a reply far below',
+    );
+    expect(find.byKey(const ValueKey('chat-quote-fallback')), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey('chat-quote-${reply.uuid}')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final fallback = find.byKey(const ValueKey('chat-quote-fallback'));
+    expect(
+      fallback,
+      findsOneWidget,
+      reason: 'an unbuilt parent still opens from the quote',
+    );
+    expect(tester.widget<Text>(fallback).data, 'the original note');
+
+    await cleanup(tester, db);
+  });
+
   testWidgets('swiping a bubble left starts a reply', (tester) async {
     final db = createTestDatabase();
     await boot(tester, db);
@@ -382,6 +474,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(copied, 'remember the milk');
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('the action sheet has a generic title, not the note body', (
+    tester,
+  ) async {
+    // The sheet title is only painted by the adaptive side sheet, so open
+    // the app wide enough for that presentation.
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final db = createTestDatabase();
+    await boot(tester, db);
+
+    await tester.enterText(find.byType(M3ETextField), 'private thought');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.longPress(find.text('private thought'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Note actions'), findsOneWidget);
+    expect(
+      find.text('private thought'),
+      findsOneWidget,
+      reason: 'the body stays in the bubble and is not repeated as the title',
+    );
 
     await cleanup(tester, db);
   });
@@ -551,15 +674,16 @@ void main() {
     await cleanup(tester, db);
   });
 
-  testWidgets('the mic is disabled while a draft is pending', (tester) async {
+  testWidgets('the mic asks before replacing a draft', (tester) async {
     final db = createTestDatabase();
     final voiceDir = createVoiceDirectory();
+    final recorder = _FakeVoiceMemoRecorder();
     await boot(
       tester,
       db,
       overrides: voiceOverrides(
         voiceDir: voiceDir,
-        recorder: _FakeVoiceMemoRecorder(),
+        recorder: recorder,
         transcriber: _FakeVoiceMemoTranscriber(),
       ),
     );
@@ -570,19 +694,34 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-
     expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
-    final mic = tester.widget<M3EIconButton>(
-      find.descendant(
-        of: find.byKey(const ValueKey('chat-mic')),
-        matching: find.byType(M3EIconButton),
-      ),
-    );
-    expect(
-      mic.onPressed,
-      isNull,
-      reason: 'a new recording would destroy the pending draft',
-    );
+
+    // Cancel keeps the pending draft and starts nothing.
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Discard draft?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(M3EButton, 'Cancel').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(recorder.started, hasLength(1));
+    expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
+
+    // Confirming replaces the draft with a fresh recording.
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.widgetWithText(M3EButton, 'Discard').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.started, hasLength(2));
+    expect(find.byKey(const ValueKey('chat-draft')), findsNothing);
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('chat-record-cancel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     await cleanup(tester, db);
   });
@@ -715,6 +854,48 @@ void main() {
       findsNothing,
       reason: 'the recording state was reset, not just hidden',
     );
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('leaving the branch while the mic opens still cancels', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final recorder = _PendingStartVoiceMemoRecorder();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: recorder,
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsNothing);
+
+    // The branch leaves while recorder.start is still opening the mic, so
+    // the TickerMode listener cannot cancel: _recording is not set yet.
+    await tester.tap(find.text('Today').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    recorder.startCompleter.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.cancels, 1, reason: 'the mic must not stay open offstage');
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsNothing);
+
+    await tester.tap(find.text('To me').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsNothing);
 
     await cleanup(tester, db);
   });

@@ -181,7 +181,9 @@ class _QuoteBlock extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         button: onTapParent != null,
-        label: l10n.chatOpenOriginal,
+        // Only name the action when the quote can actually open something;
+        // an inert quote should not promise a tap that does nothing.
+        label: onTapParent == null ? null : l10n.chatOpenOriginal,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTapParent,

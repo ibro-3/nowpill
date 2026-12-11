@@ -236,9 +236,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Starts a recording, first confirming when one would replace a draft.
+  Future<void> _onMicTap() async {
+    if (_draft != null) {
+      final replace = await _confirmReplaceDraft();
+      if (!replace || !mounted) return;
+    }
+    await _startRecording();
+  }
+
+  /// Asks before a new recording throws away the pending voice draft.
+  Future<bool> _confirmReplaceDraft() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await M3EDialog.show<bool>(
+      context,
+      dialog: M3EDialog(
+        title: l10n.voiceDiscardDraftTitle,
+        actions: [
+          M3EButton(
+            style: M3EButtonStyle.text,
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(false),
+            label: Text(l10n.cancel),
+          ),
+          M3EButton(
+            style: M3EButtonStyle.text,
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(true),
+            label: Text(l10n.voiceDiscard),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return false;
+    await _discardDraft();
+    return true;
+  }
+
   Future<void> _startRecording() async {
-    // A draft owns the composer until it is sent or discarded; the mic is
-    // disabled rather than silently throwing the memo away.
+    // A draft owns the composer until it is sent or discarded.
     if (_recording || _startingRecording || _draft != null) return;
     // Set before the first await: a second tap must not open a second mic.
     setState(() => _startingRecording = true);
@@ -269,6 +305,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _openingVoicePath = null;
       if (!mounted) {
         // The screen left while the mic opened: stop and drop the file.
+        try {
+          await recorder.cancel();
+        } catch (_) {
+          // Nothing to cancel.
+        }
+        _deleteVoiceFile(path);
+        return;
+      }
+      if (!(_tickerMode?.value.enabled ?? true)) {
+        // The branch left the stage while the mic was opening, so the
+        // TickerMode listener could not cancel: _recording was not set yet.
+        // Never keep a recording running where its UI cannot be seen.
         try {
           await recorder.cancel();
         } catch (_) {
@@ -446,7 +494,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final l10n = AppLocalizations.of(context);
     final action = await M3EBottomSheet.showAdaptive<_NoteAction>(
       context,
-      title: note.body,
+      title: l10n.chatNoteActions,
       initialValue: M3EBottomSheetValue.expanded,
       builder: (sheetContext) => Material(
         type: MaterialType.transparency,
@@ -519,6 +567,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final snapshot = await ref
         .read(chatRepositoryProvider)
         .deleteWithUndo(note.id);
+    _bubbleKeys.remove(note.uuid);
     if (!mounted) return;
     if (_replyTo?.uuid == note.uuid) setState(() => _replyTo = null);
     showDeleteUndo(context, ref, snapshot);
@@ -527,12 +576,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   GlobalKey _bubbleKey(String uuid) =>
       _bubbleKeys.putIfAbsent(uuid, GlobalKey.new);
 
-  /// Jumps to the parent bubble and flashes it so the eye can land on it.
-  void _jumpToParent(ChatNote child) {
-    final parentUuid = child.parentUuid;
-    if (parentUuid == null) return;
-    final target = _bubbleKeys[parentUuid]?.currentContext;
-    if (target == null) return;
+  /// How many bubble keys are retained; the map must track the stream.
+  @visibleForTesting
+  int get debugBubbleKeyCount => _bubbleKeys.length;
+
+  /// Opens the note a reply quotes.
+  ///
+  /// When the parent bubble is on screen this scrolls to it and flashes it;
+  /// when the list has let it go (deleted from the viewport, not the stream)
+  /// a small sheet shows the original instead of doing nothing.
+  Future<void> _openParent(ChatNote parent) async {
+    final target = _bubbleKeys[parent.uuid]?.currentContext;
+    if (target == null) {
+      await _showParentPreview(parent);
+      return;
+    }
     Scrollable.ensureVisible(
       target,
       alignment: 0.5,
@@ -541,7 +599,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           : const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
-    _flashBubble(parentUuid);
+    _flashBubble(parent.uuid);
+  }
+
+  /// Shows the quoted parent's body when its bubble is not in the list.
+  Future<void> _showParentPreview(ChatNote parent) {
+    final theme = M3ETheme.of(context);
+    return M3EBottomSheet.show<void>(
+      context,
+      initialValue: M3EBottomSheetValue.expanded,
+      builder: (sheetContext) => Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 24),
+            child: Text(
+              parent.body,
+              key: const ValueKey('chat-quote-fallback'),
+              style: theme.typography.baseline.bodyMedium.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _flashBubble(String uuid) {
@@ -573,6 +655,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       for (final group in vm.groups)
         for (final note in group.notes) note.uuid: note,
     };
+    // Keys outlive the widgets they name: drop entries for notes that left
+    // the stream so the map stays in step with what is on screen.
+    _bubbleKeys.removeWhere((uuid, _) => !byUuid.containsKey(uuid));
 
     // The stream arrives asynchronously: keep the newest note in view the
     // first time data lands, without fighting the user afterwards.
@@ -630,7 +715,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                       onTapParent:
                                           byUuid[note.parentUuid] == null
                                           ? null
-                                          : () => _jumpToParent(note),
+                                          : () => _openParent(
+                                              byUuid[note.parentUuid]!,
+                                            ),
                                       onLongPress: () => _showNoteActions(note),
                                       onReply: () =>
                                           setState(() => _replyTo = note),
@@ -663,11 +750,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             hasText: _hasText,
             onSend: _send,
             canRecordVoice: canRecordVoice,
-            // A pending draft must be sent or discarded first: a new
-            // recording would silently destroy its audio.
-            onMicTap: _recording || _startingRecording || _draft != null
-                ? null
-                : _startRecording,
+            // Recording owns the mic; a pending voice draft is asked about
+            // rather than silently blocking a new recording.
+            onMicTap: _recording || _startingRecording ? null : _onMicTap,
             replyingTo: _replyTo,
             onCancelReply: () => setState(() => _replyTo = null),
           ),

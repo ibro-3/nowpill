@@ -192,6 +192,7 @@ class _ReplyStrip extends StatelessWidget {
             key: const ValueKey('chat-cancel-reply'),
             icon: const Icon(M3EIcons.close),
             tooltip: l10n.chatCancelReply,
+            semanticLabel: l10n.chatCancelReply,
             onPressed: onCancel,
           ),
         ],
