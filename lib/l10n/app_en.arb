@@ -1529,6 +1529,10 @@
   "@voiceSendFailed": {
     "description": "Snackbar when saving a voice memo fails"
   },
+  "voiceRecordFailed": "Could not start recording",
+  "@voiceRecordFailed": {
+    "description": "Snackbar when the microphone or recorder fails to start"
+  },
   "searchNotes": "Notes",
   "settingsUpdates": "Updates",
   "updateCheckMode": "Check for updates",

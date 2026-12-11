@@ -934,6 +934,7 @@
   "voiceUnavailable": "Áudio indisponível neste dispositivo",
   "voicePermissionDenied": "É preciso acesso ao microfone para gravar notas de voz",
   "voiceSendFailed": "Não foi possível enviar a nota de voz",
+  "voiceRecordFailed": "Não foi possível iniciar a gravação",
   "searchNotes": "Notas",
   "settingsUpdates": "Atualizações",
   "updateCheckMode": "Verificar atualizações",

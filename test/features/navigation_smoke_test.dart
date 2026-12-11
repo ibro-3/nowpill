@@ -1,16 +1,32 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:nowpill/core/router/app_router.dart';
+import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
+import 'package:nowpill/features/chat/chat_providers.dart';
+import 'package:nowpill/features/chat/voice/voice_playback.dart';
 import 'package:nowpill/features/habits/archived_habits_screen.dart';
 import 'package:nowpill/features/planner/planner_sheet.dart';
 import 'package:nowpill/main.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
+
+/// Counts stops so a tab switch can be asserted without real audio.
+class _SpyPlaybackController extends VoicePlaybackController {
+  int stops = 0;
+
+  @override
+  Future<void> stop() async {
+    stops++;
+  }
+}
 
 /// IA cohesion: every feature has one canonical home.
 ///
@@ -97,6 +113,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(PlannerSheet), findsOneWidget);
+  });
+
+  testWidgets('leaving the To me branch stops voice playback', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final voiceDir = Directory.systemTemp.createTempSync('nowpill-voice-nav');
+    addTearDown(() {
+      if (voiceDir.existsSync()) voiceDir.deleteSync(recursive: true);
+    });
+    final path = p.join(voiceDir.path, 'memo.m4a');
+    File(path).writeAsBytesSync([0, 1, 2]);
+
+    final db = createTestDatabase();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await db.close();
+    });
+    await ChatRepository(
+      db,
+    ).create('memo text', audioPath: path, transcript: 'memo text');
+
+    final spy = _SpyPlaybackController();
+    addTearDown(spy.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          voiceMemoDirectoryProvider.overrideWith(
+            (ref) async => voiceDir.path,
+          ),
+          voicePlaybackProvider.overrideWithValue(spy),
+        ],
+        child: const NowPillApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(M3ENavigationBar),
+        matching: find.text('To me'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(ValueKey('voice-play-$path')), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(M3ENavigationBar),
+        matching: find.text('Today'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(spy.stops, 1, reason: 'leaving chat stops the shared player');
   });
 
   test('archived habits deep link still resolves to its own route', () {

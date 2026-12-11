@@ -60,6 +60,14 @@ class _FakeVoiceMemoTranscriber implements VoiceMemoTranscriber {
   Future<void> stop() async {}
 }
 
+/// Fails like a busy microphone so the error path can be asserted.
+class _FailingVoiceMemoRecorder extends _FakeVoiceMemoRecorder {
+  @override
+  Future<void> start(String path) async {
+    throw StateError('microphone busy');
+  }
+}
+
 /// Records what the UI asks the shared player to do without touching audio.
 class _SpyPlaybackController extends VoicePlaybackController {
   final toggled = <String>[];
@@ -454,6 +462,39 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-record-cancel')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a failed recorder start re-enables the mic and says why', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FailingVoiceMemoRecorder(),
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Could not start recording'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-record-stop')), findsNothing);
+    final mic = tester.widget<M3EIconButton>(
+      find.descendant(
+        of: find.byKey(const ValueKey('chat-mic')),
+        matching: find.byType(M3EIconButton),
+      ),
+    );
+    expect(mic.onPressed, isNotNull, reason: 'the mic is usable again');
 
     await cleanup(tester, db);
   });

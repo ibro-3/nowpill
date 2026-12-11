@@ -659,6 +659,7 @@
   "voiceUnavailable": "Audio no disponible en este dispositivo",
   "voicePermissionDenied": "Se necesita acceso al micrófono para grabar notas de voz",
   "voiceSendFailed": "No se pudo enviar la nota de voz",
+  "voiceRecordFailed": "No se pudo iniciar la grabación",
   "searchNotes": "Notas",
   "settingsUpdates": "Actualizaciones",
   "updateCheckMode": "Buscar actualizaciones",

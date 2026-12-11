@@ -934,6 +934,7 @@
   "voiceUnavailable": "الصوت غير متاح على هذا الجهاز",
   "voicePermissionDenied": "يلزم الوصول إلى الميكروفون لتسجيل المذكرات الصوتية",
   "voiceSendFailed": "تعذر إرسال المذكرة الصوتية",
+  "voiceRecordFailed": "تعذر بدء التسجيل",
   "searchNotes": "الملاحظات",
   "settingsUpdates": "التحديثات",
   "updateCheckMode": "التحقق من التحديثات",

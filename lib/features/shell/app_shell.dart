@@ -22,6 +22,7 @@ import '../../features/today/selected_day.dart';
 import '../../features/today/today_providers.dart';
 import '../../features/today/widgets/day_wrap_up_sheet.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../chat/voice/voice_playback.dart';
 
 /// Below this content height the rail would compete with the app bar, filter
 /// chips and composer for space (e.g. a landscape phone). Those windows keep
@@ -113,6 +114,9 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
+  /// Branch index of the To me (chat) destination.
+  static const int _chatBranch = 3;
+
   /// A wrap-up check is queued or the sheet is open; further triggers are
   /// ignored until it closes.
   bool _wrapUpCheckPending = false;
@@ -125,6 +129,28 @@ class _AppShellState extends ConsumerState<AppShell>
     // Opt-in health auto check-in: no-op unless a habit uses it and the
     // platform supports it (guarded inside the service).
     unawaited(ref.read(healthAutoCheckinProvider).run());
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The IndexedStack keeps the chat branch alive, so ChatScreen is never
+    // disposed on a tab switch and cannot stop its own playback. Stop it
+    // here, where the branch actually changes.
+    if (oldWidget.navigationShell.currentIndex == _chatBranch &&
+        widget.navigationShell.currentIndex != _chatBranch) {
+      _stopChatPlayback();
+    }
+  }
+
+  void _stopChatPlayback() {
+    try {
+      if (ref.read(voicePlaybackProvider.exists)) {
+        unawaited(ref.read(voicePlaybackProvider).stop());
+      }
+    } catch (_) {
+      // The provider container may already be tearing down.
+    }
   }
 
   /// Fire-and-forget daily snapshot (Phase 20). Guarded inside the service;

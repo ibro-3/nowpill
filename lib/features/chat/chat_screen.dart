@@ -252,6 +252,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         }
         _deleteVoiceFile(failedPath);
       }
+      if (mounted) {
+        M3ESnackbar.show(
+          context,
+          message: AppLocalizations.of(context).voiceRecordFailed,
+        );
+      }
       return;
     } finally {
       if (mounted) setState(() => _startingRecording = false);
