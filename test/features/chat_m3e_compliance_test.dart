@@ -80,6 +80,9 @@ void main() {
       ProviderScope(
         overrides: [
           allChatNotesProvider.overrideWith((ref) => Stream.value([note])),
+          // The mic only exists on mobile; offer it here so the 48dp target
+          // can be measured without faking a target platform.
+          voiceMemoAvailableProvider.overrideWithValue(true),
         ],
         child: MaterialApp(
           theme: ThemeData(useMaterial3: true),
@@ -97,6 +100,14 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+
+    final mic = find.byKey(const ValueKey('chat-mic'));
+    expect(mic, findsOneWidget);
+    expect(
+      tester.getSize(mic).height,
+      greaterThanOrEqualTo(48),
+      reason: 'the mic keeps a 48dp touch target',
+    );
 
     await tester.longPress(find.text('hello'));
     await tester.pump();

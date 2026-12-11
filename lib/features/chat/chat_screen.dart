@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
 
 import '../../core/format/app_format.dart';
 import '../../core/layout/window_size_builder.dart';
@@ -19,10 +22,13 @@ import '../shell/feature_placeholders.dart';
 import '../undo/undo_snackbar.dart';
 import 'chat_providers.dart';
 import 'chat_view_model.dart';
+import 'voice/voice_playback.dart';
 import 'widgets/chat_composer.dart';
 import 'widgets/chat_date_heading.dart';
 import 'widgets/chat_empty_state.dart';
 import 'widgets/note_card.dart';
+import 'widgets/voice_memo_player.dart';
+import 'widgets/voice_recorder_bar.dart';
 
 enum _NoteAction { reply, copy, delete }
 
@@ -52,6 +58,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Timer? _highlightTimer;
   bool _didInitialScroll = false;
 
+  /// The stopped recording waiting for Send or Discard.
+  _VoiceDraft? _draft;
+  bool _recording = false;
+  bool _stoppingRecording = false;
+  String? _recordingPath;
+  String _partialTranscript = '';
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +76,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     _didInitialScroll = ref.read(allChatNotesProvider).hasValue;
     _scheduleScrollToBottom(animate: false);
+    // Voice audio is device-local and never deleted with a note (undo must
+    // restore a playable memo), so orphaned files are swept on load.
+    unawaited(_sweepVoiceFiles());
     if (widget.autoFocusCompose) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _focus.requestFocus();
@@ -72,6 +88,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    if (_recording) {
+      final path = _recordingPath;
+      try {
+        unawaited(
+          ref.read(voiceMemoRecorderProvider).cancel().catchError((_) {}),
+        );
+        if (path != null) _deleteVoiceFile(path);
+      } catch (_) {
+        // The provider container may already be tearing down.
+      }
+    }
     _highlightTimer?.cancel();
     _controller.dispose();
     _focus.dispose();
@@ -115,6 +142,157 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (!mounted) return;
     setState(() => _replyTo = null);
     _scheduleScrollToBottom();
+  }
+
+  /// Deletes a voice file, ignoring one that is already gone or locked.
+  void _deleteVoiceFile(String path) {
+    try {
+      final file = File(path);
+      if (file.existsSync()) file.deleteSync();
+    } catch (_) {
+      // A file in use elsewhere stays; the next chat load sweeps it.
+    }
+  }
+
+  /// Removes voice files that no note references any more.
+  ///
+  /// Deleting a note deliberately keeps its audio for the undo window, so
+  /// this only runs when the chat opens.
+  Future<void> _sweepVoiceFiles() async {
+    try {
+      final directoryPath = await ref.read(voiceMemoDirectoryProvider.future);
+      final directory = Directory(directoryPath);
+      if (!directory.existsSync()) return;
+      final notes = await ref.read(chatRepositoryProvider).getAll();
+      final referenced = <String>{
+        for (final note in notes)
+          if (note.audioPath != null) note.audioPath!,
+      };
+      for (final entity in directory.listSync()) {
+        if (entity is! File || referenced.contains(entity.path)) continue;
+        try {
+          entity.deleteSync();
+        } catch (_) {
+          // Leave it for the next load rather than failing the sweep.
+        }
+      }
+    } catch (_) {
+      // No voice folder (or no path provider): the chat still works.
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (_recording) return;
+    final recorder = ref.read(voiceMemoRecorderProvider);
+    final allowed = await recorder.ensurePermission();
+    if (!allowed || !mounted) return;
+    // A new recording replaces an unsent draft; its audio would otherwise
+    // linger until the next sweep.
+    final previousDraft = _draft;
+    if (previousDraft != null) {
+      setState(() => _draft = null);
+      _deleteVoiceFile(previousDraft.path);
+    }
+    final directoryPath = await ref.read(voiceMemoDirectoryProvider.future);
+    if (!mounted) return;
+    Directory(directoryPath).createSync(recursive: true);
+    final path = p.join(directoryPath, '${const Uuid().v4()}.m4a');
+    await recorder.start(path);
+    if (!mounted) return;
+    setState(() {
+      _recording = true;
+      _recordingPath = path;
+      _partialTranscript = '';
+    });
+
+    // Transcription runs next to recording, best effort: a memo with no
+    // transcript is still a usable memo.
+    try {
+      final transcriber = ref.read(voiceMemoTranscriberProvider);
+      final ready = await transcriber.initialize();
+      if (!ready || !mounted || !_recording) return;
+      await transcriber.start((text, isFinal) {
+        if (!mounted || !_recording) return;
+        setState(() => _partialTranscript = text);
+      });
+    } catch (_) {
+      // The recorder keeps going; the draft simply has no subtext.
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    final path = _recordingPath;
+    if (path == null || _stoppingRecording) return;
+    _stoppingRecording = true;
+    try {
+      await ref.read(voiceMemoRecorderProvider).stop();
+    } catch (_) {
+      // Keep whatever the fake or device wrote.
+    }
+    try {
+      // The final speech result can arrive while this future settles.
+      await ref.read(voiceMemoTranscriberProvider).stop();
+    } catch (_) {
+      // Transcription is optional.
+    }
+    _stoppingRecording = false;
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _recordingPath = null;
+      _draft = _VoiceDraft(
+        path: path,
+        transcript: _partialTranscript.trim(),
+      );
+      _partialTranscript = '';
+    });
+  }
+
+  Future<void> _cancelRecording() async {
+    final path = _recordingPath;
+    setState(() {
+      _recording = false;
+      _recordingPath = null;
+      _partialTranscript = '';
+    });
+    try {
+      await ref.read(voiceMemoRecorderProvider).cancel();
+    } catch (_) {
+      // Nothing was recording on the device side.
+    }
+    try {
+      await ref.read(voiceMemoTranscriberProvider).stop();
+    } catch (_) {
+      // Transcription is optional.
+    }
+    if (path != null) _deleteVoiceFile(path);
+  }
+
+  Future<void> _sendDraft() async {
+    final draft = _draft;
+    if (draft == null) return;
+    await ref
+        .read(chatRepositoryProvider)
+        .create(
+          draft.transcript,
+          audioPath: draft.path,
+          transcript: draft.transcript,
+        );
+    if (!mounted) return;
+    setState(() => _draft = null);
+    _scheduleScrollToBottom();
+  }
+
+  Future<void> _discardDraft() async {
+    final draft = _draft;
+    if (draft == null) return;
+    setState(() => _draft = null);
+    try {
+      await ref.read(voicePlaybackProvider).stop();
+    } catch (_) {
+      // The player may already be gone with the screen.
+    }
+    _deleteVoiceFile(draft.path);
   }
 
   /// Opens detected links in the system browser. Unsupported schemes never
@@ -258,6 +436,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(chatViewModelProvider);
+    final canRecordVoice = ref.watch(voiceMemoAvailableProvider);
     final byUuid = {
       for (final group in vm.groups)
         for (final note in group.notes) note.uuid: note,
@@ -334,15 +513,118 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
           ),
+          if (_recording)
+            VoiceRecorderBar(
+              transcript: _partialTranscript,
+              onStop: _stopRecording,
+              onCancel: _cancelRecording,
+            )
+          else if (_draft case final draft?)
+            _VoiceDraftCard(
+              draft: draft,
+              onSend: _sendDraft,
+              onDiscard: _discardDraft,
+            ),
           ChatComposer(
             controller: _controller,
             focusNode: _focus,
             hasText: _hasText,
             onSend: _send,
+            canRecordVoice: canRecordVoice,
+            onMicTap: _recording ? null : _startRecording,
             replyingTo: _replyTo,
             onCancelReply: () => setState(() => _replyTo = null),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A stopped recording waiting for Send or Discard.
+class _VoiceDraft {
+  const _VoiceDraft({required this.path, required this.transcript});
+
+  final String path;
+  final String transcript;
+}
+
+/// Draft card above the composer: listen, read the transcript, then send or
+/// throw it away. Discarding deletes the audio file.
+class _VoiceDraftCard extends StatelessWidget {
+  const _VoiceDraftCard({
+    required this.draft,
+    required this.onSend,
+    required this.onDiscard,
+  });
+
+  final _VoiceDraft draft;
+  final VoidCallback onSend;
+  final VoidCallback onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = M3ETheme.of(context);
+    final l10n = AppLocalizations.of(context);
+
+    return Container(
+      key: const ValueKey('chat-draft'),
+      color: theme.colorScheme.surfaceContainer,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: M3ECard(
+            variant: M3ECardVariant.filled,
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                VoiceMemoPlayer(path: draft.path),
+                if (draft.transcript.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.voiceTranscript,
+                    style: theme.typography.baseline.labelSmall.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    draft.transcript,
+                    key: const ValueKey('chat-draft-transcript'),
+                    style: theme.typography.baseline.bodySmall.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+                // Wrap, not Row: the two labels must survive 2x text on a
+                // narrow phone without overflowing.
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      M3EButton(
+                        key: const ValueKey('chat-draft-discard'),
+                        style: M3EButtonStyle.text,
+                        onPressed: onDiscard,
+                        label: Text(l10n.voiceDiscard),
+                      ),
+                      M3EButton(
+                        key: const ValueKey('chat-draft-send'),
+                        onPressed: onSend,
+                        label: Text(l10n.voiceSend),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

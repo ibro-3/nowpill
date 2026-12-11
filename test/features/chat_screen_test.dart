@@ -1,15 +1,63 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
+import 'package:nowpill/features/chat/chat_providers.dart';
+import 'package:nowpill/features/chat/voice/voice_memo_service.dart';
 import 'package:nowpill/main.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
+
+/// Records to real files in the temp voice folder so discard and playback
+/// have something on disk to see, without touching a platform channel.
+class _FakeVoiceMemoRecorder implements VoiceMemoRecorder {
+  final started = <String>[];
+  int stops = 0;
+  int cancels = 0;
+  bool permission = true;
+
+  @override
+  Future<bool> ensurePermission() async => permission;
+
+  @override
+  Future<void> start(String path) async {
+    started.add(path);
+    File(path).createSync(recursive: true);
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+
+  @override
+  Future<void> cancel() async => cancels++;
+}
+
+class _FakeVoiceMemoTranscriber implements VoiceMemoTranscriber {
+  _FakeVoiceMemoTranscriber({this.available = true});
+
+  bool available;
+  String transcript = 'hello there';
+
+  @override
+  Future<bool> initialize() async => available;
+
+  @override
+  Future<void> start(void Function(String text, bool isFinal) onResult) async {
+    if (transcript.isNotEmpty) onResult(transcript, true);
+  }
+
+  @override
+  Future<void> stop() async {}
+}
 
 /// End-to-end widget coverage for the personal chat destination.
 void main() {
@@ -20,10 +68,14 @@ void main() {
     });
   });
 
-  Future<void> boot(WidgetTester tester, AppDatabase db) async {
+  Future<void> boot(
+    WidgetTester tester,
+    AppDatabase db, {
+    List<Override> overrides = const [],
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
         child: const NowPillApp(),
       ),
     );
@@ -34,6 +86,31 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  /// A real temp folder so voice files exist on disk like on a device.
+  ///
+  /// Synchronous on purpose: widget tests run in a fake-async zone where
+  /// awaited real file I/O never completes.
+  Directory createVoiceDirectory() {
+    final dir = Directory.systemTemp.createTempSync('nowpill-voice-test');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    return dir;
+  }
+
+  /// Provider overrides that make the voice flow runnable in a widget test.
+  List<Override> voiceOverrides({
+    required Directory voiceDir,
+    required VoiceMemoRecorder recorder,
+    required VoiceMemoTranscriber transcriber,
+    bool available = true,
+  }) => [
+    voiceMemoAvailableProvider.overrideWithValue(available),
+    voiceMemoRecorderProvider.overrideWithValue(recorder),
+    voiceMemoTranscriberProvider.overrideWithValue(transcriber),
+    voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
+  ];
 
   Future<void> cleanup(WidgetTester tester, AppDatabase db) async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -259,6 +336,237 @@ void main() {
     );
     await boot(tester, db);
     expect(tester.takeException(), isNull, reason: 'chat overflowed');
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a voice memo bubble renders without overflow at 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.platformDispatcher.textScaleFactorTestValue = 1.0);
+
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final path = p.join(voiceDir.path, 'memo.m4a');
+    File(path).writeAsBytesSync([0, 1, 2]);
+    final longText =
+        'A transcript long enough to wrap over several lines at twice the '
+        'text size inside a bubble that is most of the pane wide. ' *
+        3;
+    await ChatRepository(
+      db,
+    ).create(longText, audioPath: path, transcript: longText);
+
+    await boot(
+      tester,
+      db,
+      overrides: [
+        voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
+      ],
+    );
+    expect(tester.takeException(), isNull, reason: 'voice bubble overflowed');
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('record, stop, send a voice memo with transcript', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final recorder = _FakeVoiceMemoRecorder();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: recorder,
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      find.byKey(const ValueKey('chat-record-stop')),
+      findsOneWidget,
+      reason: 'recording starts and offers Stop',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
+    expect(find.text('hello there'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('chat-draft-send')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final notes = await ChatRepository(db).getAll();
+    expect(notes, hasLength(1));
+    expect(notes.single.transcript, 'hello there');
+    expect(notes.single.audioPath, isNotNull);
+    expect(p.dirname(notes.single.audioPath!), voiceDir.path);
+    expect(notes.single.audioPath, endsWith('.m4a'));
+    expect(File(notes.single.audioPath!).existsSync(), isTrue);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a failed transcript still sends the memo', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FakeVoiceMemoRecorder(),
+        transcriber: _FakeVoiceMemoTranscriber(available: false),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-draft-transcript')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('chat-draft-send')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final notes = await ChatRepository(db).getAll();
+    expect(notes, hasLength(1));
+    expect(notes.single.audioPath, isNotNull);
+    expect(notes.single.transcript, isNull);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('discarding a draft deletes its file and saves nothing', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final recorder = _FakeVoiceMemoRecorder();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: recorder,
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final path = recorder.started.single;
+    expect(File(path).existsSync(), isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('chat-draft-discard')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(File(path).existsSync(), isFalse);
+    expect(await ChatRepository(db).getAll(), isEmpty);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('the mic is hidden when voice is unsupported', (tester) async {
+    final db = createTestDatabase();
+    await boot(
+      tester,
+      db,
+      overrides: [voiceMemoAvailableProvider.overrideWithValue(false)],
+    );
+
+    expect(find.byKey(const ValueKey('chat-mic')), findsNothing);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a note with a missing audio file shows the transcript only', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    const missingPath = '/nowhere/gone.m4a';
+    await ChatRepository(db).create(
+      '',
+      audioPath: missingPath,
+      transcript: 'kept text',
+    );
+
+    await boot(tester, db);
+
+    expect(find.text('kept text'), findsOneWidget);
+    expect(find.byKey(const ValueKey('voice-play-$missingPath')), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('deleting a voice note keeps its file for undo', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final path = p.join(voiceDir.path, 'memo.m4a');
+    File(path).writeAsBytesSync([0, 1, 2, 3]);
+    await ChatRepository(
+      db,
+    ).create('memo text', audioPath: path, transcript: 'memo text');
+
+    await boot(
+      tester,
+      db,
+      overrides: [
+        voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
+      ],
+    );
+
+    expect(find.byKey(ValueKey('voice-play-$path')), findsOneWidget);
+
+    await tester.longPress(find.text('memo text'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('chat-action-delete')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.widgetWithText(M3EButton, 'Delete').last);
+    // The snackbar is inserted at the end of the first pump; a second one
+    // finishes its slide-in so the action is tappable.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      File(path).existsSync(),
+      isTrue,
+      reason: 'deleting a note must keep its audio for undo',
+    );
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(ValueKey('voice-play-$path')), findsOneWidget);
+    expect(File(path).existsSync(), isTrue);
+
     await cleanup(tester, db);
   });
 }

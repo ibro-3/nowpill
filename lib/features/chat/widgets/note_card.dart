@@ -6,6 +6,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/chat_links.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import 'voice_memo_player.dart';
 
 /// A single note in the thought stream, drawn as one of my chat bubbles.
 ///
@@ -53,6 +54,11 @@ class NoteCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final time = DateFormat.jm(locale).format(note.createdAt.toLocal());
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final transcript = note.transcript?.trim() ?? '';
+    final audioPath = note.audioPath;
+    // Audio is device-local: a note restored from another device keeps its
+    // transcript but has no file to play.
+    final hasAudio = audioPath != null && voiceFileExists(audioPath);
     final radius = BorderRadius.only(
       topLeft: const Radius.circular(16),
       topRight: const Radius.circular(16),
@@ -106,13 +112,31 @@ class NoteCard extends StatelessWidget {
                       parent: parent!,
                       onTapParent: onTapParent,
                     ),
-                  _LinkedBody(
-                    key: ValueKey('body-${note.uuid}'),
-                    body: note.body,
-                    onOpenLink: onOpenLink,
-                    l10n: AppLocalizations.of(context),
-                  ),
-                  const SizedBox(height: 6),
+                  if (hasAudio) ...[
+                    VoiceMemoPlayer(path: audioPath),
+                    const SizedBox(height: 8),
+                  ],
+                  // A saved memo stores its transcript as the body too (so
+                  // text search finds it); show it once, as the subtext.
+                  if (note.body.isNotEmpty && note.body != transcript) ...[
+                    _LinkedBody(
+                      key: ValueKey('body-${note.uuid}'),
+                      body: note.body,
+                      onOpenLink: onOpenLink,
+                      l10n: AppLocalizations.of(context),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  if (transcript.isNotEmpty) ...[
+                    Text(
+                      transcript,
+                      key: ValueKey('voice-transcript-${note.uuid}'),
+                      style: theme.typography.baseline.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   Semantics(
                     label: time,
                     child: Text(

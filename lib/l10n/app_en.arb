@@ -1485,6 +1485,42 @@
   "@chatCopied": {
     "description": "Snackbar confirming a note was copied to the clipboard"
   },
+  "voiceRecord": "Record voice memo",
+  "@voiceRecord": {
+    "description": "Tooltip for the microphone button that starts a voice memo"
+  },
+  "voiceStop": "Stop recording",
+  "@voiceStop": {
+    "description": "Tooltip for the button that stops recording a voice memo"
+  },
+  "voiceCancel": "Cancel recording",
+  "@voiceCancel": {
+    "description": "Tooltip for the button that cancels a voice recording"
+  },
+  "voiceSend": "Send voice memo",
+  "@voiceSend": {
+    "description": "Button that sends the recorded voice memo draft"
+  },
+  "voiceDiscard": "Discard",
+  "@voiceDiscard": {
+    "description": "Button that discards a voice memo draft and deletes its audio"
+  },
+  "voiceTranscript": "Transcript",
+  "@voiceTranscript": {
+    "description": "Label above the speech-to-text transcript of a voice memo"
+  },
+  "voicePlay": "Play",
+  "@voicePlay": {
+    "description": "Tooltip for the play button of a voice memo"
+  },
+  "voicePause": "Pause",
+  "@voicePause": {
+    "description": "Tooltip for the pause button of a voice memo"
+  },
+  "voiceUnavailable": "Audio unavailable on this device",
+  "@voiceUnavailable": {
+    "description": "Shown when a voice memo's audio file is missing on this device"
+  },
   "searchNotes": "Notes",
   "settingsUpdates": "Updates",
   "updateCheckMode": "Check for updates",

@@ -23,6 +23,8 @@ class ChatComposer extends StatelessWidget {
     required this.focusNode,
     required this.hasText,
     required this.onSend,
+    this.canRecordVoice = false,
+    this.onMicTap,
     this.replyingTo,
     this.onCancelReply,
     this.onChanged,
@@ -33,6 +35,12 @@ class ChatComposer extends StatelessWidget {
   final FocusNode focusNode;
   final bool hasText;
   final VoidCallback onSend;
+
+  /// Whether the microphone button is offered (Android and iOS only).
+  final bool canRecordVoice;
+
+  /// Starts a voice memo; null disables the mic while one is recording.
+  final VoidCallback? onMicTap;
 
   /// The note being answered; null hides the reply strip.
   final ChatNote? replyingTo;
@@ -85,6 +93,20 @@ class ChatComposer extends StatelessWidget {
                       showCounter: false,
                     ),
                   ),
+                  if (canRecordVoice) ...[
+                    const SizedBox(width: 8),
+                    Padding(
+                      // Align the 48dp target with the first line of the field.
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: AppIconButton(
+                        key: const ValueKey('chat-mic'),
+                        size: M3EIconButtonSize.sm,
+                        icon: const Icon(M3EIcons.mic),
+                        tooltip: l10n.voiceRecord,
+                        onPressed: onMicTap,
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 8),
                   Padding(
                     // Align the 48dp target with the first line of the field.
