@@ -1477,6 +1477,14 @@
   "@chatOpenOriginal": {
     "description": "Screen-reader label for the quoted parent of a reply"
   },
+  "chatCopy": "Copy",
+  "@chatCopy": {
+    "description": "Long-press action that copies a note's text to the clipboard"
+  },
+  "chatCopied": "Copied to clipboard",
+  "@chatCopied": {
+    "description": "Snackbar confirming a note was copied to the clipboard"
+  },
   "searchNotes": "Notes",
   "settingsUpdates": "Updates",
   "updateCheckMode": "Check for updates",

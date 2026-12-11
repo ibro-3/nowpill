@@ -18,6 +18,7 @@ class NoteCard extends StatelessWidget {
   const NoteCard({
     required this.note,
     required this.onLongPress,
+    required this.onReply,
     required this.onOpenLink,
     this.parent,
     this.onTapParent,
@@ -34,6 +35,9 @@ class NoteCard extends StatelessWidget {
 
   /// Opens the long-press action sheet.
   final VoidCallback onLongPress;
+
+  /// Starts a reply to this note (also triggered by swiping it end-ward).
+  final VoidCallback onReply;
 
   /// Scrolls to [parent]. Null when the parent is gone or not loaded.
   final VoidCallback? onTapParent;
@@ -63,40 +67,63 @@ class NoteCard extends StatelessWidget {
           // 82% of the pane, not the window: the stream is capped at 640dp on
           // wide layouts but the bubble should still leave a gutter.
           constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.82),
-          child: M3ECard(
-            variant: M3ECardVariant.filled,
-            borderRadius: radius,
-            border: highlighted
-                ? BorderSide(color: theme.colorScheme.primary, width: 2)
-                : null,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            onLongPress: onLongPress,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (parent != null)
-                  _QuoteBlock(
-                    childUuid: note.uuid,
-                    parent: parent!,
-                    onTapParent: onTapParent,
+          // Swiping end-ward replies and springs back: confirmDismiss always
+          // returns false, so the bubble never leaves the stream. endToStart
+          // mirrors in RTL, so the gesture is "toward the start" everywhere.
+          child: Dismissible(
+            key: ValueKey('reply-swipe-${note.uuid}'),
+            direction: DismissDirection.endToStart,
+            confirmDismiss: (_) async {
+              onReply();
+              return false;
+            },
+            background: Container(
+              alignment: AlignmentDirectional.centerEnd,
+              padding: const EdgeInsetsDirectional.only(end: 20),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: radius,
+              ),
+              child: Icon(
+                M3EIcons.reply,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
+            child: M3ECard(
+              variant: M3ECardVariant.filled,
+              borderRadius: radius,
+              border: highlighted
+                  ? BorderSide(color: theme.colorScheme.primary, width: 2)
+                  : null,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              onLongPress: onLongPress,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (parent != null)
+                    _QuoteBlock(
+                      childUuid: note.uuid,
+                      parent: parent!,
+                      onTapParent: onTapParent,
+                    ),
+                  _LinkedBody(
+                    key: ValueKey('body-${note.uuid}'),
+                    body: note.body,
+                    onOpenLink: onOpenLink,
+                    l10n: AppLocalizations.of(context),
                   ),
-                _LinkedBody(
-                  key: ValueKey('body-${note.uuid}'),
-                  body: note.body,
-                  onOpenLink: onOpenLink,
-                  l10n: AppLocalizations.of(context),
-                ),
-                const SizedBox(height: 6),
-                Semantics(
-                  label: time,
-                  child: Text(
-                    time,
-                    style: theme.typography.baseline.labelSmall.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 6),
+                  Semantics(
+                    label: time,
+                    child: Text(
+                      time,
+                      style: theme.typography.baseline.labelSmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

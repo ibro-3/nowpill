@@ -921,6 +921,8 @@
   "chatReplyingTo": "Respondendo a",
   "chatCancelReply": "Cancelar resposta",
   "chatOpenOriginal": "Abrir nota original",
+  "chatCopy": "Copiar",
+  "chatCopied": "Copiado para a área de transferência",
   "searchNotes": "Notas",
   "settingsUpdates": "Atualizações",
   "updateCheckMode": "Verificar atualizações",

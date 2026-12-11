@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,6 +179,65 @@ void main() {
       lessThan(tester.getTopLeft(find.text('answer')).dy),
       reason: 'the quote sits above the reply body',
     );
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('swiping a bubble left starts a reply', (tester) async {
+    final db = createTestDatabase();
+    await boot(tester, db);
+
+    await tester.enterText(find.byType(M3ETextField), 'first');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.drag(find.text('first'), const Offset(-300, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Replying to'), findsOneWidget);
+    // One body in the bubble (it stays in the stream) and one in the strip.
+    expect(find.text('first'), findsNWidgets(2));
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('long-press menu copies the note body', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final args = call.arguments;
+          if (args is Map) copied = args['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    final db = createTestDatabase();
+    await boot(tester, db);
+
+    await tester.enterText(find.byType(M3ETextField), 'remember the milk');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.longPress(find.text('remember the milk'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('chat-action-copy')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(copied, 'remember the milk');
 
     await cleanup(tester, db);
   });

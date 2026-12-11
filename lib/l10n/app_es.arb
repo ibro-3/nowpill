@@ -646,6 +646,8 @@
   "chatReplyingTo": "Respondiendo a",
   "chatCancelReply": "Cancelar respuesta",
   "chatOpenOriginal": "Abrir nota original",
+  "chatCopy": "Copiar",
+  "chatCopied": "Copiado al portapapeles",
   "searchNotes": "Notas",
   "settingsUpdates": "Actualizaciones",
   "updateCheckMode": "Buscar actualizaciones",

@@ -921,6 +921,8 @@
   "chatReplyingTo": "الرد على",
   "chatCancelReply": "إلغاء الرد",
   "chatOpenOriginal": "فتح الملاحظة الأصلية",
+  "chatCopy": "نسخ",
+  "chatCopied": "تم النسخ إلى الحافظة",
   "searchNotes": "الملاحظات",
   "settingsUpdates": "التحديثات",
   "updateCheckMode": "التحقق من التحديثات",

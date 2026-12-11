@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +24,7 @@ import 'widgets/chat_date_heading.dart';
 import 'widgets/chat_empty_state.dart';
 import 'widgets/note_card.dart';
 
-enum _NoteAction { reply, delete }
+enum _NoteAction { reply, copy, delete }
 
 /// Personal chat: a private, offline stream of notes to yourself.
 ///
@@ -150,6 +151,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onTap: () => Navigator.of(sheetContext).pop(_NoteAction.reply),
               ),
               ListTile(
+                key: const ValueKey('chat-action-copy'),
+                leading: const Icon(M3EIcons.content_copy),
+                title: Text(l10n.chatCopy),
+                onTap: () => Navigator.of(sheetContext).pop(_NoteAction.copy),
+              ),
+              ListTile(
                 key: const ValueKey('chat-action-delete'),
                 leading: const Icon(M3EIcons.delete_outlined),
                 title: Text(l10n.chatDelete),
@@ -165,6 +172,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       case _NoteAction.reply:
         setState(() => _replyTo = note);
         _focus.requestFocus();
+      case _NoteAction.copy:
+        await Clipboard.setData(ClipboardData(text: note.body));
+        if (mounted) {
+          M3ESnackbar.show(context, message: l10n.chatCopied);
+        }
       case _NoteAction.delete:
         await _confirmDelete(note);
     }
@@ -309,6 +321,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                           ? null
                                           : () => _jumpToParent(note),
                                       onLongPress: () => _showNoteActions(note),
+                                      onReply: () =>
+                                          setState(() => _replyTo = note),
                                       onOpenLink: _openLink,
                                     ),
                                   ),
