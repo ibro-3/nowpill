@@ -636,6 +636,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                           onCheckIn: () {},
                                           onLogRelapse: () =>
                                               _logRelapse(habit.id),
+                                          showAction: interactive,
                                         ),
                                       ),
                                     const SizedBox(height: 12),

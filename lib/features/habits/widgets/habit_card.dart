@@ -23,6 +23,7 @@ class HabitCard extends ConsumerWidget {
     required this.onTap,
     required this.onCheckIn,
     this.onLogRelapse,
+    this.showAction = true,
     this.selected = false,
     this.onLongPress,
     super.key,
@@ -32,6 +33,12 @@ class HabitCard extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onCheckIn;
   final VoidCallback? onLogRelapse;
+
+  /// Whether the trailing action is offered at all.
+  ///
+  /// The Today dashboard passes false while browsing another day: a visible
+  /// button whose handler is a no-op is worse than no button.
+  final bool showAction;
 
   /// Multi-select state supplied by the Habits screen.
   final bool selected;
@@ -150,21 +157,24 @@ class HabitCard extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(width: 12),
-          if (isQuit)
-            Semantics(
-              button: true,
-              label: AppLocalizations.of(context).logRelapseFor(habit.name),
-              child: AppIconButton(
-                variant: M3EIconButtonVariant.standard,
-                // Relapse is an error state, not the habit's brand color:
-                // light accents on a light surface fail graphic contrast.
-                icon: Icon(M3EIcons.error, color: theme.colorScheme.error),
-                tooltip: AppLocalizations.of(context).logRelapse,
-                onPressed: onLogRelapse ?? onCheckIn,
+          if (isQuit) ...[
+            if (showAction) ...[
+              const SizedBox(width: 12),
+              Semantics(
+                button: true,
+                label: AppLocalizations.of(context).logRelapseFor(habit.name),
+                child: AppIconButton(
+                  variant: M3EIconButtonVariant.standard,
+                  // Relapse is an error state, not the habit's brand color:
+                  // light accents on a light surface fail graphic contrast.
+                  icon: Icon(M3EIcons.error, color: theme.colorScheme.error),
+                  tooltip: AppLocalizations.of(context).logRelapse,
+                  onPressed: onLogRelapse ?? onCheckIn,
+                ),
               ),
-            )
-          else
+            ],
+          ] else ...[
+            const SizedBox(width: 12),
             CheckPill(
               checked: checkedToday,
               activeColor: color,
@@ -173,6 +183,7 @@ class HabitCard extends ConsumerWidget {
                   ? AppLocalizations.of(context).undoCheckInHabit(habit.name)
                   : AppLocalizations.of(context).checkInHabit(habit.name),
             ),
+          ],
         ],
       ),
     );

@@ -303,6 +303,32 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('quit habit relapse action is hidden on a past day', (
+    tester,
+  ) async {
+    final id = await HabitRepository(db)
+        .create(name: 'Quit', color: 0xFFFF6B5E, kind: HabitKind.quit);
+    final quitCard = find.byKey(ValueKey('today-quit-$id'));
+    final relapseIcon = find.descendant(
+      of: quitCard,
+      matching: find.byIcon(M3EIcons.error),
+    );
+    await pumpScreen(tester);
+    expect(relapseIcon, findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TodayScreen)),
+    );
+    container
+        .read(selectedDayProvider.notifier)
+        .select(DateTime.now().subtract(const Duration(days: 1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(relapseIcon, findsNothing);
+    await cleanup(tester);
+  });
+
   testWidgets('the redundant Habits section heading is gone', (tester) async {
     await HabitRepository(db).create(name: 'Water', color: 0xFF00B4D8);
     await pumpScreen(tester);
