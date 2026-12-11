@@ -932,6 +932,8 @@
   "voicePlay": "Reproduzir",
   "voicePause": "Pausar",
   "voiceUnavailable": "Áudio indisponível neste dispositivo",
+  "voicePermissionDenied": "É preciso acesso ao microfone para gravar notas de voz",
+  "voiceSendFailed": "Não foi possível enviar a nota de voz",
   "searchNotes": "Notas",
   "settingsUpdates": "Atualizações",
   "updateCheckMode": "Verificar atualizações",

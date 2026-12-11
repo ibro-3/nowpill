@@ -932,6 +932,8 @@
   "voicePlay": "تشغيل",
   "voicePause": "إيقاف مؤقت",
   "voiceUnavailable": "الصوت غير متاح على هذا الجهاز",
+  "voicePermissionDenied": "يلزم الوصول إلى الميكروفون لتسجيل المذكرات الصوتية",
+  "voiceSendFailed": "تعذر إرسال المذكرة الصوتية",
   "searchNotes": "الملاحظات",
   "settingsUpdates": "التحديثات",
   "updateCheckMode": "التحقق من التحديثات",

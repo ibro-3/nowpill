@@ -61,6 +61,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// The stopped recording waiting for Send or Discard.
   _VoiceDraft? _draft;
   bool _recording = false;
+  bool _startingRecording = false;
   bool _stoppingRecording = false;
   String? _recordingPath;
   String _partialTranscript = '';
@@ -94,10 +95,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         unawaited(
           ref.read(voiceMemoRecorderProvider).cancel().catchError((_) {}),
         );
+        unawaited(
+          ref.read(voiceMemoTranscriberProvider).stop().catchError((_) {}),
+        );
         if (path != null) _deleteVoiceFile(path);
       } catch (_) {
         // The provider container may already be tearing down.
       }
+    }
+    // The playback provider is app-scoped; leaving the chat stops the audio.
+    try {
+      if (ref.read(voicePlaybackProvider.exists)) {
+        unawaited(ref.read(voicePlaybackProvider).stop());
+      }
+    } catch (_) {
+      // The provider container may already be tearing down.
     }
     _highlightTimer?.cancel();
     _controller.dispose();
@@ -182,28 +194,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _startRecording() async {
-    if (_recording) return;
+    if (_recording || _startingRecording) return;
+    // Set before the first await: a second tap must not open a second mic.
+    setState(() => _startingRecording = true);
     final recorder = ref.read(voiceMemoRecorderProvider);
-    final allowed = await recorder.ensurePermission();
-    if (!allowed || !mounted) return;
-    // A new recording replaces an unsent draft; its audio would otherwise
-    // linger until the next sweep.
-    final previousDraft = _draft;
-    if (previousDraft != null) {
-      setState(() => _draft = null);
-      _deleteVoiceFile(previousDraft.path);
+    final l10n = AppLocalizations.of(context);
+    String? path;
+    try {
+      final allowed = await recorder.ensurePermission();
+      if (!allowed) {
+        if (mounted) {
+          M3ESnackbar.show(context, message: l10n.voicePermissionDenied);
+        }
+        return;
+      }
+      if (!mounted) return;
+      // A new recording replaces an unsent draft; its audio would otherwise
+      // linger until the next sweep.
+      final previousDraft = _draft;
+      if (previousDraft != null) {
+        setState(() => _draft = null);
+        try {
+          await ref.read(voicePlaybackProvider).stop();
+        } catch (_) {
+          // The player may already be gone.
+        }
+        _deleteVoiceFile(previousDraft.path);
+      }
+      final directoryPath = await ref.read(voiceMemoDirectoryProvider.future);
+      if (!mounted) return;
+      Directory(directoryPath).createSync(recursive: true);
+      path = p.join(directoryPath, '${const Uuid().v4()}.m4a');
+      await recorder.start(path);
+      if (!mounted) {
+        // The screen left while the mic opened: stop and drop the file.
+        try {
+          await recorder.cancel();
+        } catch (_) {
+          // Nothing to cancel.
+        }
+        _deleteVoiceFile(path);
+        return;
+      }
+      setState(() {
+        _recording = true;
+        _recordingPath = path;
+        _partialTranscript = '';
+      });
+    } catch (_) {
+      // A failed start must never leave the mic recording with no UI.
+      final failedPath = path;
+      if (failedPath != null) {
+        try {
+          await recorder.cancel();
+        } catch (_) {
+          // Nothing to cancel.
+        }
+        _deleteVoiceFile(failedPath);
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _startingRecording = false);
     }
-    final directoryPath = await ref.read(voiceMemoDirectoryProvider.future);
-    if (!mounted) return;
-    Directory(directoryPath).createSync(recursive: true);
-    final path = p.join(directoryPath, '${const Uuid().v4()}.m4a');
-    await recorder.start(path);
-    if (!mounted) return;
-    setState(() {
-      _recording = true;
-      _recordingPath = path;
-      _partialTranscript = '';
-    });
 
     // Transcription runs next to recording, best effort: a memo with no
     // transcript is still a usable memo.
@@ -249,6 +301,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _cancelRecording() async {
+    // Cancel during Stop would delete the file and then Stop would still
+    // build a draft pointing at it.
+    if (_stoppingRecording) return;
     final path = _recordingPath;
     setState(() {
       _recording = false;
@@ -271,13 +326,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _sendDraft() async {
     final draft = _draft;
     if (draft == null) return;
-    await ref
-        .read(chatRepositoryProvider)
-        .create(
-          draft.transcript,
-          audioPath: draft.path,
-          transcript: draft.transcript,
+    try {
+      await ref
+          .read(chatRepositoryProvider)
+          .create(
+            draft.transcript,
+            audioPath: draft.path,
+            transcript: draft.transcript,
+          );
+    } catch (_) {
+      // Keep the draft so the memo is not lost; the user can retry.
+      if (mounted) {
+        M3ESnackbar.show(
+          context,
+          message: AppLocalizations.of(context).voiceSendFailed,
         );
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() => _draft = null);
     _scheduleScrollToBottom();
@@ -531,7 +597,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             hasText: _hasText,
             onSend: _send,
             canRecordVoice: canRecordVoice,
-            onMicTap: _recording ? null : _startRecording,
+            onMicTap: _recording || _startingRecording
+                ? null
+                : _startRecording,
             replyingTo: _replyTo,
             onCancelReply: () => setState(() => _replyTo = null),
           ),
@@ -593,6 +661,10 @@ class _VoiceDraftCard extends StatelessWidget {
                   Text(
                     draft.transcript,
                     key: const ValueKey('chat-draft-transcript'),
+                    // Bounded: a long memo at 2x text must not push the
+                    // actions or the note list off-screen.
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.typography.baseline.bodySmall.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),

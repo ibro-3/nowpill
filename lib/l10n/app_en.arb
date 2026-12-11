@@ -1521,6 +1521,14 @@
   "@voiceUnavailable": {
     "description": "Shown when a voice memo's audio file is missing on this device"
   },
+  "voicePermissionDenied": "Microphone access is needed to record voice memos",
+  "@voicePermissionDenied": {
+    "description": "Snackbar when microphone permission is denied"
+  },
+  "voiceSendFailed": "Could not send the voice memo",
+  "@voiceSendFailed": {
+    "description": "Snackbar when saving a voice memo fails"
+  },
   "searchNotes": "Notes",
   "settingsUpdates": "Updates",
   "updateCheckMode": "Check for updates",

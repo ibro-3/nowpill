@@ -11,6 +11,7 @@ import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/features/chat/chat_providers.dart';
 import 'package:nowpill/features/chat/voice/voice_memo_service.dart';
+import 'package:nowpill/features/chat/voice/voice_playback.dart';
 import 'package:nowpill/main.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,6 +58,16 @@ class _FakeVoiceMemoTranscriber implements VoiceMemoTranscriber {
 
   @override
   Future<void> stop() async {}
+}
+
+/// Records what the UI asks the shared player to do without touching audio.
+class _SpyPlaybackController extends VoicePlaybackController {
+  final toggled = <String>[];
+
+  @override
+  Future<void> toggle(String path) async {
+    toggled.add(path);
+  }
 }
 
 /// End-to-end widget coverage for the personal chat destination.
@@ -415,6 +426,112 @@ void main() {
     expect(p.dirname(notes.single.audioPath!), voiceDir.path);
     expect(notes.single.audioPath, endsWith('.m4a'));
     expect(File(notes.single.audioPath!).existsSync(), isTrue);
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a double tap on the mic starts one recording', (tester) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final recorder = _FakeVoiceMemoRecorder();
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: recorder,
+        transcriber: _FakeVoiceMemoTranscriber(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.started, hasLength(1));
+
+    await tester.tap(find.byKey(const ValueKey('chat-record-cancel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('a long draft transcript stays bounded at 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.platformDispatcher.textScaleFactorTestValue = 1.0);
+
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final transcriber = _FakeVoiceMemoTranscriber()
+      ..transcript =
+          'A very long transcript that keeps going and going so the draft '
+              'card has to bound it instead of growing off the screen. ' *
+          12;
+    await boot(
+      tester,
+      db,
+      overrides: voiceOverrides(
+        voiceDir: voiceDir,
+        recorder: _FakeVoiceMemoRecorder(),
+        transcriber: transcriber,
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('chat-mic')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('chat-record-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'the draft card overflowed');
+    for (final key in ['chat-draft-send', 'chat-draft-discard']) {
+      final action = find.byKey(ValueKey(key));
+      expect(action, findsOneWidget, reason: '$key stays on screen');
+      expect(
+        tester.getBottomLeft(action).dy,
+        lessThanOrEqualTo(640),
+        reason: '$key is within the viewport',
+      );
+    }
+
+    await cleanup(tester, db);
+  });
+
+  testWidgets('tapping play drives the shared playback controller', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final voiceDir = createVoiceDirectory();
+    final path = p.join(voiceDir.path, 'memo.m4a');
+    File(path).writeAsBytesSync([0, 1, 2]);
+    await ChatRepository(
+      db,
+    ).create('memo text', audioPath: path, transcript: 'memo text');
+    final spy = _SpyPlaybackController();
+    addTearDown(spy.dispose);
+
+    await boot(
+      tester,
+      db,
+      overrides: [
+        voiceMemoDirectoryProvider.overrideWith((ref) async => voiceDir.path),
+        voicePlaybackProvider.overrideWithValue(spy),
+      ],
+    );
+
+    await tester.tap(find.byKey(ValueKey('voice-play-$path')));
+    await tester.pump();
+
+    expect(spy.toggled, [path]);
 
     await cleanup(tester, db);
   });
