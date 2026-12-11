@@ -8,7 +8,6 @@ analyzer:
     - android/**
     - ios/**
     - web/**
-    - linux/**
     # Generated code (build_runner regenerates; not hand-edited).
     - "**/*.g.dart"
     - "**/*.freezed.dart"

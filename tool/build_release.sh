@@ -2,24 +2,19 @@
 # Builds release assets for the current version into dist/.
 #
 #   tool/build_release.sh              # quality gates + signed APKs + checksums
-#   tool/build_release.sh --with-linux # also package the Linux bundle locally
 #   tool/build_release.sh --skip-tests # skip codegen/analyze/tests (repackaging)
 #
-# The Linux release tarball is normally produced by the tag workflow on Ubuntu
-# (see .github/workflows/release.yml) for a broader glibc baseline.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-with_linux=0
 skip_tests=0
 for arg in "$@"; do
   case "$arg" in
-    --with-linux) with_linux=1 ;;
     --skip-tests) skip_tests=1 ;;
     -h|--help)
-      sed -n '2,8p' "${BASH_SOURCE[0]}"
+      sed -n '2,6p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
     *)
@@ -146,28 +141,11 @@ if [[ -x "$zipalign" ]]; then
 fi
 assets+=("$aab_asset")
 
-if [[ $with_linux -eq 1 ]]; then
-  echo "==> Building Linux bundle"
-  flutter build linux --release
-  stage="$(mktemp -d)"
-  trap 'rm -rf "$stage"' EXIT
-  mkdir -p "$stage/nowpill-$version-linux-x64"
-  cp -a "$ROOT/build/linux/x64/release/bundle/." "$stage/nowpill-$version-linux-x64/"
-  tar -czf "$dist/nowpill-$version-linux-x64.tar.gz" \
-    -C "$stage" "nowpill-$version-linux-x64"
-  assets+=("nowpill-$version-linux-x64.tar.gz")
-  rm -rf "$stage"
-  trap - EXIT
-fi
-
 echo "==> Writing checksums"
 (
   cd "$dist"
   sha256sum "${assets[@]}" >SHA256SUMS
   sha256sum "${assets[@]:0:3}" >SHA256SUMS-android
-  if [[ $with_linux -eq 1 ]]; then
-    sha256sum "nowpill-$version-linux-x64.tar.gz" >SHA256SUMS-linux
-  fi
 )
 
 echo

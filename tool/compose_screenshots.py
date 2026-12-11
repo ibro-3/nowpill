@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Combine each light/dark screenshot pair into one diagonally split PNG.
 
-Raw captures come from integration_test/screenshots_test.dart (Linux runner).
+Raw captures come from integration_test/screenshots_test.dart.
 Usage: python3 tool/compose_screenshots.py
 """
 
