@@ -430,13 +430,6 @@ void main() {
         isA<NowPillPageTransitionsBuilder>(),
         reason: 'main.dart must project the motion theme onto Material widgets',
       );
-      expect(
-        theme.pageTransitionsTheme.builders[TargetPlatform.linux]!.runtimeType,
-        const PageTransitionsTheme()
-            .builders[TargetPlatform.linux]!
-            .runtimeType,
-        reason: 'other platforms keep their Material (M3E) default',
-      );
     });
   });
 }

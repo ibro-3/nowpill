@@ -20,11 +20,6 @@ void main() {
         'size': 24,
       },
       {
-        'name': 'nowpill-0.10.0-linux-x64.tar.gz',
-        'browser_download_url': 'https://github.com/u/linux.tar.gz',
-        'size': 12,
-      },
-      {
         'name': 'SHA256SUMS-android',
         'browser_download_url': 'https://github.com/u/sums',
         'size': 1,
@@ -37,7 +32,7 @@ void main() {
     expect(release.version, '0.10.0');
     expect(release.tag, 'v0.10.0');
     expect(release.notes, 'New features');
-    expect(release.assets, hasLength(4));
+    expect(release.assets, hasLength(3));
     expect(release.assets.first.size, 71);
   });
 
@@ -60,7 +55,7 @@ void main() {
     expect(isNewerVersion('0.9.6', '0.10.0'), isFalse);
   });
 
-  test('selects split APK, universal fallback and Linux tarball', () {
+  test('selects split APK and universal fallback', () {
     final release = parseReleaseJson(jsonEncode(payload));
     expect(
       selectAsset(release, UpdatePlatform.android, abi: 'arm64-v8a')?.name,
@@ -70,20 +65,16 @@ void main() {
       selectAsset(release, UpdatePlatform.android, abi: 'x86')?.name,
       'nowpill-0.10.0-universal.apk',
     );
-    expect(
-      selectAsset(release, UpdatePlatform.linux)?.name,
-      'nowpill-0.10.0-linux-x64.tar.gz',
-    );
     expect(selectAsset(release, UpdatePlatform.other), isNull);
   });
 
   test('parses SHA256SUMS lines', () {
     final sums = parseChecksums('''
 ${'a' * 64}  nowpill-0.10.0-arm64-v8a.apk
-${'B' * 64} *nowpill-0.10.0-linux-x64.tar.gz
+${'B' * 64} *nowpill-0.10.0-universal.apk
 not a checksum
 ''');
     expect(sums['nowpill-0.10.0-arm64-v8a.apk'], 'a' * 64);
-    expect(sums['nowpill-0.10.0-linux-x64.tar.gz'], 'b' * 64);
+    expect(sums['nowpill-0.10.0-universal.apk'], 'b' * 64);
   });
 }

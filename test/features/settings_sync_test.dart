@@ -34,8 +34,8 @@ void main() {
     await db.close();
   });
 
-  void useLinux(WidgetTester tester) {
-    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+  void useAndroid(WidgetTester tester) {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
   }
 
@@ -77,7 +77,7 @@ void main() {
   }
 
   testWidgets('sync section shows idle state with no folder', (tester) async {
-    useLinux(tester);
+    useAndroid(tester);
     await pumpScreen(tester);
 
     expect(find.text('Sync'), findsOneWidget);
@@ -94,8 +94,8 @@ void main() {
     expect(syncNow.onPressed, isNull);
   });
 
-  testWidgets('desktop shows the enable toggle and device id', (tester) async {
-    useLinux(tester);
+  testWidgets('shows the enable toggle and device id', (tester) async {
+    useAndroid(tester);
     await pumpScreen(tester);
     expect(find.text('Enable sync'), findsOneWidget);
     expect(find.textContaining('This device:'), findsOneWidget);
@@ -104,7 +104,7 @@ void main() {
   testWidgets('persisted folder + enabled shows status and runs sync', (
     tester,
   ) async {
-    useLinux(tester);
+    useAndroid(tester);
     // Real file IO only completes in the real async zone under the binding.
     final dir = await tester.runAsync(
       () => Directory.systemTemp.createTemp('nowpill_sync_ui_'),

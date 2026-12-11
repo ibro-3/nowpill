@@ -10,7 +10,7 @@ import 'dart:convert';
 enum UpdateCheckMode { off, startup }
 
 /// Platforms the updater knows how to handle.
-enum UpdatePlatform { android, linux, other }
+enum UpdatePlatform { android, other }
 
 class ReleaseAsset {
   const ReleaseAsset({
@@ -105,8 +105,8 @@ bool isNewerVersion(String remote, String local) =>
 /// Picks the best downloadable asset for [platform].
 ///
 /// Android prefers the ABI-specific split APK and falls back to the universal
-/// one. Linux takes the x86-64 tarball. Everything else gets nothing — the UI
-/// then offers the releases page instead.
+/// one. Everything else gets nothing — the UI then offers the releases page
+/// instead.
 ReleaseAsset? selectAsset(
   ReleaseInfo release,
   UpdatePlatform platform, {
@@ -123,11 +123,6 @@ ReleaseAsset? selectAsset(
       }
       final apks = release.assets.where((a) => a.name.endsWith('.apk'));
       return apks.isEmpty ? null : apks.first;
-    case UpdatePlatform.linux:
-      final tarballs = release.assets.where(
-        (a) => a.name.endsWith('-linux-x64.tar.gz'),
-      );
-      return tarballs.isEmpty ? null : tarballs.first;
     case UpdatePlatform.other:
       return null;
   }

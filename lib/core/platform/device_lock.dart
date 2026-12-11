@@ -10,12 +10,14 @@ enum DeviceLockAvailability {
   /// The platform supports local auth but no secure lock is configured.
   noDeviceLock,
 
-  /// This platform has no local-auth implementation (Linux, web).
+  /// This platform has no local-auth implementation (web, or a desktop OS
+  /// without one).
   unsupported,
 }
 
 /// `local_auth` ships implementations for mobile, macOS and Windows only.
-/// Checking up front keeps Linux/web builds free of MissingPluginException noise.
+/// Checking up front keeps unsupported builds free of MissingPluginException
+/// noise.
 bool get isDeviceLockPlatformSupported =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
@@ -48,8 +50,8 @@ class SystemDeviceLock implements DeviceLock {
 
   @override
   Future<DeviceLockAvailability> availability() async {
-    // local_auth has no Linux or web implementation; asking would throw a
-    // MissingPluginException on those platforms.
+    // local_auth has no web implementation; asking would throw a
+    // MissingPluginException there.
     if (!isDeviceLockPlatformSupported) {
       return DeviceLockAvailability.unsupported;
     }

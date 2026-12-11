@@ -64,9 +64,6 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
     if (defaultTargetPlatform == TargetPlatform.android) {
       return UpdatePlatform.android;
     }
-    if (defaultTargetPlatform == TargetPlatform.linux) {
-      return UpdatePlatform.linux;
-    }
     return UpdatePlatform.other;
   }
 

@@ -71,9 +71,6 @@ class UpdateCoordinator {
     if (defaultTargetPlatform == TargetPlatform.android) {
       return UpdatePlatform.android;
     }
-    if (defaultTargetPlatform == TargetPlatform.linux) {
-      return UpdatePlatform.linux;
-    }
     return UpdatePlatform.other;
   }
 
@@ -203,7 +200,7 @@ class UpdateCoordinator {
   ) async {
     final suffix = _platform == UpdatePlatform.android
         ? 'SHA256SUMS-android'
-        : 'SHA256SUMS-linux';
+        : 'SHA256SUMS';
     final sums = release.assets.where(
       (a) => a.name == suffix || a.name == 'SHA256SUMS',
     );

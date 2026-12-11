@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../domain/update_checker.dart';
 import 'update_installer_base.dart';
@@ -81,82 +78,9 @@ class AndroidUpdateInstaller extends UpdateInstaller {
       _channel.invokeMethod<void>('openInstallSettings');
 }
 
-/// Linux saves the tarball to Downloads, verifies it, then reveals the folder.
-/// Self-replacement of a running executable is deliberately not attempted.
-class LinuxUpdateInstaller extends UpdateInstaller {
-  const LinuxUpdateInstaller();
-
-  @override
-  bool get supportsInstall => false;
-
-  @override
-  Future<String> download(
-    ReleaseAsset asset, {
-    void Function(double progress)? onProgress,
-  }) async {
-    final directory = await getDownloadsDirectory();
-    final targetDir =
-        directory ??
-        Directory('${Platform.environment['HOME'] ?? '.'}/Downloads');
-    await targetDir.create(recursive: true);
-    final target = File(
-      '${targetDir.path}${Platform.pathSeparator}${asset.name}',
-    );
-    final temporary = File('${target.path}.part');
-
-    final client = HttpClient();
-    try {
-      final request = await client.getUrl(Uri.parse(asset.url));
-      request.headers.set('User-Agent', 'NowPill-Updater');
-      final response = await request.close();
-      if (response.statusCode != 200) {
-        throw StateError('HTTP ${response.statusCode}');
-      }
-      final total = response.contentLength;
-      final sink = temporary.openWrite();
-      var received = 0;
-      await for (final chunk in response) {
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress?.call(total > 0 ? received / total : 0);
-      }
-      await sink.close();
-    } finally {
-      client.close(force: true);
-    }
-
-    if (target.existsSync()) await target.delete();
-    await temporary.rename(target.path);
-    return target.path;
-  }
-
-  @override
-  Future<bool> install(
-    String handle, {
-    String? expectedSha256,
-    String? fileName,
-  }) async {
-    final file = File(handle);
-    if (!file.existsSync()) return false;
-    if (expectedSha256 != null) {
-      final digest = sha256.convert(await file.readAsBytes()).toString();
-      if (digest.toLowerCase() != expectedSha256.toLowerCase()) return false;
-    }
-    try {
-      final result = await Process.run('xdg-open', [file.parent.path]);
-      return result.exitCode == 0;
-    } catch (_) {
-      return false;
-    }
-  }
-}
-
 UpdateInstaller createUpdateInstaller() {
   if (defaultTargetPlatform == TargetPlatform.android) {
     return const AndroidUpdateInstaller();
-  }
-  if (defaultTargetPlatform == TargetPlatform.linux) {
-    return const LinuxUpdateInstaller();
   }
   return const UnsupportedUpdateInstaller();
 }

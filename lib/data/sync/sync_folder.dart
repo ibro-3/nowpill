@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -13,7 +12,7 @@ import 'web_sync_platform_stub.dart'
 
 export 'sync_folder_base.dart';
 
-/// Desktop folder backed by `dart:io`.
+/// Filesystem folder backed by `dart:io`.
 class IoSyncFolder implements SyncFolder {
   IoSyncFolder(this.path);
 
@@ -117,16 +116,12 @@ class SafSyncFolder implements SyncFolder {
 /// browser exposing the File System Access directory picker.
 bool get isSyncFolderSupported {
   if (kIsWeb) return web_platform.webFolderSyncSupported;
-  return defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.linux ||
-      defaultTargetPlatform == TargetPlatform.macOS ||
-      defaultTargetPlatform == TargetPlatform.windows;
+  return defaultTargetPlatform == TargetPlatform.android;
 }
 
 /// Picks a sync folder using the platform-appropriate mechanism. Returns null
 /// when the user cancels. Android opens the SAF tree picker (persistable
-/// permission), desktop opens the native directory picker, and Chromium web
-/// opens the File System Access directory picker.
+/// permission); Chromium web opens the File System Access directory picker.
 Future<SyncFolder?> pickSyncFolder({MethodChannel? safChannel}) async {
   if (kIsWeb) return web_platform.pickWebSyncFolder();
   if (defaultTargetPlatform == TargetPlatform.android) {
@@ -144,16 +139,7 @@ Future<SyncFolder?> pickSyncFolder({MethodChannel? safChannel}) async {
           result['label'] as String? ?? ServiceStrings.current.folderFallback,
     );
   }
-  if (defaultTargetPlatform == TargetPlatform.linux ||
-      defaultTargetPlatform == TargetPlatform.macOS ||
-      defaultTargetPlatform == TargetPlatform.windows) {
-    final uri = await FilePicker.pickDirectory(
-      dialogTitle: ServiceStrings.current.pickSyncFolder,
-    );
-    if (uri == null) return null;
-    return IoSyncFolder(uri.toFilePath());
-  }
-  return null; // iOS folder sync needs a Mac-verified document picker; v0.4.
+  return null; // No folder picker on this platform.
 }
 
 /// Rebuilds a [SyncFolder] from a persisted handle.

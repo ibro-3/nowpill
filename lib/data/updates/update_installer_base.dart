@@ -7,14 +7,13 @@ abstract class UpdateInstaller {
   /// Whether this platform can hand an artifact to an installer.
   bool get supportsInstall;
 
-  /// Downloads [asset] and returns a platform handle (download id on Android,
-  /// absolute file path on Linux).
+  /// Downloads [asset] and returns a platform handle (download id on Android).
   Future<String> download(
     ReleaseAsset asset, {
     void Function(double progress)? onProgress,
   });
 
-  /// Verifies and installs (Android) or reveals (Linux) the downloaded file.
+  /// Verifies and installs (Android) the downloaded file.
   Future<bool> install(
     String handle, {
     String? expectedSha256,

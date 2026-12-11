@@ -11,7 +11,7 @@ enum NotificationPermissionStatus {
   /// The OS denied (or has not yet granted) notification permission.
   denied,
 
-  /// This platform has no runtime notification permission (Linux, web).
+  /// This platform has no runtime notification permission (e.g. web).
   notRequired,
 
   /// The state could not be determined (e.g. plugin unavailable in tests).

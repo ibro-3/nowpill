@@ -24,10 +24,7 @@ const String kIosReminderCategory = 'nowpill_reminder_actions';
 /// * **Android / iOS / macOS** — OS-level `zonedSchedule` so reminders fire
 ///   even when the app is closed. Android uses exact alarms when permitted and
 ///   gracefully falls back to inexact otherwise.
-/// * **Linux** — the desktop plugin only supports immediate notifications, so
-///   reminders are kept as in-app timers (fire while the app runs) and can be
-///   fired immediately for verification.
-/// * **Web** — the browser plugin also only supports immediate notifications
+/// * **Web** — the browser plugin only supports immediate notifications
 ///   (via a service worker), so reminders use the same in-app timer fallback:
 ///   they fire while the tab is open. Permission is requested on user gesture;
 ///   unsupported browsers (no Notification API / service workers) degrade to a
@@ -42,7 +39,7 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
-  /// In-app fallback timers (Linux + web), keyed by notification id. These
+  /// In-app fallback timers (web), keyed by notification id. These
   /// fire only while the app/tab is running.
   final Map<int, Timer> _fallbackTimers = {};
 
@@ -111,15 +108,8 @@ class NotificationService {
           ),
         ],
       );
-      const linux = LinuxInitializationSettings(
-        defaultActionName: 'Open NowPill',
-      );
       await _plugin.initialize(
-        settings: InitializationSettings(
-          android: android,
-          iOS: ios,
-          linux: linux,
-        ),
+        settings: InitializationSettings(android: android, iOS: ios),
         onDidReceiveNotificationResponse: _onResponse,
         onDidReceiveBackgroundNotificationResponse:
             notificationBackgroundHandler,
@@ -188,7 +178,6 @@ class NotificationService {
       iOS: DarwinNotificationDetails(
         categoryIdentifier: occ == null ? null : kIosReminderCategory,
       ),
-      linux: const LinuxNotificationDetails(),
       web: const WebNotificationDetails(),
     );
   }
@@ -204,7 +193,7 @@ class NotificationService {
   void Function(NotificationResponse response)? onActionResponse;
 
   /// Schedules a batch of reminders (replacing any prior ones for the same
-  /// ids). On Linux and web these become in-app timers.
+  /// ids). On web these become in-app timers.
   Future<void> scheduleAll(
     Iterable<ReminderOccurrence> occurrences, {
     required int Function(ReminderOccurrence, int) idFor,
@@ -238,7 +227,7 @@ class NotificationService {
           payload: occ.payload,
         );
       } else {
-        // Linux / web: in-app timer fallback (fires only while the app runs).
+        // Web: in-app timer fallback (fires only while the app runs).
         _fallbackTimers[id]?.cancel();
         final delay = occ.when.difference(DateTime.now());
         if (delay.isNegative) return;
@@ -307,7 +296,7 @@ class NotificationService {
     final labels = ServiceStrings.current;
     await initialize();
     if (!supportsOsScheduling) {
-      // Linux / web fallback: in-app timer.
+      // Web fallback: in-app timer.
       _fallbackTimers[id]?.cancel();
       final delay = when.difference(DateTime.now());
       if (delay.isNegative) return;
@@ -337,7 +326,6 @@ class NotificationService {
         iOS: const DarwinNotificationDetails(
           categoryIdentifier: kIosReminderCategory,
         ),
-        linux: const LinuxNotificationDetails(),
         web: const WebNotificationDetails(),
       ),
       androidScheduleMode: mode == AndroidScheduleMode.exactAllowWhileIdle

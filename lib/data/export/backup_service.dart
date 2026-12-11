@@ -92,7 +92,7 @@ class BackupService {
             ? ExportOutcome.shared
             : ExportOutcome.cancelled;
       }
-      // Desktop (Linux/macOS/Windows): native save dialog.
+      // Native platforms: save dialog.
       final uri = await FilePicker.saveFile(
         dialogTitle: ServiceStrings.current.saveBackup,
         fileName: fileName,

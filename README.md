@@ -51,10 +51,10 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
 - **Stats** — 30/90-day trend, weekly summary, streak leaderboard, trophy
   shelf, streaks at risk tonight, and a shareable year card (rendered PNG);
   habit templates/challenges and habit stacking ("after X") in the editor.
-- **Reminders** — exact alarms on Android (graceful inexact fallback), iOS, and
-  Linux (in-app); **web reminders fire in-tab** with a permission + test-fire
-  flow. Survive reboot via a boot receiver. **Done / Snooze actions** on the
-  notification itself (Android background handler; iOS category sources ship).
+- **Reminders** — exact alarms on Android (graceful inexact fallback) and iOS;
+  **web reminders fire in-tab** with a permission + test-fire flow. Survive
+  reboot via a boot receiver. **Done / Snooze actions** on the notification
+  itself (Android background handler; iOS category sources ship).
 - **Home-screen widgets** — today's progress + top streak on the launcher, a
   score widget (completion % + strongest habit score) and a five-week
   completion heatmap, a
@@ -88,8 +88,7 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
   File System Access API with the folder handle kept in IndexedDB).
 - **Updates** — optional GitHub release checks, once on launch or off; a
   manual "Check now" button is always available. Android downloads a verified
-  APK through the system DownloadManager;
-  Linux saves and verifies the release tarball in Downloads. No background service.
+  APK through the system DownloadManager. No background service.
 - **Bulk selection** — long-press habit cards to check in or delete
   several at once.
 - **Undo deletes** — a deleted habit or note can be brought back with
@@ -123,7 +122,7 @@ Current release: **v0.30.0** (see `CHANGELOG.md`).
 
 ## Platforms
 
-Android · iOS · Web · Linux desktop
+Android · iOS · Web
 
 ## Download
 
@@ -135,7 +134,6 @@ Prebuilt assets for the latest release are on the
 | `nowpill-<version>-universal.apk` | Any Android device (one file, largest) |
 | `nowpill-<version>-arm64-v8a.apk` | Modern 64-bit Android |
 | `nowpill-<version>-armeabi-v7a.apk` | Older 32-bit Android |
-| `nowpill-<version>-linux-x64.tar.gz` | Linux desktop, x86-64 |
 
 **Android** — enable *Install unknown apps* for your file manager/browser, or
 run `adb install -r nowpill-<version>-arm64-v8a.apk`. Every APK is signed with
@@ -149,19 +147,6 @@ Check it with `apksigner verify --print-certs nowpill-<version>-universal.apk`.
 Pick one variant and keep using it: split APKs carry a higher internal version
 code than the universal one, so switching variants requires uninstalling first.
 
-**Linux** — extract and run the bundled executable:
-
-```bash
-tar -xzf nowpill-<version>-linux-x64.tar.gz
-cd nowpill-<version>-linux-x64
-./nowpill
-```
-
-Requires x86-64 Linux with GTK 3; the tarball is built on GitHub's Ubuntu runner
-for a broad glibc baseline. The window can be resized down to 360×480, the
-Material 3 compact minimum the responsive layout is built around (the height
-stays under the 500dp short-window threshold).
-
 Each release includes a `SHA256SUMS` file covering all published assets — run
 `sha256sum -c SHA256SUMS` next to the downloads to verify them.
 
@@ -169,7 +154,6 @@ Each release includes a `SHA256SUMS` file covering all published assets — run
 
 - Flutter 3.50+ / Dart 3.14+ (uses the standalone `material_ui` package)
 - Android SDK for Android builds; Xcode/macOS for iOS builds
-- Linux: clang, cmake, ninja, GTK3 headers
 - A Chromium-based browser for web runs, e.g.
   `export CHROME_EXECUTABLE=/usr/bin/helium-browser`
 
@@ -180,7 +164,6 @@ flutter pub get
 dart run build_runner build   # generated code is gitignored
 flutter gen-l10n              # l10n classes are gitignored (pub get also runs it)
 
-flutter run -d linux          # Linux desktop
 flutter run -d chrome         # Web (Chromium-based browser)
 flutter run -d android        # Android device or emulator
 ```
@@ -191,7 +174,6 @@ flutter run -d android        # Android device or emulator
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test integration_test test_driver
 flutter test                              # unit + widget tests
-flutter test integration_test -d linux    # end-to-end flows + frame budgets
 flutter test tool/screenshots/capture_test.dart  # regenerate doc/screenshots/0.20
 
 # Android emulator (perf suite needs --no-dds):
@@ -200,7 +182,7 @@ flutter drive --no-dds --driver=test_driver/integration_test.dart \
 ```
 
 CI (`.github/workflows/ci.yml`) runs analyze → format → build_runner → tests,
-then builds web + APK and runs the Linux integration tests headless.
+then builds web + APK.
 
 Generated code (`*.g.dart`, `*.freezed.dart`, `*.drift.dart`) is gitignored;
 regenerate with `dart run build_runner build`.
@@ -212,7 +194,6 @@ regenerate with `dart run build_runner build`.
 flutter build apk --release --flavor github
 flutter build appbundle --release --flavor play   # Play Store upload (signed AAB)
 flutter build web --release
-flutter build linux --release
 # iOS: flutter build ipa  (requires macOS + signing)
 ```
 
@@ -243,9 +224,9 @@ past day automatically refunds any freeze it would have consumed.
 
 ## Notes
 
-- App ID is `app.nowpill` (Android, iOS, Linux).
-- Data is stored locally. Optional folder sync (Android, desktop, and Chromium
-  web) keeps devices in step through a folder you choose — no server. A hosted
+- App ID is `app.nowpill` (Android, iOS).
+- Data is stored locally. Optional folder sync (Android and Chromium web)
+  keeps devices in step through a folder you choose — no server. A hosted
   sync service is not offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
   Play data-safety answers, phone screenshots); 0.20 phone-size light/dark
