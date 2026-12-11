@@ -14,7 +14,14 @@ class SelectedDayNotifier extends Notifier<DateTime?> {
   DateTime? build() => null;
 
   /// Show [day] (time components ignored).
-  void select(DateTime day) => state = dateOnly(day);
+  ///
+  /// Picking the real today clears the pin instead of storing today's date:
+  /// a pinned today would still read as "not today" to
+  /// [isViewingTodayProvider] and lock the dashboard read-only.
+  void select(DateTime day) {
+    final date = dateOnly(day);
+    state = date == dateOnly(DateTime.now()) ? null : date;
+  }
 
   /// Return to the real today.
   void resetToToday() => state = null;

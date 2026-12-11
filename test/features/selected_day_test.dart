@@ -15,6 +15,23 @@ void main() {
     );
   });
 
+  test('select normalizes the real today back to following the clock', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final now = DateTime.now();
+    // Time components must not matter: any moment of today is still today.
+    final today = DateTime(now.year, now.month, now.day, 18, 45);
+    final yesterday = DateTime(now.year, now.month, now.day - 1, 9, 5);
+
+    c.read(selectedDayProvider.notifier).select(today);
+    expect(c.read(selectedDayProvider), isNull);
+    expect(c.read(isViewingTodayProvider), isTrue);
+
+    c.read(selectedDayProvider.notifier).select(yesterday);
+    expect(c.read(selectedDayProvider), dateOnly(yesterday));
+    expect(c.read(isViewingTodayProvider), isFalse);
+  });
+
   test('select stores a date-only value and reset returns to today', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);

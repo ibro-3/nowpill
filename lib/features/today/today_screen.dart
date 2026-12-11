@@ -518,20 +518,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                             child: WeekDayCarousel(
                               selectedDay: selectedDay,
                               firstWeekday: firstWeekday,
-                              // Picking the real today goes back to following
-                              // the clock: a pinned today's date would otherwise
-                              // read as "not today" and lock the dashboard.
-                              onSelect: (day) {
-                                final notifier = ref.read(
-                                  selectedDayProvider.notifier,
-                                );
-                                if (formatDate(day) ==
-                                    formatDate(DateTime.now())) {
-                                  notifier.resetToToday();
-                                } else {
-                                  notifier.select(day);
-                                }
-                              },
+                              onSelect: (day) => ref
+                                  .read(selectedDayProvider.notifier)
+                                  .select(day),
                               hasActivity: hasActivity,
                             ),
                           ),
