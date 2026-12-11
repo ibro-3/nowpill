@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format/app_format.dart';
 import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
+import '../../core/motion/ambient_loops.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/haptics.dart';
@@ -1162,17 +1163,20 @@ class _TodayHabitTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          MorphingShape(
-            from: M3EShapeKind.cookie6Sided,
-            to: M3EShapeKind.cookie9Sided,
+          SlowSpin(
             active: item.checkedToday,
-            size: 38,
-            color: color.withValues(alpha: 0.18),
-            activeColor: color.withValues(alpha: 0.28),
-            childBuilder: (t) => Icon(
-              habitIconForKey(habit.iconKey),
-              size: 19 * (0.96 + 0.04 * t),
-              color: theme.colorScheme.onSurfaceVariant,
+            child: MorphingShape(
+              from: M3EShapeKind.cookie6Sided,
+              to: M3EShapeKind.cookie9Sided,
+              active: item.checkedToday,
+              size: 38,
+              color: color.withValues(alpha: 0.18),
+              activeColor: color.withValues(alpha: 0.28),
+              childBuilder: (t) => Icon(
+                habitIconForKey(habit.iconKey),
+                size: 19 * (0.96 + 0.04 * t),
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -1197,7 +1201,7 @@ class _TodayHabitTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _HabitStreakBadge(habitId: habit.id),
+          _HabitStreakBadge(habitId: habit.id, active: item.checkedToday),
           const SizedBox(width: 12),
           trailing,
         ],
@@ -1211,9 +1215,12 @@ String _formatAmount(double v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class _HabitStreakBadge extends ConsumerWidget {
-  const _HabitStreakBadge({required this.habitId});
+  const _HabitStreakBadge({required this.habitId, required this.active});
 
   final int habitId;
+
+  /// Whether the habit is done today; the flame flickers only then.
+  final bool active;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1223,12 +1230,15 @@ class _HabitStreakBadge extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          M3EIcons.local_fire_department,
-          size: 15,
-          color: streak.currentStreak > 0
-              ? theme.colorScheme.tertiary
-              : theme.colorScheme.outline,
+        FlamePulse(
+          active: active,
+          child: Icon(
+            M3EIcons.local_fire_department,
+            size: 15,
+            color: streak.currentStreak > 0
+                ? theme.colorScheme.tertiary
+                : theme.colorScheme.outline,
+          ),
         ),
         const SizedBox(width: 2),
         RollingNumber(
