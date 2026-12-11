@@ -57,7 +57,13 @@ class AmountPill extends StatelessWidget {
       // The fill and its caption restate the label; read the button once.
       excludeSemantics: true,
       label: complete ? l10n.clearGoal(habitName) : progressLabel,
+      // excludeSemantics also drops the GestureDetector's actions, so the
+      // button's own tap/long-press must be re-exposed here for TalkBack and
+      // VoiceOver.
+      onTap: complete ? onClear : onAdd,
+      onLongPress: onOpenEntry,
       customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.editAmount): onOpenEntry,
         CustomSemanticsAction(label: l10n.removeAmount(habitName)): onRemove,
       },
       child: ClipRRect(

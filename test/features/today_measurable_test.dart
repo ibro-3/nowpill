@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -110,6 +111,101 @@ void main() {
 
     await cleanup(tester);
   });
+
+  testWidgets('the sheet steppers adjust the amount and clamp at ten goals', (
+    tester,
+  ) async {
+    final id = await habits.create(
+      name: 'Water',
+      color: 0xFF00B4D8,
+      targetAmount: 2,
+    );
+    await pumpScreen(tester);
+    await tester.longPress(find.byKey(ValueKey('amount-pill-$id')));
+    await settle(tester);
+    String field() => tester
+        .widget<TextField>(find.byKey(const ValueKey('amount-entry-field')))
+        .controller!
+        .text;
+    expect(field(), '0');
+    await tester.tap(find.byKey(const ValueKey('amount-entry-plus')));
+    await tester.pump();
+    expect(field(), '1');
+    await tester.tap(find.byKey(const ValueKey('amount-entry-plus')));
+    await tester.pump();
+    expect(field(), '2');
+    await tester.tap(find.byKey(const ValueKey('amount-entry-minus')));
+    await tester.pump();
+    expect(field(), '1');
+    // Ten goals is the ceiling: 20 for a target of 2.
+    await tester.enterText(
+      find.byKey(const ValueKey('amount-entry-field')),
+      '20',
+    );
+    await tester.tap(find.byKey(const ValueKey('amount-entry-plus')));
+    await tester.pump();
+    expect(field(), '20');
+
+    await cleanup(tester);
+  });
+
+  testWidgets('the sheet clamps saves to ten goals and invalid input is 0', (
+    tester,
+  ) async {
+    final id = await habits.create(
+      name: 'Water',
+      color: 0xFF00B4D8,
+      targetAmount: 2,
+    );
+    await pumpScreen(tester);
+    await tester.longPress(find.byKey(ValueKey('amount-pill-$id')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('amount-entry-field')),
+      '999',
+    );
+    await tester.tap(find.byKey(const ValueKey('amount-entry-save')));
+    await settle(tester);
+    expect((await habits.getCheckins(id)).single.amount, 20);
+
+    await tester.longPress(find.byKey(ValueKey('amount-pill-$id')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('amount-entry-field')),
+      '..',
+    );
+    await tester.tap(find.byKey(const ValueKey('amount-entry-save')));
+    await settle(tester);
+    expect(await habits.getCheckins(id), isEmpty);
+
+    await cleanup(tester);
+  });
+
+  testWidgets(
+    'the pill exposes tap, edit and remove actions to screen readers',
+    (tester) async {
+      final id = await habits.create(
+        name: 'Water',
+        color: 0xFF00B4D8,
+        targetAmount: 8,
+      );
+      await pumpScreen(tester);
+      final data = tester
+          .getSemantics(find.byKey(ValueKey('amount-pill-$id')))
+          .getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      final actions = [
+        for (final actionId in data.customSemanticsActionIds ?? const <int>[])
+          CustomSemanticsAction.getAction(actionId)?.label,
+      ];
+      expect(
+        actions,
+        containsAll(<String>['Edit amount', 'Remove one for Water']),
+      );
+
+      await cleanup(tester);
+    },
+  );
 
   testWidgets('reaching the target completes the habit; the pill clears it', (
     tester,

@@ -523,6 +523,7 @@
       }
     }
   },
+  "editAmount": "تعديل المقدار",
   "addAmount": "تسجيل واحد إضافي لـ{name}",
   "@addAmount": {
     "placeholders": {

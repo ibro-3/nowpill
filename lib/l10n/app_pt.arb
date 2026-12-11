@@ -523,6 +523,7 @@
       }
     }
   },
+  "editAmount": "Editar a quantidade",
   "addAmount": "Registrar mais um para {name}",
   "@addAmount": {
     "placeholders": {

@@ -995,6 +995,7 @@
       }
     }
   },
+  "editAmount": "Edit amount",
   "addAmount": "Log one more for {name}",
   "@addAmount": {
     "placeholders": {

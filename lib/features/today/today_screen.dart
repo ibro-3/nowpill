@@ -228,6 +228,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   Future<void> _openAmountEntry(TodayHabit item) async {
     if (!ref.read(isViewingTodayProvider)) return;
     final target = item.targetAmount ?? 1;
+    // Pin the day before awaiting: the sheet may stay open while the user
+    // browses to another day, and the save must land on the day it was for.
+    final today = formatDate(_selectedDay);
     final value = await showAmountEntrySheet(
       context,
       habitName: item.habit.name,
@@ -236,7 +239,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
     if (value == null || !mounted) return;
     final repo = ref.read(habitRepositoryProvider);
-    final today = formatDate(_selectedDay);
     if (value <= 0) {
       await repo.removeCheckIn(item.habit.id, today);
     } else {
