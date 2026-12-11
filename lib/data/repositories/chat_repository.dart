@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart';
+
 import '../db/app_database.dart';
 import '../db/daos/chat_notes_dao.dart';
 import 'undo_delete.dart';
@@ -39,11 +41,12 @@ class ChatRepository {
 
   Future<List<ChatNote>> getAll() => _notes.getAll();
 
-  Future<int> create(String body) {
+  Future<int> create(String body, {String? parentUuid}) {
     return _notes.insertNote(
       ChatNotesCompanion.insert(
         body: normalizeChatNoteBody(body),
         createdAt: DateTime.now().toUtc(),
+        parentUuid: Value(parentUuid),
       ),
     );
   }

@@ -6,13 +6,13 @@ import 'package:nowpill/domain/enums.dart';
 
 import 'test_database.dart';
 
-/// One fixture per backup schema version v1–v13, imported through the real
+/// One fixture per backup schema version v1–v14, imported through the real
 /// [ExportService] into a fresh database.
 ///
 /// Each fixture has the shape that version's export actually produced: rows
 /// only carry the columns that existed at the time. The importer's upgrade
 /// path (not the fixture) has to fill every later column, so a fixture that
-/// silently included a v13 key would hide a broken upgrade.
+/// silently included a v14 key would hide a broken upgrade.
 void main() {
   const habitUuid = 'habit-uuid';
   const checkinUuid = 'checkin-uuid';
@@ -177,6 +177,7 @@ void main() {
               'updatedAt': 10000,
               'createdAt': 10000,
               'body': 'matrix note',
+              if (version >= 14) 'parentUuid': 'parent-uuid',
             },
           ],
         if (version >= 10)
@@ -195,7 +196,7 @@ void main() {
     };
   }
 
-  for (var version = 1; version <= 13; version++) {
+  for (var version = 1; version <= 14; version++) {
     test('v$version fixture imports with the expected rows and fields', () async {
       final db = createTestDatabase();
       addTearDown(db.close);
@@ -302,10 +303,14 @@ void main() {
         await db.select(db.vacationScopes).get(),
         version >= 7 ? hasLength(1) : isEmpty,
       );
-      expect(
-        await db.select(db.chatNotes).get(),
-        version >= 8 ? hasLength(1) : isEmpty,
-      );
+      final chatNotes = await db.select(db.chatNotes).get();
+      expect(chatNotes, version >= 8 ? hasLength(1) : isEmpty);
+      if (chatNotes.isNotEmpty) {
+        expect(
+          chatNotes.single.parentUuid,
+          version >= 14 ? 'parent-uuid' : isNull,
+        );
+      }
       expect(
         await db.select(db.habitSkips).get(),
         version >= 10 ? hasLength(1) : isEmpty,

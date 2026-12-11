@@ -302,8 +302,9 @@ class VacationScopes extends Table {
 
 /// One short note in the personal chat thought stream (schema v8).
 ///
-/// Notes are messages to yourself: no parent, no thread, no attachments. The
-/// local integer id is device-private; [uuid] is the cross-device identity.
+/// Notes are messages to yourself. A reply points at its parent note by
+/// [parentUuid]; the local integer id is device-private and [uuid] is the
+/// cross-device identity.
 class ChatNotes extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -319,6 +320,9 @@ class ChatNotes extends Table {
 
   /// Note body, trimmed and capped at 4,000 characters by the repository.
   TextColumn get body => text().withLength(min: 1, max: 4000)();
+
+  /// Optional parent note for replies (schema v14).
+  TextColumn get parentUuid => text().nullable()();
 }
 
 /// Deletion markers for sync (schema v3). When a row is deleted locally its

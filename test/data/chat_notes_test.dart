@@ -38,7 +38,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 13);
+      expect(version, 14);
       expect(await db.select(db.chatNotes).get(), isEmpty);
       final surviving = await db
           .customSelect(
@@ -46,6 +46,39 @@ void main() {
           )
           .get();
       expect(surviving, isEmpty);
+      await db.close();
+    });
+  });
+
+  group('migration → v14', () {
+    test('adds parent_uuid and keeps notes', () async {
+      final raw = sqlite3.openInMemory();
+      raw.execute('PRAGMA user_version = 13');
+      raw.execute('''
+        CREATE TABLE chat_notes (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          uuid TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          body TEXT NOT NULL
+        )
+      ''');
+      raw.execute('''
+        INSERT INTO chat_notes (uuid, updated_at, created_at, body)
+        VALUES ('note-uuid', 10000, 10000, 'kept note')
+      ''');
+
+      final db = AppDatabase.withExecutor(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: true),
+      );
+      final version = await db
+          .customSelect('PRAGMA user_version')
+          .map((r) => r.data.values.first as int)
+          .getSingle();
+      expect(version, 14);
+      final note = (await db.select(db.chatNotes).get()).single;
+      expect(note.body, 'kept note');
+      expect(note.parentUuid, isNull);
       await db.close();
     });
   });
@@ -115,6 +148,31 @@ void main() {
               .toList()
             ..sort();
       expect(bodies, ['first thought', 'second thought']);
+      await restored.close();
+    });
+
+    test('replies round-trip through export/import', () async {
+      final db = createTestDatabase();
+      final repo = ChatRepository(db);
+      final parentId = await repo.create('parent note');
+      final parent = (await repo.getAll()).singleWhere((n) => n.id == parentId);
+      await repo.create('reply note', parentUuid: parent.uuid);
+      final json = await ExportService(db).exportToString();
+      await db.close();
+
+      final decoded = jsonDecode(json) as Map<String, Object?>;
+      final data = decoded['data'] as Map<String, Object?>;
+      final childJson = (data['chatNotes'] as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .singleWhere((n) => n['body'] == 'reply note');
+      expect(childJson['parentUuid'], parent.uuid);
+
+      final restored = createTestDatabase();
+      await ExportService(restored).importFromString(json);
+      final notes = await restored.select(restored.chatNotes).get();
+      final restoredParent = notes.singleWhere((n) => n.body == 'parent note');
+      final restoredChild = notes.singleWhere((n) => n.body == 'reply note');
+      expect(restoredChild.parentUuid, restoredParent.uuid);
       await restored.close();
     });
 

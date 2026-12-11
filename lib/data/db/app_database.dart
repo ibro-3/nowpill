@@ -12,13 +12,13 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 13 (v13 adds opt-in health auto check-in; v12 adds habit
-/// stacking; v11 adds interval/monthly
-/// schedules, end dates and
-/// goal modes; v10 adds check-in completion timestamps + mood and
-/// explicit skip-days; v9 was habit-only — dropped the task tables; earlier
-/// versions are historical — v3 sync identity, v4 measurable habits, v6 quit
-/// habits + vacations, v7 routines + scoped vacations, v8 personal chat).
+/// Schema version 14 (v14 adds chat replies; v13 adds opt-in health auto
+/// check-in; v12 adds habit stacking; v11 adds interval/monthly schedules,
+/// end dates and goal modes; v10 adds check-in completion timestamps + mood
+/// and explicit skip-days; v9 was habit-only — dropped the task tables;
+/// earlier versions are historical — v3 sync identity, v4 measurable habits,
+/// v6 quit habits + vacations, v7 routines + scoped vacations, v8 personal
+/// chat).
 /// Foreign keys are enabled in [migration] so cascade deletes (checkins,
 /// freezes) work.
 @DriftDatabase(
@@ -48,7 +48,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -94,6 +94,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) {
         await _migrateToV13(m);
+      }
+      if (from < 14) {
+        await _migrateToV14(m);
       }
     },
     beforeOpen: (details) async {
@@ -219,6 +222,18 @@ class AppDatabase extends _$AppDatabase {
     if (!await _tableExists('habits')) return;
     if (!await _columnExists('habits', 'health_metric')) {
       await m.addColumn(habits, habits.healthMetric);
+    }
+  }
+
+  /// Schema v14: chat notes gain an optional parent for replies. The table
+  /// guard keeps hand-built partial schemas safe, like the v10–v13 steps.
+  Future<void> _migrateToV14(Migrator m) async {
+    if (!await _tableExists('chat_notes')) {
+      await m.createTable(chatNotes);
+      return;
+    }
+    if (!await _columnExists('chat_notes', 'parent_uuid')) {
+      await m.addColumn(chatNotes, chatNotes.parentUuid);
     }
   }
 
