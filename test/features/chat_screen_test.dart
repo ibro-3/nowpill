@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
+import '../helpers/silent_audio_engine.dart';
 
 /// Records to real files in the temp voice folder so discard and playback
 /// have something on disk to see, without touching a platform channel.
@@ -91,6 +92,8 @@ class _FailingVoiceMemoRecorder extends _FakeVoiceMemoRecorder {
 
 /// A playback controller that never touches a real audio engine.
 class _FakePlaybackController extends VoicePlaybackController {
+  _FakePlaybackController() : super(engine: SilentAudioEngine());
+
   static const duration = Duration(seconds: 12);
 
   @override

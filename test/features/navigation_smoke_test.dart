@@ -18,9 +18,12 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
+import '../helpers/silent_audio_engine.dart';
 
 /// Counts stops so a tab switch can be asserted without real audio.
 class _SpyPlaybackController extends VoicePlaybackController {
+  _SpyPlaybackController() : super(engine: SilentAudioEngine());
+
   int stops = 0;
 
   @override

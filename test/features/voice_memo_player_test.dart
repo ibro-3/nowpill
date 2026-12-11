@@ -181,6 +181,24 @@ void main() {
     expect(engine.seeks.single, const Duration(seconds: 25));
   });
 
+  test('seek uses the live duration when the memo was never probed', () async {
+    final engine = _FakeAudioEngine(
+      durations: {'/memo/a.m4a': const Duration(seconds: 100)},
+    );
+    final controller = VoicePlaybackController(engine: engine);
+    addTearDown(controller.dispose);
+
+    await controller.toggle('/memo/a.m4a');
+    expect(
+      controller.knownDuration('/memo/a.m4a'),
+      isNull,
+      reason: 'no probe ran for this memo',
+    );
+
+    await controller.seek('/memo/a.m4a', 0.25);
+    expect(engine.seeks.single, const Duration(seconds: 25));
+  });
+
   testWidgets('an inactive memo shows its probed duration, not 0:00', (
     tester,
   ) async {

@@ -78,6 +78,9 @@ class VoicePlaybackController extends ChangeNotifier {
 
   final AudioEngine _engine;
 
+  /// Upper bound for reading a single value from an engine stream.
+  static const _streamTimeout = Duration(seconds: 2);
+
   /// Serializes player commands so the last requested action always wins.
   Future<void> _queue = Future<void>.value();
 
@@ -141,7 +144,7 @@ class VoicePlaybackController extends ChangeNotifier {
     if (cached != null) return cached;
     try {
       await _engine.setFilePath(path);
-      final duration = await _engine.durationStream.first;
+      final duration = await _readDuration();
       if (duration != null && duration > Duration.zero) {
         _durations[path] = duration;
         _notify();
@@ -152,6 +155,17 @@ class VoicePlaybackController extends ChangeNotifier {
     }
     return null;
   });
+
+  /// The next duration the engine reports, or null when it never emits.
+  ///
+  /// Bounded by [_streamTimeout] so a broken stream cannot stall the queue.
+  Future<Duration?> _readDuration() async {
+    try {
+      return await _engine.durationStream.first.timeout(_streamTimeout);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> _toggle(String path) async {
     if (_playingPath == path) {
@@ -184,14 +198,26 @@ class VoicePlaybackController extends ChangeNotifier {
     if (_playingPath == null) return;
     _playingPath = null;
     _notify();
-    await _engine.stop();
+    try {
+      await _engine.stop();
+    } catch (_) {
+      // The player may already be gone; there is nothing left to stop.
+    }
   }
 
   Future<void> _seek(String path, double fraction) async {
     if (_playingPath != path) return;
-    final total = _durations[path];
+    // A memo first shown while another one played was never probed, yet the
+    // widget renders the live duration and a seekable bar: fall back to the
+    // duration the engine reports right now instead of silently doing nothing.
+    final total = _durations[path] ?? await _readDuration();
     if (total == null || total <= Duration.zero) return;
-    await _engine.seek(total * fraction.clamp(0.0, 1.0));
+    _durations[path] = total;
+    try {
+      await _engine.seek(total * fraction.clamp(0.0, 1.0));
+    } catch (_) {
+      // A failed seek leaves playback where it was.
+    }
   }
 
   /// Starts playback without waiting for it to finish.

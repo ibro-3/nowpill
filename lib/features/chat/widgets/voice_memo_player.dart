@@ -86,47 +86,52 @@ class VoiceMemoPlayer extends ConsumerWidget {
                               ? 0.0
                               : (position.inMilliseconds / total.inMilliseconds)
                                     .clamp(0.0, 1.0);
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              LayoutBuilder(
-                                builder: (context, constraints) =>
-                                    GestureDetector(
-                                      key: ValueKey('voice-seek-$path'),
-                                      behavior: HitTestBehavior.opaque,
-                                      onTapDown: (details) {
-                                        final width = constraints.maxWidth;
-                                        if (width <= 0) return;
-                                        controller.seek(
-                                          path,
-                                          (details.localPosition.dx / width)
-                                              .clamp(0.0, 1.0),
-                                        );
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 6,
-                                        ),
-                                        child: M3EProgressIndicator.linear(
-                                          value: progress,
-                                          linearSize:
-                                              M3EProgressIndicatorSize.s,
-                                        ),
-                                      ),
+                          return LayoutBuilder(
+                            builder: (context, constraints) => GestureDetector(
+                              key: ValueKey('voice-seek-$path'),
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: (details) {
+                                final width = constraints.maxWidth;
+                                if (width <= 0) return;
+                                controller.seek(
+                                  path,
+                                  (details.localPosition.dx / width).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
+                                );
+                              },
+                              // Bar and label share one 48dp hit target so
+                              // seeking stays comfortably tappable.
+                              child: SizedBox(
+                                height: 48,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    M3EProgressIndicator.linear(
+                                      value: progress,
+                                      linearSize: M3EProgressIndicatorSize.s,
                                     ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                total == null
-                                    ? _unknownDuration
-                                    : _formatDuration(total),
-                                style: theme.typography.baseline.labelSmall
-                                    .copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      total == null
+                                          ? _unknownDuration
+                                          : _formatDuration(total),
+                                      style: theme
+                                          .typography
+                                          .baseline
+                                          .labelSmall
+                                          .copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                     ),
+                                  ],
+                                ),
                               ),
-                            ],
+                            ),
                           );
                         },
                       );
