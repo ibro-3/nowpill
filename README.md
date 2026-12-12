@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.40.0** (see `CHANGELOG.md`).
+Current release: **v0.45.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -30,9 +30,9 @@ Current release: **v0.40.0** (see `CHANGELOG.md`).
   trailing-aligned bubbles; swipe one end-ward to reply, or long-press for
   Reply/Copy/Delete. A reply quotes the note it answers (tap the quote to jump
   back to it). On Android and iOS the composer records voice memos that
-  play inline with an on-device transcript as subtext. Tap `http`/`https` links
-  to open them in your browser. Local-first, included in backups and optional
-  folder sync; no AI or account.
+  play inline with an on-device transcript as subtext; tap a memo's progress
+  bar to seek. Tap `http`/`https` links to open them in your browser.
+  Local-first, included in backups and optional folder sync; no AI or account.
 - **Search** — one reactive screen over habits and personal chat notes;
   case- and accent-insensitive, tap-through to results.
 - **Habits** — daily / weekdays / weekly-target / every-N-days / monthly
@@ -96,7 +96,7 @@ Current release: **v0.40.0** (see `CHANGELOG.md`).
 - **Undo deletes** — a deleted habit or note can be brought back with
   all of its linked data and sync tombstones cleared.
 - **Week planner** — a glanceable seven-day view of habit check-ins,
-  accessible from Habits.
+  accessible from Habits; picking a day opens it on Today.
 - **Adaptive layout** — M3 window-class breakpoints drive the navigation
   shell, centred width-capped content, a Settings two-pane layout, a
   multi-column habit feed on medium+ windows, charts that keep their aspect

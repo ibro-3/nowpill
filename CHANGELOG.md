@@ -1,5 +1,64 @@
 # Changelog
 
+## v0.45.0 — 2026-12-12
+
+NowPill 0.45: a polish release that closes the residual chat and voice-memo
+races from the 0.30/0.40 reviews, makes memo playback trustworthy (real
+durations and seeking on one serialized player), de-duplicates the Today
+ambient loops and amount formatter, and pins more sync, icon and planner
+coverage. Still local-first and offline.
+
+### Fixed
+- **Discarding a draft while Send is in flight** no longer deletes the audio
+  file of the note being saved; the draft clears itself once the insert
+  settles, and a second Send tap cannot insert the same memo twice.
+- **Leaving "To me" mid-recording** now stops the recorder: the shell keeps
+  the branch alive, so the screen listens for its ticker mode going offstage
+  and cancels instead of leaving a hot mic. The voice-file sweep also skips
+  anything touched after it started, so it cannot delete a recording that is
+  still opening.
+- **The transcriber race** is generation-guarded: a Stop or Cancel while
+  `initialize()` is still pending can no longer start listening afterwards.
+- **Memo bodies and transcripts** are both trimmed and capped at the note
+  length, so a long on-device transcript can always be sent.
+- **Voice-memo playback** is reliable: player commands run through one queue
+  (overlapping taps end on the last requested memo), inactive memos show
+  their probed duration instead of a false `0:00` (`--:--` until known), and
+  tapping a memo's progress bar seeks within it on a 48dp target.
+- **The planner** opens the picked day on Today (read-only for another day)
+  instead of only setting the selection.
+- **The backup round-trip** integration test is Android-ready: the backup
+  service exposes a sharer seam, so the test runs on an Android emulator
+  without driving the real share sheet (which no test can dismiss).
+
+### Changed
+- **Reply and quote polish** — the long-press sheet is titled "Note actions"
+  rather than the note body, tapping a quote whose parent bubble is off
+  screen opens a preview of the original instead of doing nothing, bubble
+  keys are pruned as notes leave the stream, an inert quote no longer
+  announces an open action, the cancel-reply button has a semantic label,
+  and the mic asks before replacing a pending voice draft.
+- **One ambient loop, one amount formatter** — `SlowSpin` and `FlamePulse`
+  now share a single `AmbientLoop` (which also fixes a pending-token race
+  that could keep a ticker alive under reduced motion), measurable amounts
+  format through one shared helper, and the amount entry sheet drops its
+  duplicate habit-name heading.
+- **Stale Linux prose** removed from the README and integration-test helpers.
+
+### Under the hood
+- Coverage now pins chat reply fields (`parentUuid`/`audioPath`/`transcript`)
+  through an envelope merge, icon-key uniqueness and labels, and the planner
+  action's 48dp target.
+- Voice playback tests run against a scriptable `AudioEngine` seam instead of
+  a platform channel, covering overlapping toggles, probed durations and
+  seeking.
+
+### Release
+- Version 0.45.0+28 (versionCode 28).
+- Verified locally: `flutter analyze` (no issues), the full test suite (935
+  tests), and a debug Android build
+  (`flutter build apk --debug --flavor github`).
+
 ## v0.40.0 — 2026-12-11
 
 NowPill 0.40: a leaner Today, a planner that lives with the habit library,
