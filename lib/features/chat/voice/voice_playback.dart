@@ -169,12 +169,18 @@ class VoicePlaybackController extends ChangeNotifier {
 
   Future<void> _toggle(String path) async {
     if (_playingPath == path) {
-      if (_engine.playing) {
-        await _engine.pause();
+      try {
+        if (_engine.playing) {
+          await _engine.pause();
+          return;
+        }
+        if (_engine.processingState == ProcessingState.completed) {
+          await _engine.seek(Duration.zero);
+        }
+      } catch (_) {
+        // A released player can fail to pause or rewind; leave playback as it
+        // was rather than letting the error escape the queue unhandled.
         return;
-      }
-      if (_engine.processingState == ProcessingState.completed) {
-        await _engine.seek(Duration.zero);
       }
       _play(path);
       return;

@@ -27,6 +27,10 @@ class _FakeAudioEngine implements AudioEngine {
   final List<String> played = [];
   final List<Duration> seeks = [];
 
+  /// When set, the matching command fails like a released player would.
+  bool failPause = false;
+  bool failSeek = false;
+
   final _playingEvents = StreamController<bool>.broadcast();
   final _positionEvents = StreamController<Duration>.broadcast();
   final _durationEvents = StreamController<Duration?>.broadcast();
@@ -73,15 +77,23 @@ class _FakeAudioEngine implements AudioEngine {
 
   @override
   Future<void> pause() async {
+    if (failPause) throw StateError('player released');
     _playing = false;
     _playingEvents.add(false);
   }
 
   @override
   Future<void> seek(Duration position) async {
+    if (failSeek) throw StateError('player released');
     _position = position;
     seeks.add(position);
     _positionEvents.add(position);
+  }
+
+  /// Marks the loaded memo as played to the end, like just_audio does.
+  void finish() {
+    _playing = false;
+    _processingState = ProcessingState.completed;
   }
 
   @override
@@ -136,6 +148,35 @@ void main() {
 
     expect(controller.playingPath, '/memo/b.m4a');
     expect(engine.played.last, '/memo/b.m4a');
+  });
+
+  test('a failing pause is caught instead of escaping the queue', () async {
+    final engine = _FakeAudioEngine();
+    final controller = VoicePlaybackController(engine: engine);
+    addTearDown(controller.dispose);
+
+    await controller.toggle('/memo/a.m4a');
+    engine.failPause = true;
+    await controller.toggle('/memo/a.m4a');
+
+    expect(controller.playingPath, '/memo/a.m4a');
+  });
+
+  test('a failing rewind at the end is caught', () async {
+    final engine = _FakeAudioEngine();
+    final controller = VoicePlaybackController(engine: engine);
+    addTearDown(controller.dispose);
+
+    await controller.toggle('/memo/a.m4a');
+    engine.finish();
+    engine.failSeek = true;
+    await controller.toggle('/memo/a.m4a');
+
+    expect(
+      engine.played,
+      hasLength(1),
+      reason: 'a failed rewind must not restart playback',
+    );
   });
 
   test('probeDuration loads a memo once and caches its duration', () async {
