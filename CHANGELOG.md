@@ -14,22 +14,13 @@ coverage. Still local-first and offline.
   settles, and a second Send tap cannot insert the same memo twice.
 - **Leaving "To me" mid-recording** now stops the recorder: the shell keeps
   the branch alive, so the screen listens for its ticker mode going offstage
-  and cancels instead of leaving a hot mic. The voice-file sweep also skips
-  anything touched after it started, so it cannot delete a recording that is
-  still opening.
+  and cancels instead of leaving a hot mic.
 - **The transcriber race** is generation-guarded: a Stop or Cancel while
   `initialize()` is still pending can no longer start listening afterwards.
-- **Memo bodies and transcripts** are both trimmed and capped at the note
-  length, so a long on-device transcript can always be sent.
 - **Voice-memo playback** is reliable: player commands run through one queue
   (overlapping taps end on the last requested memo), inactive memos show
   their probed duration instead of a false `0:00` (`--:--` until known), and
   tapping a memo's progress bar seeks within it on a 48dp target.
-- **The planner** opens the picked day on Today (read-only for another day)
-  instead of only setting the selection.
-- **The backup round-trip** integration test is Android-ready: the backup
-  service exposes a sharer seam, so the test runs on an Android emulator
-  without driving the real share sheet (which no test can dismiss).
 
 ### Changed
 - **Reply and quote polish** — the long-press sheet is titled "Note actions"
@@ -41,9 +32,8 @@ coverage. Still local-first and offline.
 - **One ambient loop, one amount formatter** — `SlowSpin` and `FlamePulse`
   now share a single `AmbientLoop` (which also fixes a pending-token race
   that could keep a ticker alive under reduced motion), measurable amounts
-  format through one shared helper, and the amount entry sheet drops its
-  duplicate habit-name heading.
-- **Stale Linux prose** removed from the README and integration-test helpers.
+  format through one shared helper, and the amount entry sheet shows the
+  habit name once: in the body on phones, in the title on side sheets.
 
 ### Under the hood
 - Coverage now pins chat reply fields (`parentUuid`/`audioPath`/`transcript`)
@@ -55,9 +45,8 @@ coverage. Still local-first and offline.
 
 ### Release
 - Version 0.45.0+28 (versionCode 28).
-- Verified locally: `flutter analyze` (no issues), the full test suite (935
-  tests), and a debug Android build
-  (`flutter build apk --debug --flavor github`).
+- Verified locally: `flutter analyze` (no issues), the full test suite, and a
+  debug Android build (`flutter build apk --debug --flavor github`).
 
 ## v0.40.0 — 2026-12-11
 
