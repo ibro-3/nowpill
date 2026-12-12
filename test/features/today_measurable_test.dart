@@ -88,6 +88,27 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('the phone sheet names the habit in its body', (tester) async {
+    final id = await habits.create(
+      name: 'Water',
+      color: 0xFF00B4D8,
+      targetAmount: 8,
+    );
+    await pumpScreen(tester);
+    await tester.longPress(find.byKey(ValueKey('amount-pill-$id')));
+    await settle(tester);
+    // A phone sheet has no title (only the side sheet paints it), so the body
+    // must name the habit.
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('amount-entry-habit')))
+          .data,
+      'Water',
+    );
+
+    await cleanup(tester);
+  });
+
   testWidgets('the sheet sets an exact amount and 0 clears it', (tester) async {
     final id = await habits.create(
       name: 'Water',

@@ -127,14 +127,23 @@ Future<double?> showAmountEntrySheet(
     context,
     title: habitName,
     initialValue: M3EBottomSheetValue.expanded,
-    builder: (context) => _AmountEntrySheet(initial: initial, target: target),
+    builder: (context) => _AmountEntrySheet(
+      habitName: habitName,
+      initial: initial,
+      target: target,
+    ),
   );
 }
 
 /// Amount entry body: − / field / + around a numeric field, then Save.
 class _AmountEntrySheet extends StatefulWidget {
-  const _AmountEntrySheet({required this.initial, required this.target});
+  const _AmountEntrySheet({
+    required this.habitName,
+    required this.initial,
+    required this.target,
+  });
 
+  final String habitName;
   final double initial;
   final double target;
 
@@ -184,6 +193,12 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
+    // showAdaptive paints the title only in the side-sheet and full-screen
+    // presentations; a phone sheet is just the body, so it names the habit
+    // itself. The side sheet keeps the title and stays heading-free.
+    final namesHabitInBody =
+        MediaQuery.sizeOf(context).width <
+        theme.bottomSheetTheme.adaptiveSideSheetBreakpoint;
     // The sheet route sits outside the app's Scaffold; text fields and
     // buttons still need a Material ancestor for their ink and text styles.
     return Material(
@@ -192,6 +207,16 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
+          if (namesHabitInBody) ...[
+            Text(
+              widget.habitName,
+              key: const ValueKey('amount-entry-habit'),
+              style: theme.typography.baseline.titleMedium.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
           Text(
             l10n.goalPerDay(formatAmount(widget.target)),
             style: theme.typography.baseline.bodyMedium.copyWith(
