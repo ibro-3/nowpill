@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/format/app_format.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -62,6 +63,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await db.close();
   }
+
+  test('the amount formatter drops a trailing .0', () {
+    expect(formatAmount(3.0), '3');
+    expect(formatAmount(2.5), '2.5');
+  });
 
   testWidgets('tapping the pill adds one and long-press opens the sheet', (
     tester,

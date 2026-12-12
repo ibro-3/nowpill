@@ -2,6 +2,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart'
     show BuildContext, MaterialLocalizations, MediaQuery, TimeOfDay;
 
+/// A measurable amount without a trailing ".0" (e.g. 3.0 → "3", 2.5 → "2.5").
+String formatAmount(double value) => value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value.toString();
+
 /// Locale-aware formatting for values that are not already covered by an ARB
 /// message. Callers pass `Localizations.localeOf(context).toLanguageTag()` so
 /// grouping separators and percent symbols follow the active locale.

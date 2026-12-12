@@ -61,6 +61,17 @@ void main() {
     },
   );
 
+  testWidgets('reduced motion leaves no ticker running', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const SlowSpin(active: true, child: SizedBox(width: 20, height: 20)),
+        reduced: true,
+      ),
+    );
+    await tester.pump();
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
   testWidgets(
     'FlamePulse scales while active and freezes under reduced motion',
     (tester) async {

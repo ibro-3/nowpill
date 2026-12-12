@@ -3,12 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/app_format.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../l10n/generated/app_localizations.dart';
-
-/// Formats a measurable amount without a trailing ".0".
-String _formatAmount(double v) =>
-    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 /// The single trailing control for a measurable habit row.
 ///
@@ -48,8 +45,8 @@ class AmountPill extends StatelessWidget {
         ? (complete ? 1.0 : 0.0)
         : (done / target).clamp(0.0, 1.0).toDouble();
     final progressLabel = l10n.amountProgress(
-      _formatAmount(done),
-      _formatAmount(target),
+      formatAmount(done),
+      formatAmount(target),
     );
     return Semantics(
       container: true,
@@ -130,23 +127,14 @@ Future<double?> showAmountEntrySheet(
     context,
     title: habitName,
     initialValue: M3EBottomSheetValue.expanded,
-    builder: (context) => _AmountEntrySheet(
-      habitName: habitName,
-      initial: initial,
-      target: target,
-    ),
+    builder: (context) => _AmountEntrySheet(initial: initial, target: target),
   );
 }
 
 /// Amount entry body: − / field / + around a numeric field, then Save.
 class _AmountEntrySheet extends StatefulWidget {
-  const _AmountEntrySheet({
-    required this.habitName,
-    required this.initial,
-    required this.target,
-  });
+  const _AmountEntrySheet({required this.initial, required this.target});
 
-  final String habitName;
   final double initial;
   final double target;
 
@@ -163,7 +151,7 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: _formatAmount(widget.initial));
+    _controller = TextEditingController(text: formatAmount(widget.initial));
   }
 
   @override
@@ -183,7 +171,7 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
 
   void _step(double delta) {
     final next = (_value + delta).clamp(0, _max).toDouble();
-    final text = _formatAmount(next);
+    final text = formatAmount(next);
     _controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -204,10 +192,8 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          Text(widget.habitName, style: theme.typography.emphasized.titleLarge),
-          const SizedBox(height: 4),
           Text(
-            l10n.goalPerDay(_formatAmount(widget.target)),
+            l10n.goalPerDay(formatAmount(widget.target)),
             style: theme.typography.baseline.bodyMedium.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

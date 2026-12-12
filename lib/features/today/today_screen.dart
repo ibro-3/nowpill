@@ -1048,8 +1048,8 @@ class _TodayHabitTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 l10n.amountProgress(
-                  _formatAmount(item.amountToday ?? 0),
-                  _formatAmount(item.targetAmount ?? 1),
+                  formatAmount(item.amountToday ?? 0),
+                  formatAmount(item.targetAmount ?? 1),
                 ),
                 style: theme.typography.baseline.labelMedium.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -1163,10 +1163,6 @@ class _TodayHabitTile extends StatelessWidget {
     );
   }
 }
-
-/// Formats a measurable amount without a trailing ".0".
-String _formatAmount(double v) =>
-    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class _HabitStreakBadge extends ConsumerWidget {
   const _HabitStreakBadge({required this.habitId, required this.active});
