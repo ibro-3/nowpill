@@ -611,7 +611,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (sheetContext) => Material(
         type: MaterialType.transparency,
         child: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 24),
             child: Text(
               parent.body,
