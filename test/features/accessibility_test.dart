@@ -15,6 +15,7 @@ import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/insights_engine.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
+import 'package:nowpill/features/shell/feature_placeholders.dart';
 import 'package:nowpill/features/stats/stats_providers.dart';
 import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/features/today/widgets/day_timeline.dart';
@@ -146,6 +147,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.bySemanticsLabel('Planner'), findsWidgets);
+    // The full guideline run above excludes Habits (M3E button-group
+    // geometry), so the planner action gets a targeted 48dp check here.
+    final planner = tester.getSize(find.byType(PlannerAction));
+    expect(planner.width, greaterThanOrEqualTo(48));
+    expect(planner.height, greaterThanOrEqualTo(48));
 
     await cleanup(tester);
   });

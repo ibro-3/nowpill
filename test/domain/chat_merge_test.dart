@@ -8,11 +8,12 @@ void main() {
 
   Map<String, Object?> env(
     String device, {
+    int schemaVersion = 7,
     List<Map<String, Object?>> notes = const [],
     List<Map<String, Object?>> tombstones = const [],
   }) {
     return {
-      'schemaVersion': 7,
+      'schemaVersion': schemaVersion,
       'exportedAt': now.millisecondsSinceEpoch,
       'deviceId': device,
       'data': {'chatNotes': notes, 'tombstones': tombstones},
@@ -72,6 +73,32 @@ void main() {
     );
     expect(mergedNotes(result), isEmpty);
     expect(result.stats.deletedByTombstone, 1);
+  });
+
+  test('chat reply fields survive an envelope merge', () {
+    Map<String, Object?> reply(String uuid, int updatedAt) => {
+      ...note(uuid, updatedAt, 'voice memo'),
+      'parentUuid': 'parent-1',
+      'audioPath': 'audio/n1.m4a',
+      'transcript': 'buy milk',
+    };
+
+    final result = mergeEnvelopes(
+      envelopes: [
+        env('a', schemaVersion: 15, notes: [reply('n1', 100)]),
+        env('b', schemaVersion: 15, notes: [reply('n1', 100)]),
+      ],
+      deviceId: 'c',
+      now: now,
+    );
+
+    final rows = mergedNotes(result);
+    expect(rows, hasLength(1));
+    // The same note in two envelopes is one row, not a conflict.
+    expect(result.stats.conflictsResolved, 0);
+    expect(rows.single['parentUuid'], 'parent-1');
+    expect(rows.single['audioPath'], 'audio/n1.m4a');
+    expect(rows.single['transcript'], 'buy milk');
   });
 
   test('pre-v8 envelope without chatNotes merges as an empty table', () {
