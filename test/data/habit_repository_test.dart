@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
@@ -19,6 +20,39 @@ void main() {
   });
 
   group('HabitRepository CRUD', () {
+    test('duplicate copies configuration and starts with no history', () async {
+      final routineId = await repo.createRoutine('Morning', 0xFF2DD4A8);
+      final id = await repo.create(
+        name: 'Read',
+        color: 0xFF2DD4A8,
+        notes: '20 pages',
+        scheduleType: HabitScheduleType.weeklyTarget,
+        targetPerWeek: 3,
+        reminderTime: DateTime.utc(2026, 1, 1, 9),
+        targetAmount: 20,
+        freezeMode: FreezeMode.manual,
+      );
+      final source = (await repo.getById(id))!
+          .copyWith(routineId: Value(routineId));
+      await repo.update(source);
+      await repo.checkIn(id, '2026-01-01');
+
+      final copyId = await repo.duplicate(source, name: 'Read (copy)');
+      final copy = (await repo.getById(copyId))!;
+
+      expect(copy.name, 'Read (copy)');
+      expect(copy.color, source.color);
+      expect(copy.notes, source.notes);
+      expect(copy.scheduleType, source.scheduleType);
+      expect(copy.targetPerWeek, source.targetPerWeek);
+      expect(copy.reminderTime, source.reminderTime);
+      expect(copy.targetAmount, source.targetAmount);
+      expect(copy.freezeMode, source.freezeMode);
+      expect(copy.routineId, routineId);
+      expect(copy.sortOrder, greaterThan(source.sortOrder));
+      expect(await repo.getCheckins(copyId), isEmpty);
+    });
+
     test('create and read a daily habit', () async {
       final id = await repo.create(
         name: 'Meditate',

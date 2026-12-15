@@ -131,6 +131,21 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('the detail action duplicates a habit', (tester) async {
+    final repo = HabitRepository(db);
+    final id = await repo.create(name: 'Hydrate', color: 0xFF00B4D8);
+
+    await pumpScreen(tester, HabitDetailScreen(habitId: id));
+    await tester.tap(find.byKey(const ValueKey('duplicate-habit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final all = await repo.getAll();
+    expect(all, hasLength(2));
+    expect(all.any((h) => h.name == 'Hydrate (copy)'), isTrue);
+    await cleanup(tester);
+  });
+
   testWidgets('detail screen shows heatmap and stats', (tester) async {
     final repo = HabitRepository(db);
     final id = await repo.create(name: 'Hydrate', color: 0xFF00B4D8);

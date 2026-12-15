@@ -686,6 +686,23 @@
     "description": "Label for the connecting-with-others habit icon"
   },
   "editHabit": "Edit habit",
+  "@duplicateHabit": {
+    "description": "Detail overflow action that clones a habit"
+  },
+  "duplicateHabit": "Duplicate habit",
+  "@habitCopyName": {
+    "description": "Name of a duplicated habit",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "habitCopyName": "{name} (copy)",
+  "@habitDuplicated": {
+    "description": "Snackbar after duplicating a habit"
+  },
+  "habitDuplicated": "Habit duplicated.",
   "habitName": "Habit name",
   "icon": "Icon",
   "color": "Color",

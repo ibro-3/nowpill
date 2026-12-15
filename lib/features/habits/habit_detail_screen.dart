@@ -231,6 +231,17 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
         .update(habit.copyWith(reminderTime: Value(local.toUtc())));
   }
 
+  /// Clones the habit's configuration; history stays with the original.
+  Future<void> _duplicate(Habit habit) async {
+    final l10n = AppLocalizations.of(context);
+    await ref
+        .read(habitRepositoryProvider)
+        .duplicate(habit, name: l10n.habitCopyName(habit.name));
+    if (mounted) {
+      M3ESnackbar.show(context, message: l10n.habitDuplicated);
+    }
+  }
+
   Future<void> _logRelapse() async {
     final note = await showRelapseDialog(context);
     if (note == null) return;
@@ -330,6 +341,13 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
         actions: [
+          AppIconButton(
+            key: const ValueKey('duplicate-habit'),
+            variant: M3EIconButtonVariant.standard,
+            icon: const Icon(M3EIcons.content_copy),
+            tooltip: l10n.duplicateHabit,
+            onPressed: () => _duplicate(habit),
+          ),
           AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.edit),

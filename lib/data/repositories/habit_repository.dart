@@ -89,6 +89,47 @@ class HabitRepository {
 
   Future<bool> update(Habit habit) => _habits.updateHabit(habit);
 
+  /// Copies a habit's configuration into a new habit and starts its history
+  /// empty. The name is supplied by the UI (it carries the localized suffix);
+  /// check-ins, freezes, relapses, skips and the archived state are not copied.
+  Future<int> duplicate(Habit source, {required String name}) async {
+    final all = await getAll();
+    final nextOrder = all.fold<int>(
+      0,
+      (max, h) => h.sortOrder >= max ? h.sortOrder + 1 : max,
+    );
+    final id = await create(
+      name: name,
+      color: source.color,
+      notes: source.notes,
+      iconKey: source.iconKey,
+      scheduleType: source.scheduleType,
+      weekdays: source.weekdays,
+      targetPerWeek: source.targetPerWeek,
+      reminderTime: source.reminderTime,
+      freezeMode: source.freezeMode,
+      targetAmount: source.targetAmount,
+      sortOrder: nextOrder,
+      kind: source.kind,
+      // A quit habit's createdAt is its quit date: keep it, or the copy would
+      // claim a fresh clean streak. Build habits start now.
+      createdAt: source.kind == HabitKind.quit ? source.createdAt : null,
+      intervalDays: source.intervalDays,
+      monthDay: source.monthDay,
+      endDate: source.endDate,
+      goalMode: source.goalMode,
+      stackedAfterUuid: source.stackedAfterUuid,
+      healthMetric: source.healthMetric,
+    );
+    if (source.routineId != null) {
+      final copy = await getById(id);
+      if (copy != null) {
+        await update(copy.copyWith(routineId: Value(source.routineId)));
+      }
+    }
+    return id;
+  }
+
   /// Persists a new manual ordering (updatedAt is bumped by the DAO).
   Future<void> reorder(List<int> ids) async {
     for (var i = 0; i < ids.length; i++) {
