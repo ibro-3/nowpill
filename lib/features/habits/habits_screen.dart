@@ -136,6 +136,71 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     if (mounted) showBulkDeleteUndo(context, ref, snapshots);
   }
 
+  Future<void> _bulkArchive() async {
+    final repo = ref.read(habitRepositoryProvider);
+    final l10n = AppLocalizations.of(context);
+    final count = _selected.length;
+    for (final id in _selected.toList()) {
+      await repo.archive(id);
+    }
+    _clearSelection();
+    if (mounted) M3ESnackbar.show(context, message: l10n.bulkArchived(count));
+  }
+
+  Future<void> _bulkMove() async {
+    final l10n = AppLocalizations.of(context);
+    final routines = ref.read(allRoutinesProvider).value ?? const <Routine>[];
+    if (routines.isEmpty) {
+      M3ESnackbar.show(context, message: l10n.bulkNoRoutines);
+      return;
+    }
+    final picked = await M3EDialog.show<int>(
+      context,
+      dialog: M3EDialog(
+        title: l10n.bulkMovePickRoutine,
+        content: SingleChildScrollView(
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final routine in routines)
+                  ListTile(
+                    key: ValueKey('bulk-routine-${routine.id}'),
+                    leading: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: Color(routine.color),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    title: Text(routine.name),
+                    onTap: () => Navigator.of(context).pop(routine.id),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          M3EButton(
+            style: M3EButtonStyle.text,
+            onPressed: () => Navigator.of(context).pop(),
+            label: Text(l10n.cancel),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final repo = ref.read(habitRepositoryProvider);
+    final count = _selected.length;
+    for (final id in _selected.toList()) {
+      await repo.setHabitRoutine(id, picked);
+    }
+    _clearSelection();
+    if (mounted) M3ESnackbar.show(context, message: l10n.bulkMoved(count));
+  }
+
   @override
   Widget build(BuildContext context) {
     final ref = this.ref;
@@ -391,6 +456,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         icon: M3EIcons.check,
                         onPrimary: _bulkCheckIn,
                         onDelete: _bulkDelete,
+                        onArchive: _bulkArchive,
+                        onMove: _bulkMove,
                         onClear: _clearSelection,
                       ),
                   ],

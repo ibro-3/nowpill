@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +13,8 @@ class SelectionActionBar extends StatelessWidget {
     required this.onPrimary,
     required this.onDelete,
     required this.onClear,
+    this.onArchive,
+    this.onMove,
     super.key,
   });
 
@@ -23,6 +24,10 @@ class SelectionActionBar extends StatelessWidget {
   final VoidCallback onPrimary;
   final VoidCallback onDelete;
   final VoidCallback onClear;
+
+  /// Optional secondary actions shown in the overflow menu.
+  final VoidCallback? onArchive;
+  final VoidCallback? onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +72,36 @@ class SelectionActionBar extends StatelessWidget {
               tooltip: l10n.bulkDelete,
               onPressed: onDelete,
             ),
+            if (onArchive != null || onMove != null) ...[
+              const SizedBox(width: 8),
+              MenuAnchor(
+                builder: (context, controller, child) => AppIconButton(
+                  key: const ValueKey('bulk-overflow'),
+                  variant: M3EIconButtonVariant.standard,
+                  icon: const Icon(M3EIcons.more_vert),
+                  tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+                  onPressed: () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+                ),
+                menuChildren: [
+                  if (onArchive != null)
+                    MenuItemButton(
+                      key: const ValueKey('bulk-archive'),
+                      leadingIcon: const Icon(M3EIcons.archive),
+                      onPressed: onArchive,
+                      child: Text(l10n.bulkArchive),
+                    ),
+                  if (onMove != null)
+                    MenuItemButton(
+                      key: const ValueKey('bulk-move'),
+                      leadingIcon: const Icon(M3EIcons.drive_file_move),
+                      onPressed: onMove,
+                      child: Text(l10n.bulkMoveToRoutine),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

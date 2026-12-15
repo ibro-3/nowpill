@@ -27,6 +27,12 @@
   "undoDeleted": "تم الحذف",
   "selectItems": "تحديد عناصر",
   "bulkSelected": "{count} عناصر محددة",
+  "bulkArchive": "أرشفة",
+  "bulkMoveToRoutine": "نقل إلى روتين",
+  "bulkMovePickRoutine": "اختر روتينًا",
+  "bulkArchived": "{count, plural, =1{أُرشفت عادة واحدة} other{أُرشفت {count} عادات}}",
+  "bulkMoved": "{count, plural, =1{نُقلت عادة واحدة} other{نُقلت {count} عادات}}",
+  "bulkNoRoutines": "أنشئ روتينًا أولًا من الإعدادات ← الروتينات.",
   "@bulkSelected": {
     "placeholders": {
       "count": {

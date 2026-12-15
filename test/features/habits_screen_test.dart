@@ -353,6 +353,53 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('bulk archive sends the selection to the archive', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final id = await repo.create(name: 'Read', color: 0xFF2DD4A8);
+    await repo.create(name: 'Stretch', color: 0xFFFF8800);
+
+    await pumpScreen(tester, const HabitsScreen());
+    await tester.longPress(find.text('Read'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const ValueKey('bulk-overflow')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('bulk-archive')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect((await repo.getById(id))!.archivedAt, isNotNull);
+    await cleanup(tester);
+  });
+
+  testWidgets('bulk move assigns the picked routine', (tester) async {
+    final repo = HabitRepository(db);
+    final routine = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    final id = await repo.create(name: 'Read', color: 0xFF2DD4A8);
+
+    await pumpScreen(tester, const HabitsScreen());
+    await tester.longPress(find.text('Read'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const ValueKey('bulk-overflow')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('bulk-move')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(ValueKey('bulk-routine-$routine')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect((await repo.getById(id))!.routineId, routine);
+    await cleanup(tester);
+  });
+
   testWidgets('no Unrouted filter chip or section heading', (tester) async {
     final repo = HabitRepository(db);
     final routine = await repo.createRoutine('Morning', 0xFF2DD4A8);

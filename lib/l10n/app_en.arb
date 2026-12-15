@@ -27,6 +27,28 @@
   "undoDeleted": "Deleted",
   "selectItems": "Select items",
   "bulkSelected": "{count} selected",
+  "bulkArchive": "Archive",
+  "bulkMoveToRoutine": "Move to routine",
+  "bulkMovePickRoutine": "Pick a routine",
+  "@bulkArchived": {
+    "description": "Snackbar after archiving a multi-select",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkArchived": "{count, plural, =1{1 habit archived} other{{count} habits archived}}",
+  "@bulkMoved": {
+    "description": "Snackbar after moving a multi-select to a routine",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkMoved": "{count, plural, =1{1 habit moved} other{{count} habits moved}}",
+  "bulkNoRoutines": "Create a routine first in Settings → Routines.",
   "@bulkSelected": {
     "placeholders": {
       "count": {

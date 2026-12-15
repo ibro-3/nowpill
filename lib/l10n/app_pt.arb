@@ -27,6 +27,12 @@
   "undoDeleted": "Excluído",
   "selectItems": "Selecionar itens",
   "bulkSelected": "{count} selecionados",
+  "bulkArchive": "Arquivar",
+  "bulkMoveToRoutine": "Mover para rotina",
+  "bulkMovePickRoutine": "Escolha uma rotina",
+  "bulkArchived": "{count, plural, =1{1 hábito arquivado} other{{count} hábitos arquivados}}",
+  "bulkMoved": "{count, plural, =1{1 hábito movido} other{{count} hábitos movidos}}",
+  "bulkNoRoutines": "Crie uma rotina primeiro em Ajustes → Rotinas.",
   "@bulkSelected": {
     "placeholders": {
       "count": {
