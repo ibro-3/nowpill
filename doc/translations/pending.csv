@@ -2,7 +2,6 @@ locale,key,english,description,placeholders
 es,amountProgress,{done} / {target},,"done, target"
 es,appName,NowPill,,
 es,color,Color,,
-es,freezeAuto,Auto,,
 es,freezeManual,Manual,,
 es,languageArabic,العربية,Endonym for Arabic in the language picker,
 es,languageEnglish,English,,
@@ -17,7 +16,6 @@ pt,appName,NowPill,,
 pt,chatLinkSemantic,Link: {url},,url
 pt,freezeManual,Manual,,
 pt,iconPet,Pet,Label for the pet-care habit icon,
-pt,insightTitle,Insights,,
 pt,languageArabic,العربية,Endonym for Arabic in the language picker,
 pt,languageEnglish,English,,
 pt,languagePortuguese,Português,Endonym for Portuguese in the language picker,

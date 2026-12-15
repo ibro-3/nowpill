@@ -156,6 +156,21 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('Chat fits 320dp at 2x text', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await boot(tester);
+
+    await tester.tap(find.text('To me').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull, reason: 'Chat at 2x');
+    await cleanup(tester);
+  });
+
   testWidgets('primary tabs render without overflow at 2x text scale', (
     tester,
   ) async {

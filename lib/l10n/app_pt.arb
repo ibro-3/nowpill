@@ -886,7 +886,7 @@
       }
     }
   },
-  "insightTitle": "Insights",
+  "insightTitle": "Análises",
   "insightNeutralHint": "Dias pausados e protegidos não são contados.",
   "insightNoHistory": "Histórico insuficiente ainda",
   "insightHabitCount": "{count, plural, =1{Hábito: 1} other{Hábitos: {count}}}",

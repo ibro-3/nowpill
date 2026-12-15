@@ -221,7 +221,7 @@
   "increase": "Aumentar",
   "reminder": "Recordatorio",
   "freezeTokens": "Fichas de congelación",
-  "freezeAuto": "Auto",
+  "freezeAuto": "Automático",
   "freezeManual": "Manual",
   "freezeAutoDesc": "Las fichas protegen automáticamente un día fallado.",
   "freezeManualDesc": "Tú decides cuándo gastar una ficha en un día fallado.",
