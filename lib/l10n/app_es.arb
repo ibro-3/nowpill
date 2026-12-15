@@ -78,6 +78,7 @@
   "upNext": "A continuación",
   "upNextReminder": "Recordatorio a las {time}",
   "runnerTitle": "Rutina",
+  "runnerNothingToRun": "Nada que ejecutar ahora mismo.",
   "runnerStepOf": "{current} de {total}",
   "runnerDone": "Hecho",
   "runnerSkip": "Saltar por ahora",

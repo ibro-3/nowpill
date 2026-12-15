@@ -37,13 +37,21 @@ import 'widgets/habit_grid_row.dart';
 /// The Habits tab: active habits with check-pills, streaks, and tokens, plus
 /// multi-select bulk check-in/delete.
 class HabitsScreen extends ConsumerStatefulWidget {
-  const HabitsScreen({this.initialRoutineId, this.initialDetailId, super.key});
+  const HabitsScreen({
+    this.initialRoutineId,
+    this.initialDetailId,
+    this.initialNewHabit = false,
+    super.key,
+  });
 
   /// Routine filter mirrored from `?routine=` in the route query.
   final int? initialRoutineId;
 
   /// Selected habit mirrored from `?habit=` for the wide-screen detail pane.
   final int? initialDetailId;
+
+  /// Set by `?new=1` (launcher shortcut / deep link): open the editor once.
+  final bool initialNewHabit;
 
   @override
   ConsumerState<HabitsScreen> createState() => _HabitsScreenState();
@@ -62,6 +70,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     super.initState();
     _selectedDetailId = widget.initialDetailId;
     _applyQuery(null);
+    _openNewHabitOnce(null);
   }
 
   @override
@@ -71,6 +80,20 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       _selectedDetailId = widget.initialDetailId;
     }
     _applyQuery(oldWidget);
+    _openNewHabitOnce(oldWidget);
+  }
+
+  /// Opens the editor for `?new=1` exactly once, then clears the query so a
+  /// back navigation does not reopen it.
+  void _openNewHabitOnce(HabitsScreen? old) {
+    final shouldOpen =
+        widget.initialNewHabit && (old == null || !old.initialNewHabit);
+    if (!shouldOpen) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showHabitEditor(context);
+      RouteQuery.replace(context, updates: {'new': null});
+    });
   }
 
   /// Defer the provider write: Riverpod disallows writes during lifecycle

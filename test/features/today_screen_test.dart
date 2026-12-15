@@ -61,6 +61,17 @@ void main() {
     await db.close();
   }
 
+  testWidgets('?runner=1 with nothing to run stays on Today with a hint', (
+    tester,
+  ) async {
+    await HabitRepository(db).create(name: 'Read', color: 0xFF2DD4A8);
+    await tester.pumpWidget(wrap(const TodayScreen(initialRunner: true)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Nothing to run right now.'), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('empty state shows floating pills and ring at zero', (
     tester,
   ) async {

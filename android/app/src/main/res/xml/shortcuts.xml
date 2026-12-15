@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Long-press launcher shortcuts. Each intent is a deep link the
+         in-app bridge already understands (see AppDeepLinks). -->
+    <shortcut
+        android:shortcutId="new_habit"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_habit"
+        android:shortcutLongLabel="@string/shortcut_new_habit">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.nowpill"
+            android:targetClass="app.nowpill.MainActivity"
+            android:data="nowpill://open/habits/new" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="today"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_today"
+        android:shortcutLongLabel="@string/shortcut_today">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.nowpill"
+            android:targetClass="app.nowpill.MainActivity"
+            android:data="nowpill://today" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="runner"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_runner"
+        android:shortcutLongLabel="@string/shortcut_runner">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.nowpill"
+            android:targetClass="app.nowpill.MainActivity"
+            android:data="nowpill://open/runner" />
+    </shortcut>
+</shortcuts>

@@ -13,6 +13,7 @@ import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/router/app_router.dart';
+import '../../core/router/route_query.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/check_pill.dart';
 import '../../core/widgets/rolling_number.dart';
@@ -46,10 +47,14 @@ import 'widgets/up_next_card.dart';
 /// habits → done-today, with an all-done celebration. Creation lives on the
 /// Habits tab's FAB.
 class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({this.clock, super.key});
+  const TodayScreen({this.clock, this.initialRunner = false, super.key});
 
   /// Optional clock override for tests; defaults to [DateTime.now].
   final DateTime Function()? clock;
+
+  /// Set by `?runner=1` (launcher shortcut / deep link): start the routine
+  /// runner for the next habit's routine as soon as the dashboard is ready.
+  final bool initialRunner;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -73,6 +78,47 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       if (!mounted) return;
       unawaited(DayWrapUpSheet.maybeShow(context, ref, clock: widget.clock));
     });
+    if (widget.initialRunner) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _startRunnerFromQuery();
+      });
+    }
+  }
+
+  /// Handles `?runner=1` from the launcher shortcut or a deep link: start the
+  /// runner for the next habit's routine when there is one, otherwise stay on
+  /// Today with a hint. The query is cleared so back never re-triggers it.
+  void _startRunnerFromQuery() {
+    final vm = ref.read(todayViewModelProvider);
+    if (vm.habits.isEmpty) {
+      // Cold start: the database stream may not have delivered yet. Wait for
+      // the first non-empty view model instead of giving up on frame one.
+      late final ProviderSubscription<TodayViewModel> sub;
+      sub = ref.listenManual(todayViewModelProvider, (previous, next) {
+        if (next.habits.isEmpty) return;
+        sub.close();
+        if (mounted) _runFromQuery(next);
+      });
+      return;
+    }
+    _runFromQuery(vm);
+  }
+
+  void _runFromQuery(TodayViewModel vm) {
+    final entry = _runnerEntry(vm);
+    if (entry != null) {
+      context.pushNamed(
+        AppRouteNames.routineRunner,
+        pathParameters: {'routineId': '${entry.routineId}'},
+      );
+    } else {
+      M3ESnackbar.show(
+        context,
+        message: AppLocalizations.of(context).runnerNothingToRun,
+      );
+    }
+    RouteQuery.replace(context, updates: {'runner': null});
   }
 
   /// The day the dashboard is showing (real today unless the user picked one).

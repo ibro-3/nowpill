@@ -16,4 +16,9 @@
     <string name="widget_heatmap_description">Your last five weeks as a completion heatmap.</string>
     <string name="widget_habits_title">Today\'s habits</string>
     <string name="widget_habits_description">Check off today\'s habits without opening the app.</string>
+    <string name="shortcut_new_habit">New habit</string>
+    <string name="shortcut_today">Today</string>
+    <string name="shortcut_runner">Routine runner</string>
+    <string name="tile_check">Check %1$s</string>
+    <string name="tile_open">Open NowPill</string>
 </resources>

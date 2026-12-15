@@ -82,6 +82,7 @@
   "upNext": "التالي",
   "upNextReminder": "تذكير في {time}",
   "runnerTitle": "روتين",
+  "runnerNothingToRun": "لا يوجد ما يمكن تشغيله الآن.",
   "runnerStepOf": "{current} من {total}",
   "runnerDone": "تم",
   "runnerSkip": "تخطي الآن",

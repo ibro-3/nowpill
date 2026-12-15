@@ -86,8 +86,11 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
               GoRoute(
                 path: AppRoutes.today,
                 name: AppRouteNames.today,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: TodayScreen()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  child: TodayScreen(
+                    initialRunner: state.uri.queryParameters['runner'] == '1',
+                  ),
+                ),
               ),
             ],
           ),
@@ -106,6 +109,7 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
                       state.uri.queryParameters,
                       'habit',
                     ),
+                    initialNewHabit: state.uri.queryParameters['new'] == '1',
                   ),
                 ),
                 routes: [

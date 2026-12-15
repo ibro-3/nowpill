@@ -18,6 +18,14 @@ void main() {
       expect(AppDeepLinks.toRoute('/planner'), '/today');
     });
 
+    test('opens the new-habit editor and the runner handoff', () {
+      expect(
+        AppDeepLinks.toRoute('nowpill://open/habits/new'),
+        '/habits?new=1',
+      );
+      expect(AppDeepLinks.toRoute('nowpill://open/runner'), '/today?runner=1');
+    });
+
     test('supports the legacy iOS widget link', () {
       expect(AppDeepLinks.toRoute('nowpill://today'), '/today');
     });

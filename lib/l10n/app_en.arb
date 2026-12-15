@@ -219,6 +219,10 @@
     }
   },
   "runnerTitle": "Routine",
+  "@runnerNothingToRun": {
+    "description": "Shown when the Runner shortcut finds no routine to start"
+  },
+  "runnerNothingToRun": "Nothing to run right now.",
   "@runnerTitle": {
     "description": "App bar title of the guided routine runner"
   },

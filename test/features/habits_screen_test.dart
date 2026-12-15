@@ -330,6 +330,15 @@ void main() {
     expect(find.byIcon(M3EIcons.ac_unit), findsNWidgets(3 + 7));
     await cleanup(tester);
   });
+  testWidgets('?new=1 opens the habit editor', (tester) async {
+    await pumpScreen(tester, const HabitsScreen(initialNewHabit: true));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('Habit name'), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('long press enters multi-select and bulk checks in habits', (
     tester,
   ) async {

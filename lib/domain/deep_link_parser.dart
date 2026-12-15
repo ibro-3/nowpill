@@ -61,9 +61,15 @@ abstract final class AppDeepLinks {
       case 'habits':
         if (parts.length > 2 && parts[1] == 'archived') {
           route = '/habits/archived';
+        } else if (parts.length > 1 && parts[1] == 'new') {
+          route = '/habits?new=1';
         } else {
           route = parts.length > 1 ? '/habits/${parts[1]}' : '/habits';
         }
+      case 'runner':
+        // Runner is started from Today's Up Next card; the query asks Today
+        // to start the next routine immediately.
+        route = '/today?runner=1';
       case 'planner':
         // The planner is now a modal sheet on Today; deep links land there.
         route = '/today';
