@@ -78,6 +78,20 @@ void main() {
     expect(find.textContaining('No automatic backups yet'), findsOneWidget);
   });
 
+  testWidgets('health row shows the age and backs up on demand', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    expect(find.text('No backup yet'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('backup-now')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Backup created.'), findsOneWidget);
+    expect(find.textContaining('Last backup'), findsOneWidget);
+  });
+
   testWidgets('lists snapshots and restores via confirm', (tester) async {
     final habits = HabitRepository(db);
     final id = await habits.create(name: 'Read', color: 1);

@@ -117,4 +117,51 @@ void main() {
     expect(await blocked.runDailyBackup(), isNull);
     expect(await svc.runDailyBackup(), isNotNull);
   });
+
+  test('summary is empty for a fresh directory', () async {
+    final summary = await service().summary();
+    expect(summary.hasBackup, isFalse);
+    expect(summary.latest, isNull);
+    expect(summary.count, 0);
+    expect(summary.totalBytes, 0);
+  });
+
+  test('summary reports the newest file, count and total bytes', () async {
+    final svc = service();
+    now = DateTime(2026, 11, 23, 8);
+    final first = await svc.runDailyBackup();
+    now = DateTime(2026, 11, 24, 8);
+    final second = await svc.runDailyBackup();
+
+    final summary = await svc.summary();
+    expect(summary.hasBackup, isTrue);
+    expect(summary.latest!.path, second!.path);
+    expect(summary.count, 2);
+    expect(summary.totalBytes, first!.lengthSync() + second.lengthSync());
+  });
+
+  test("runNow overwrites today's snapshot atomically", () async {
+    await HabitRepository(db).create(name: 'Read', color: 1);
+    final svc = service();
+    final first = await svc.runDailyBackup();
+    await HabitRepository(db).create(name: 'Move', color: 2);
+
+    final again = await svc.runNow();
+    expect(again, isNotNull);
+    expect(again!.path, first!.path);
+    final decoded =
+        jsonDecode(again.readAsStringSync()) as Map<String, Object?>;
+    expect((decoded['data'] as Map)['habits'], hasLength(2));
+    expect(File('${again.path}.tmp').existsSync(), isFalse);
+  });
+
+  test('runNow is guarded like the daily run', () async {
+    final blocker = File('${dir.path}/blocker')..writeAsStringSync('x');
+    final blocked = AutoBackupService(
+      export: ExportService(db),
+      directoryPath: '${blocker.path}/sub',
+      clock: () => now,
+    );
+    expect(await blocked.runNow(), isNull);
+  });
 }

@@ -1247,6 +1247,8 @@ class _AutoBackupList extends ConsumerStatefulWidget {
 
 class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
   List<File>? _backups;
+  AutoBackupSummary? _summary;
+  bool _running = false;
 
   @override
   void initState() {
@@ -1258,10 +1260,48 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
     try {
       final service = await ref.read(autoBackupServiceProvider.future);
       final files = service.listBackups();
-      if (mounted) setState(() => _backups = files);
+      final summary = await service.summary();
+      if (mounted) {
+        setState(() {
+          _backups = files;
+          _summary = summary;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _backups = const []);
+      if (mounted) {
+        setState(() {
+          _backups = const [];
+          _summary = const AutoBackupSummary();
+        });
+      }
     }
+  }
+
+  Future<void> _runNow() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _running = true);
+    File? file;
+    try {
+      final service = await ref.read(autoBackupServiceProvider.future);
+      file = await service.runNow();
+    } catch (_) {
+      file = null;
+    }
+    await _load();
+    if (!mounted) return;
+    setState(() => _running = false);
+    M3ESnackbar.show(
+      context,
+      message: file == null ? l10n.backupNowFailed : l10n.backupNowDone,
+    );
+  }
+
+  /// Compact file size for the health row (B / KB / MB).
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    final kb = bytes / 1024;
+    if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+    return '${(kb / 1024).toStringAsFixed(1)} MB';
   }
 
   String _dateLabel(File file) {
@@ -1310,6 +1350,20 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
     }
   }
 
+  String _summaryLine(AppLocalizations l10n, AutoBackupSummary? summary) {
+    if (summary == null || !summary.hasBackup) return l10n.backupNever;
+    final latest = summary.latest!;
+    int days;
+    try {
+      days = DateTime.now().difference(latest.lastModifiedSync()).inDays;
+    } catch (_) {
+      days = 0;
+    }
+    return '${l10n.backupLast(days)} · '
+        '${l10n.backupSize(_formatBytes(summary.totalBytes))} · '
+        '${l10n.backupCount(summary.count)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1325,6 +1379,32 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
           style: theme.typography.baseline.bodySmall.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Icon(
+              M3EIcons.backup,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _summaryLine(l10n, _summary),
+                key: const ValueKey('backup-health'),
+                style: theme.typography.baseline.bodySmall.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            M3EButton(
+              key: const ValueKey('backup-now'),
+              style: M3EButtonStyle.text,
+              onPressed: widget.busy || _running ? null : _runNow,
+              label: Text(l10n.backupNow),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         if (backups == null)

@@ -1035,6 +1035,49 @@
   },
   "autoBackupRestored": "Backup restored.",
   "autoBackupFailed": "Could not restore that backup.",
+  "backupLast": "Last backup {days, plural, =0{today} =1{1 day ago} other{{days} days ago}}",
+  "@backupLast": {
+    "description": "Age of the newest automatic backup shown in the Settings health row",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "backupSize": "Size: {size}",
+  "@backupSize": {
+    "description": "Combined size of all automatic backups",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupCount": "{count, plural, =1{1 snapshot} other{{count} snapshots}}",
+  "@backupCount": {
+    "description": "How many automatic backup snapshots exist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupNow": "Back up now",
+  "@backupNow": {
+    "description": "Action that writes today's snapshot immediately"
+  },
+  "backupNever": "No backup yet",
+  "@backupNever": {
+    "description": "Health row when no automatic backup exists"
+  },
+  "backupNowDone": "Backup created.",
+  "@backupNowDone": {
+    "description": "Snackbar after a successful manual backup"
+  },
+  "backupNowFailed": "Could not create a backup.",
+  "@backupNowFailed": {
+    "description": "Snackbar when the manual backup fails"
+  },
   "dailyGoal": "Daily goal",
   "dailyGoalDesc": "Optional numeric target (e.g. 8 glasses). Only reaching 100% counts toward the streak; partial progress is shown but doesn't extend it.",
   "dailyGoalHint": "e.g. 8",

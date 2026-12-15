@@ -40,12 +40,18 @@ class AutoBackupService {
   /// Writes today's snapshot if it does not exist yet, then prunes. Returns
   /// the file written, or null when today's backup already existed. Never
   /// throws — a failing backup must not affect the app.
-  Future<File?> runDailyBackup() async {
+  Future<File?> runDailyBackup() => _writeSnapshot(force: false);
+
+  /// Writes today's snapshot unconditionally (the Settings "Back up now"
+  /// action), then prunes. Returns null on failure.
+  Future<File?> runNow() => _writeSnapshot(force: true);
+
+  Future<File?> _writeSnapshot({required bool force}) async {
     try {
       final dir = directory;
       if (!dir.existsSync()) dir.createSync(recursive: true);
       final target = File(p.join(dir.path, fileNameFor(_clock())));
-      if (target.existsSync()) return null;
+      if (!force && target.existsSync()) return null;
       final json = await _export.exportToString();
       // Write-then-rename: a crash mid-write never leaves a partial snapshot
       // that a later launch would treat as today's finished backup.
@@ -56,6 +62,30 @@ class AutoBackupService {
       return target;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// A read-only overview for the Settings health card: the newest snapshot,
+  /// how many exist and how much space they take. Never throws.
+  Future<AutoBackupSummary> summary() async {
+    try {
+      final files = listBackups();
+      if (files.isEmpty) return const AutoBackupSummary();
+      var bytes = 0;
+      for (final file in files) {
+        try {
+          bytes += file.lengthSync();
+        } catch (_) {
+          // A file removed mid-scan just contributes nothing.
+        }
+      }
+      return AutoBackupSummary(
+        latest: files.last,
+        count: files.length,
+        totalBytes: bytes,
+      );
+    } catch (_) {
+      return const AutoBackupSummary();
     }
   }
 
@@ -93,4 +123,20 @@ class AutoBackupService {
   /// Reads a snapshot for the restore flow. Throws on unreadable files (the
   /// caller reports the failure); validation happens in the import path.
   String readBackup(File file) => file.readAsStringSync();
+}
+
+/// Read-only view of the rotating backups for the Settings health card.
+class AutoBackupSummary {
+  const AutoBackupSummary({this.latest, this.count = 0, this.totalBytes = 0});
+
+  /// The newest snapshot, or null when none exist.
+  final File? latest;
+
+  /// How many snapshots are kept.
+  final int count;
+
+  /// Combined size of all snapshots, in bytes.
+  final int totalBytes;
+
+  bool get hasBackup => latest != null;
 }
