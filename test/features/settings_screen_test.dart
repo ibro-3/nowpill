@@ -73,11 +73,7 @@ class FakeNotificationService extends NotificationService {
   FakeNotificationService() : super();
 
   bool showResult = true;
-  bool supported = true;
   int showCalls = 0;
-
-  @override
-  bool get webSupported => supported;
 
   @override
   Future<bool> showNow({
@@ -338,21 +334,6 @@ void main() {
     await tester.tap(find.text('Send test notification'));
     await settle(tester);
     expect(find.text('Could not send a test notification.'), findsOneWidget);
-    await cleanup(tester);
-  });
-
-  testWidgets('unsupported browser shows a hint instead of firing', (
-    tester,
-  ) async {
-    notifications.supported = false;
-    await pumpScreen(tester);
-    await tester.tap(find.text('Send test notification'));
-    await settle(tester);
-    expect(notifications.showCalls, 0);
-    expect(
-      find.textContaining('does not support notifications'),
-      findsOneWidget,
-    );
     await cleanup(tester);
   });
 }

@@ -113,7 +113,6 @@ NotificationService notificationService(Ref ref) {
       // Guarded: snooze failure must not break the app.
     }
   };
-  ref.onDispose(service.dispose);
   return service;
 }
 

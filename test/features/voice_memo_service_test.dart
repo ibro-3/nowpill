@@ -56,9 +56,7 @@ class _FakeVoiceMemoTranscriber implements VoiceMemoTranscriber {
 void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  test('voiceMemoSupported is false on web and true on Android', () {
-    // kIsWeb is a compile-time constant, so the web case can only be asserted
-    // in a web build; the Linux case covers the non-mobile branch here.
+  test('voiceMemoSupported is true on Android and iOS', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     expect(voiceMemoSupported, isTrue);
 

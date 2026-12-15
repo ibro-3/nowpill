@@ -54,9 +54,8 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
   shelf, streaks at risk tonight, and a shareable year card (rendered PNG);
   habit templates/challenges and habit stacking ("after X") in the editor.
 - **Reminders** — exact alarms on Android (graceful inexact fallback) and iOS;
-  **web reminders fire in-tab** with a permission + test-fire flow. Survive
-  reboot via a boot receiver. **Done / Snooze actions** on the notification
-  itself (Android background handler; iOS category sources ship).
+  survive reboot via a boot receiver. **Done / Snooze actions** on the
+  notification itself (Android background handler; iOS category sources ship).
 - **Home-screen widgets** — today's progress + top streak on the launcher, a
   score widget (completion % + strongest habit score) and a five-week
   completion heatmap, a
@@ -86,8 +85,7 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
   explicit restore); **optional folder sync** through a user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW
-  merge with tombstones — no server, no account; on Chromium web through the
-  File System Access API with the folder handle kept in IndexedDB).
+  merge with tombstones — no server, no account).
 - **Updates** — optional GitHub release checks, once on launch or off; a
   manual "Check now" button is always available. Android downloads a verified
   APK through the system DownloadManager. No background service.
@@ -106,10 +104,10 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
   and draggable pane dividers.
 - **Deep links** — named routes for habits, settings sections and
   search queries; `nowpill://` links on Android and iOS; reminder and widget
-  taps open the entity they refer to; clean path URLs on the web.
+  taps open the entity they refer to.
 - **Privacy** — optional app lock using the device's own unlock method
   (biometrics/PIN/pattern) on launch and resume, plus an independent screenshot
-  blocker (Android `FLAG_SECURE`, iOS capture blur, web app-switcher cover).
+  blocker (Android `FLAG_SECURE`, iOS capture blur).
   Both live in Settings → Privacy and are off by default.
 - **Languages** — English, Spanish, Portuguese and Arabic with ICU plural
   forms, locale-aware dates/times and week start, and RTL-safe layout;
@@ -124,7 +122,7 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
 
 ## Platforms
 
-Android · iOS · Web
+Android · iOS
 
 ## Download
 
@@ -156,8 +154,6 @@ Each release includes a `SHA256SUMS` file covering all published assets — run
 
 - Flutter 3.50+ / Dart 3.14+ (uses the standalone `material_ui` package)
 - Android SDK for Android builds; Xcode/macOS for iOS builds
-- A Chromium-based browser for web runs, e.g.
-  `export CHROME_EXECUTABLE=/usr/bin/helium-browser`
 
 ## Run
 
@@ -166,7 +162,6 @@ flutter pub get
 dart run build_runner build   # generated code is gitignored
 flutter gen-l10n              # l10n classes are gitignored (pub get also runs it)
 
-flutter run -d chrome         # Web (Chromium-based browser)
 flutter run -d android        # Android device or emulator
 ```
 
@@ -184,7 +179,7 @@ flutter drive --no-dds --driver=test_driver/integration_test.dart \
 ```
 
 CI (`.github/workflows/ci.yml`) runs analyze → format → build_runner → tests,
-then builds web + APK, and runs the integration tests on an Android emulator.
+then builds the APK, and runs the integration tests on an Android emulator.
 
 Generated code (`*.g.dart`, `*.freezed.dart`, `*.drift.dart`) is gitignored;
 regenerate with `dart run build_runner build`.
@@ -195,7 +190,6 @@ regenerate with `dart run build_runner build`.
 # `play` (Google Play) vs `github` (GitHub releases + self-updater) flavors:
 flutter build apk --release --flavor github
 flutter build appbundle --release --flavor play   # Play Store upload (signed AAB)
-flutter build web --release
 # iOS: flutter build ipa  (requires macOS + signing)
 ```
 

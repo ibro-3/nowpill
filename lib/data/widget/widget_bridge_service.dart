@@ -24,7 +24,6 @@ class WidgetBridgeService {
 
   /// Whether this platform has a home-screen widget implementation.
   bool get supported {
-    if (kIsWeb) return false;
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
   }

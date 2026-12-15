@@ -6,9 +6,6 @@ import 'package:path/path.dart' as p;
 
 import '../../core/l10n/service_strings.dart';
 import 'sync_folder_base.dart';
-import 'web_sync_platform_stub.dart'
-    if (dart.library.js_interop) 'web_sync_platform_web.dart'
-    as web_platform;
 
 export 'sync_folder_base.dart';
 
@@ -112,18 +109,15 @@ class SafSyncFolder implements SyncFolder {
   }
 }
 
-/// Whether folder sync can work on this platform. Web requires a Chromium
-/// browser exposing the File System Access directory picker.
+/// Whether folder sync can work on this platform.
 bool get isSyncFolderSupported {
-  if (kIsWeb) return web_platform.webFolderSyncSupported;
   return defaultTargetPlatform == TargetPlatform.android;
 }
 
 /// Picks a sync folder using the platform-appropriate mechanism. Returns null
 /// when the user cancels. Android opens the SAF tree picker (persistable
-/// permission); Chromium web opens the File System Access directory picker.
+/// permission).
 Future<SyncFolder?> pickSyncFolder({MethodChannel? safChannel}) async {
-  if (kIsWeb) return web_platform.pickWebSyncFolder();
   if (defaultTargetPlatform == TargetPlatform.android) {
     final channel = safChannel ?? const MethodChannel('app.nowpill/sync');
     final result = await channel.invokeMethod<Map<Object?, Object?>>(
@@ -145,8 +139,6 @@ Future<SyncFolder?> pickSyncFolder({MethodChannel? safChannel}) async {
 /// Rebuilds a [SyncFolder] from a persisted handle.
 SyncFolder? syncFolderFromHandle(String handle) {
   if (handle.isEmpty) return null;
-  final webFolder = web_platform.webSyncFolderFromHandle(handle);
-  if (webFolder != null) return webFolder;
   if (handle.startsWith('content://')) return SafSyncFolder(handle);
   return IoSyncFolder(handle);
 }

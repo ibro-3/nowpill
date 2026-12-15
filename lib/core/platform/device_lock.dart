@@ -10,8 +10,8 @@ enum DeviceLockAvailability {
   /// The platform supports local auth but no secure lock is configured.
   noDeviceLock,
 
-  /// This platform has no local-auth implementation (web, or a desktop OS
-  /// without one).
+  /// This platform has no local-auth implementation (a desktop OS without
+  /// one).
   unsupported,
 }
 
@@ -19,11 +19,10 @@ enum DeviceLockAvailability {
 /// Checking up front keeps unsupported builds free of MissingPluginException
 /// noise.
 bool get isDeviceLockPlatformSupported =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS ||
-        defaultTargetPlatform == TargetPlatform.windows);
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.macOS ||
+    defaultTargetPlatform == TargetPlatform.windows;
 
 /// Typed outcome of an unlock attempt, so the lock screen can show a useful
 /// message instead of guessing at platform error strings.

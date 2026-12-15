@@ -4,9 +4,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 /// Whether the mic UI is offered on this platform.
 bool get voiceMemoSupported =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS);
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
 
 /// Thin seam over microphone capture so voice-memo UI can be tested with
 /// fakes and never touches a platform channel in widget tests.

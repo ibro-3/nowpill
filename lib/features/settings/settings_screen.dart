@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -179,7 +179,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _requestPermission() async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
       if (!await _showIosPriming()) return;
       if (!mounted) return;
     }
@@ -202,20 +202,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _sendTestNotification() async {
     final service = ref.read(notificationServiceProvider);
     final l10n = AppLocalizations.of(context);
-    if (!service.webSupported) {
-      M3ESnackbar.show(context, message: l10n.browserUnsupported);
-      return;
-    }
-    // On web the notification only shows once permission is granted; request
-    // it here (this runs from a tap, satisfying the user-gesture requirement).
-    if (kIsWeb && _permission != NotificationPermissionStatus.granted) {
-      await _requestPermission();
-      if (!mounted) return;
-      if (_permission != NotificationPermissionStatus.granted) {
-        M3ESnackbar.show(context, message: l10n.notificationsBlocked);
-        return;
-      }
-    }
     final ok = await service.showNow(
       id: 0,
       title: l10n.appName,
@@ -837,8 +823,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       status: _permission,
                       onRequest: _requestPermission,
                     ),
-                    if (!kIsWeb &&
-                        defaultTargetPlatform == TargetPlatform.android &&
+                    if (defaultTargetPlatform == TargetPlatform.android &&
                         _canExact != null) ...[
                       const SizedBox(height: 12),
                       _ExactAlarmRow(
@@ -857,15 +842,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         label: Text(l10n.sendTestNotification),
                       ),
                     ),
-                    if (kIsWeb) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.webReminderNote,
-                        style: theme.typography.baseline.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

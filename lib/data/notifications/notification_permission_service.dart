@@ -1,6 +1,5 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// The user's notification permission state, for the Settings status row.
@@ -32,7 +31,6 @@ class NotificationPermissionService {
 
   /// Whether this platform gates notifications behind a runtime permission.
   bool get requiresRuntimePermission {
-    if (kIsWeb) return true;
     return Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
   }
 
@@ -44,16 +42,6 @@ class NotificationPermissionService {
       return NotificationPermissionStatus.notRequired;
     }
     try {
-      if (kIsWeb) {
-        final web = _plugin
-            .resolvePlatformSpecificImplementation<
-              WebFlutterLocalNotificationsPlugin
-            >();
-        if (web == null) return NotificationPermissionStatus.unknown;
-        return web.permissionStatus == WebNotificationPermission.granted
-            ? NotificationPermissionStatus.granted
-            : NotificationPermissionStatus.denied;
-      }
       if (Platform.isAndroid) {
         final android = _plugin
             .resolvePlatformSpecificImplementation<
@@ -81,24 +69,12 @@ class NotificationPermissionService {
   }
 
   /// Requests notification permission (Android 13+ POST_NOTIFICATIONS, iOS
-  /// alert/sound/badge, web Notification API). Returns the resulting status.
-  /// On web, call only in response to a user gesture — browsers may reject
-  /// unprompted requests.
+  /// alert/sound/badge). Returns the resulting status.
   Future<NotificationPermissionStatus> request() async {
     if (!requiresRuntimePermission) {
       return NotificationPermissionStatus.notRequired;
     }
     try {
-      if (kIsWeb) {
-        final web = _plugin
-            .resolvePlatformSpecificImplementation<
-              WebFlutterLocalNotificationsPlugin
-            >();
-        final granted = await web?.requestNotificationsPermission();
-        return granted == true
-            ? NotificationPermissionStatus.granted
-            : NotificationPermissionStatus.denied;
-      }
       if (Platform.isAndroid) {
         final android = _plugin
             .resolvePlatformSpecificImplementation<
@@ -133,7 +109,7 @@ class NotificationPermissionService {
   /// access). Always false on other platforms and when the plugin is
   /// unavailable; callers gate the UI on the platform separately.
   Future<bool> canScheduleExactAlarms() async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (!Platform.isAndroid) return false;
     try {
       final android = _plugin
           .resolvePlatformSpecificImplementation<
@@ -149,7 +125,7 @@ class NotificationPermissionService {
   /// grant exact-alarm access (Android 12+). Returns whether access is
   /// granted after the user returns. False on other platforms / on failure.
   Future<bool> requestExactAlarmsPermission() async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (!Platform.isAndroid) return false;
     try {
       final android = _plugin
           .resolvePlatformSpecificImplementation<

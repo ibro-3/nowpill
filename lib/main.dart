@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,9 +25,6 @@ import 'l10n/generated/app_localizations.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
-  // Clean `/settings`-style web URLs instead of `/#/settings`; a no-op on
-  // native platforms. Must run before the router reads the current URL.
-  usePathUrlStrategy();
   // The device identity must exist before the database opens so tombstones
   // carry it (Phase 18/19 sync).
   setBootDeviceId(await loadOrCreateDeviceId());

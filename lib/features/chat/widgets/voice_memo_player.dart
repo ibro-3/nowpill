@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -11,10 +10,8 @@ import '../voice/voice_playback.dart';
 
 /// Whether [path] exists on this device.
 ///
-/// Web has no file system: a memo synced there keeps only its transcript.
 /// A path that cannot be read counts as missing rather than throwing.
 bool voiceFileExists(String path) {
-  if (kIsWeb) return false;
   try {
     return File(path).existsSync();
   } catch (_) {

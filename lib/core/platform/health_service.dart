@@ -35,9 +35,8 @@ class PluginHealthService implements HealthService {
   ];
 
   bool get _platformSupported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> _configure() async {
     if (_configured) return;

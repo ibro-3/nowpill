@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -37,16 +37,14 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
   }
 
   Future<void> _refreshPermission() async {
-    if (kPlayBuild ||
-        kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.android) {
+    if (kPlayBuild || defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
     try {
       final can = await ref.read(updateCoordinatorProvider).canInstall();
       if (mounted) setState(() => _needsInstallPermission = !can);
     } catch (_) {
-      // Method channel unavailable (tests/web): the option simply stays hidden.
+      // Method channel unavailable (tests): the option simply stays hidden.
     }
   }
 
@@ -58,9 +56,6 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
   }
 
   UpdatePlatform get _platform {
-    if (kIsWeb) {
-      return UpdatePlatform.other;
-    }
     if (defaultTargetPlatform == TargetPlatform.android) {
       return UpdatePlatform.android;
     }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -24,11 +22,6 @@ const String kIosReminderCategory = 'nowpill_reminder_actions';
 /// * **Android / iOS / macOS** — OS-level `zonedSchedule` so reminders fire
 ///   even when the app is closed. Android uses exact alarms when permitted and
 ///   gracefully falls back to inexact otherwise.
-/// * **Web** — the browser plugin only supports immediate notifications
-///   (via a service worker), so reminders use the same in-app timer fallback:
-///   they fire while the tab is open. Permission is requested on user gesture;
-///   unsupported browsers (no Notification API / service workers) degrade to a
-///   no-op with a UI hint.
 ///
 /// All methods are safe to call in widget tests: plugin failures are swallowed
 /// so a missing platform handler never crashes the UI.
@@ -39,49 +32,20 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
-  /// In-app fallback timers (web), keyed by notification id. These
-  /// fire only while the app/tab is running.
-  final Map<int, Timer> _fallbackTimers = {};
-
   /// Whether this platform can schedule OS-level notifications.
   bool get supportsOsScheduling {
-    if (kIsWeb) return false;
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS;
   }
 
-  /// Whether reminders are a complete no-op on this platform. No supported
-  /// platform is a pure no-op anymore; unsupported web browsers degrade via
-  /// guarded failures (see [webSupported]).
+  /// Whether reminders are a complete no-op on this platform.
   bool get isNoOp => false;
-
-  /// Whether the browser exposes the Notification API (web only; always true
-  /// on other platforms). False in very old browsers / restricted contexts.
-  bool get webSupported {
-    if (!kIsWeb) return true;
-    try {
-      return WebFlutterLocalNotificationsPlugin.isSupported;
-    } catch (_) {
-      return false;
-    }
-  }
 
   /// Initializes the plugin and the timezone database. Idempotent.
   Future<void> initialize() async {
     if (_initialized) return;
     try {
-      if (kIsWeb) {
-        // Registers the plugin's notification service worker. Fails gracefully
-        // when service workers are unavailable (private mode, old browsers).
-        await _plugin.initialize(
-          settings: const InitializationSettings(
-            web: WebInitializationSettings(),
-          ),
-        );
-        _initialized = true;
-        return;
-      }
       tzdata.initializeTimeZones();
       try {
         final info = await FlutterTimezone.getLocalTimezone();
@@ -178,7 +142,6 @@ class NotificationService {
       iOS: DarwinNotificationDetails(
         categoryIdentifier: occ == null ? null : kIosReminderCategory,
       ),
-      web: const WebNotificationDetails(),
     );
   }
 
@@ -193,7 +156,7 @@ class NotificationService {
   void Function(NotificationResponse response)? onActionResponse;
 
   /// Schedules a batch of reminders (replacing any prior ones for the same
-  /// ids). On web these become in-app timers.
+  /// ids).
   Future<void> scheduleAll(
     Iterable<ReminderOccurrence> occurrences, {
     required int Function(ReminderOccurrence, int) idFor,
@@ -226,25 +189,14 @@ class NotificationService {
           body: occ.label,
           payload: occ.payload,
         );
-      } else {
-        // Web: in-app timer fallback (fires only while the app runs).
-        _fallbackTimers[id]?.cancel();
-        final delay = occ.when.difference(DateTime.now());
-        if (delay.isNegative) return;
-        _fallbackTimers[id] = Timer(delay, () {
-          _fallbackTimers.remove(id);
-          showNow(id: id, title: labels.title, body: occ.label);
-        });
       }
     } catch (_) {
       // Guarded: a scheduling failure must not break the UI flow.
     }
   }
 
-  /// Cancels a single reminder by id (OS schedule or in-app timer).
+  /// Cancels a single reminder by id.
   Future<void> cancel(int id) async {
-    _fallbackTimers.remove(id)?.cancel();
-    if (kIsWeb) return; // web has no OS-level pending notifications
     try {
       await _plugin.cancel(id: id);
     } catch (_) {}
@@ -252,11 +204,6 @@ class NotificationService {
 
   /// Cancels every pending reminder.
   Future<void> cancelAll() async {
-    for (final timer in _fallbackTimers.values) {
-      timer.cancel();
-    }
-    _fallbackTimers.clear();
-    if (kIsWeb) return;
     try {
       await _plugin.cancelAll();
     } catch (_) {}
@@ -295,17 +242,7 @@ class NotificationService {
   }) async {
     final labels = ServiceStrings.current;
     await initialize();
-    if (!supportsOsScheduling) {
-      // Web fallback: in-app timer.
-      _fallbackTimers[id]?.cancel();
-      final delay = when.difference(DateTime.now());
-      if (delay.isNegative) return;
-      _fallbackTimers[id] = Timer(delay, () {
-        _fallbackTimers.remove(id);
-        showNow(id: id, title: labels.title, body: label);
-      });
-      return;
-    }
+    if (!supportsOsScheduling) return;
     final mode = await _androidScheduleMode();
     await _plugin.zonedSchedule(
       id: id,
@@ -326,7 +263,6 @@ class NotificationService {
         iOS: const DarwinNotificationDetails(
           categoryIdentifier: kIosReminderCategory,
         ),
-        web: const WebNotificationDetails(),
       ),
       androidScheduleMode: mode == AndroidScheduleMode.exactAllowWhileIdle
           ? AndroidScheduleMode.inexactAllowWhileIdle
@@ -335,13 +271,5 @@ class NotificationService {
       body: label,
       payload: payload,
     );
-  }
-
-  /// Releases in-app fallback timers. Called when the provider scope closes.
-  void dispose() {
-    for (final timer in _fallbackTimers.values) {
-      timer.cancel();
-    }
-    _fallbackTimers.clear();
   }
 }

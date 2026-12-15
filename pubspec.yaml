@@ -32,9 +32,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # Clean web URLs for go_router deep links (no-op on native platforms).
-  flutter_web_plugins:
-    sdk: flutter
   material_ui: ^1.11.1
   cupertino_icons: ^1.0.8
 
@@ -82,8 +79,7 @@ dependencies:
   file_picker: ^13.4.1
   share_plus: ^13.3.1
 
-  # Web folder sync (File System Access API)
-  web: ^1.1.1
+  # Web folder sync (File System Access API) is retired with the web target.
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
   crypto: ^3.0.8

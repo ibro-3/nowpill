@@ -7,12 +7,11 @@ import 'package:screen_guard/screen_guard.dart';
 ///
 /// Android uses FLAG_SECURE (true block). iOS cannot fully disable the
 /// screenshot API, but the secure-layer trick blurs content during capture.
-/// Desktop/web have no equivalent, so those platforms rely on the Flutter-side
+/// Other platforms have no equivalent, so they rely on the Flutter-side
 /// privacy shield widget instead.
 bool get isScreenCaptureBlockingSupported =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS);
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
 
 /// Abstraction so the gate can be widget-tested without touching native code.
 abstract class ScreenPrivacy {

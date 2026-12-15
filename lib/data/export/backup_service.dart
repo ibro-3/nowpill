@@ -80,8 +80,8 @@ class BackupService {
   /// (the database is left untouched on any failure).
   Future<ExportEnvelope> restore(String json) => _export.importFromString(json);
 
-  /// Exports to a file. Desktop opens a save dialog; mobile opens the share
-  /// sheet; web triggers a download. Returns the outcome for the UI.
+  /// Exports to a file. Mobile opens the share sheet; desktop opens a save
+  /// dialog. Returns the outcome for the UI.
   Future<ExportOutcome> exportToFile() async {
     final String json;
     try {
@@ -93,15 +93,6 @@ class BackupService {
     final fileName = suggestFileName();
 
     try {
-      if (kIsWeb) {
-        // On web, saveFile triggers a browser download.
-        final uri = await FilePicker.saveFile(
-          fileName: fileName,
-          bytes: bytes,
-          mimeType: 'application/json',
-        );
-        return uri == null ? ExportOutcome.cancelled : ExportOutcome.shared;
-      }
       if (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS) {
         final shared = await _share(
@@ -146,14 +137,6 @@ class BackupService {
     final bytes = Uint8List.fromList(utf8.encode(csv));
     final fileName = suggestCsvFileName();
     try {
-      if (kIsWeb) {
-        final uri = await FilePicker.saveFile(
-          fileName: fileName,
-          bytes: bytes,
-          mimeType: 'text/csv',
-        );
-        return uri == null ? ExportOutcome.cancelled : ExportOutcome.shared;
-      }
       if (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS) {
         final shared = await _share(

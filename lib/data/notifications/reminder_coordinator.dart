@@ -139,7 +139,6 @@ class ReminderCoordinator {
     _subs.clear();
     _started = false;
     await _notifications.cancelAll();
-    _notifications.dispose();
   }
 }
 
