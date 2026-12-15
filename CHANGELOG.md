@@ -1,5 +1,66 @@
 # Changelog
 
+## v0.50.0 — 2026-12-15
+
+NowPill 0.50: the web target is retired, habits can be reordered, sorted,
+duplicated and bulk-archived or moved between routines, Android gains launcher
+shortcuts and a Quick Settings tile, Settings gets a backup health card, an
+M3E polish sweep and a DST streak fix land, and a hosted-sync design note
+plans the future. Still local-first and offline.
+
+### Features
+- **Habit library QoL** — drag habits into your own order (persisted through
+  the existing `sortOrder`), a sort menu (manual / next due / streak / name)
+  shared by Habits and Today, duplicate a habit (configuration only, no
+  history), and bulk archive or move-to-routine from the multi-select bar.
+- **Android quick actions** — long-press launcher shortcuts for New habit,
+  Today and Routine runner, plus a Quick Settings tile that checks the next
+  undone habit through the same path as the home-screen widgets (works with
+  the app closed) or opens the app when everything is done.
+- **Backup health card** — Settings → Data now shows the newest automatic
+  backup's age, the combined size and the snapshot count, with a Back up now
+  action next to the existing restore list.
+
+### Fixed
+- **Streaks across DST** — `startOfWeek` subtracted a `Duration`, which slips to
+  23:00 of the previous day when a week spans a daylight-saving change
+  (proven with a Sunday-start week over US spring-forward). Week starts, habit
+  scores, weekly-target streaks, vacation weeks and the month/year heatmap
+  grids now use calendar arithmetic.
+
+### Changed
+- **The web target is retired** — the `web/` runner, the Chromium File System
+  Access folder sync, web notification fallbacks, the web update/lock/privacy
+  branches, web-only dependencies and the CI web build are gone. NowPill now
+  targets Android and iOS; folder sync runs on Android through SAF.
+- **M3E polish sweep** — the template challenge badge uses `AppShape.pill`
+  instead of a literal radius, the backup health row stacks above 1.3× text,
+  and a re-run of the motion audit records the v0.50 surfaces (see
+  `doc/motion_audit.md`).
+- **Translations and accessibility** — the pending translator backlog shrank
+  (es `freezeAuto`, pt `insightTitle`), and a 320dp / 2× text regression now
+  covers the To me tab.
+- **Hosted sync design note** — `docs/superpowers/specs/2026-12-15-hosted-sync-design.md`
+  records the account model, self-hostable server shape, encryption plan and
+  phased path for a future optional hosted sync. No code.
+
+### Under the hood
+- One pure `compareHabitOrder` in `lib/domain/habit_ordering.dart` orders both
+  the Habits feed and Today; Today keeps its unchecked-first grouping and
+  sorts within each group.
+- New regressions: sort persistence and reorder writes, duplicate isolation,
+  bulk archive/move, 2× layout for the sort menu and bulk bar, chat laziness
+  with 200 notes, and the DST week start (run under `TZ=America/New_York` to
+  exercise the transition).
+- A 200-note chat guard confirms the sliver list mounts only visible bubbles.
+
+### Release
+- Version 0.50.0+29 (versionCode 29).
+- Verified locally: `flutter analyze` (no issues), the full test suite (959
+  tests), a debug Android APK build, and the perf suite on an Android emulator
+  (all five scenarios within the 32ms p90 budget).
+
+
 ## v0.45.0 — 2026-12-12
 
 NowPill 0.45: a polish release that closes the residual chat and voice-memo

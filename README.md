@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.45.0** (see `CHANGELOG.md`).
+Current release: **v0.50.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -46,7 +46,8 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
   token), **measurable habits** (numeric daily goal; only 100% counts toward the
   streak, logged on Today through one amount pill with an exact-entry sheet),
   archive & delete from a dedicated **Archived habits** manager (restore or
-  permanently delete).
+  permanently delete), plus **drag-to-reorder**, a **sort menu** (manual / next
+  due / streak / name, shared with Today) and **duplicate habit**.
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,
   and clean-day rate for quit habits; Stats adds habit-completion and
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
@@ -62,6 +63,9 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
   one-tap Check pill for the next undone habit, and a “Today's habits” list with
   per-habit check pills (Android AppWidget; check-ins work with the app closed;
   iOS WidgetKit/AppIntents sources included, build needs macOS).
+- **Quick actions (Android)** — long-press launcher shortcuts for New habit,
+  Today and Routine runner, and a Quick Settings tile that checks the next
+  undone habit (or opens the app when everything is done).
 - **Quit habits** — track what you're leaving behind without logging good days:
   pick a quit date, log relapses when they happen, and keep a "days clean"
   streak with a best-ever record. Relapses and the quit date sync and back up.
@@ -83,14 +87,15 @@ Current release: **v0.45.0** (see `CHANGELOG.md`).
   spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's
   wide `Checkmarks.csv`)
   with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
-  explicit restore); **optional folder sync** through a user-chosen folder
+  a health card with the newest snapshot's age/size/count and a Back up now
+  action, explicit restore); **optional folder sync** through a user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW
   merge with tombstones — no server, no account).
 - **Updates** — optional GitHub release checks, once on launch or off; a
   manual "Check now" button is always available. Android downloads a verified
   APK through the system DownloadManager. No background service.
-- **Bulk selection** — long-press habit cards to check in or delete
-  several at once.
+- **Bulk selection** — long-press habit cards to check in, archive, move to a
+  routine, or delete several at once.
 - **Undo deletes** — a deleted habit or note can be brought back with
   all of its linked data and sync tombstones cleared.
 - **Week planner** — a glanceable seven-day view of habit check-ins,
