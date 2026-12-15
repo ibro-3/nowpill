@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/habit_ordering.dart';
 import '../../domain/update_checker.dart';
 
 /// User-selectable theme brightness behavior.
@@ -45,6 +46,7 @@ class AppSettings {
     this.screenshotPrivacy = false,
     this.wrapUpEnabled = true,
     this.hapticsEnabled = true,
+    this.habitSort = HabitSort.manual,
   });
 
   final AppThemeMode themeMode;
@@ -100,6 +102,10 @@ class AppSettings {
   /// [motionMode]: haptics are a separate sense from motion.
   final bool hapticsEnabled;
 
+  /// How habit lists are ordered (manual, next due, streak or name). Shared by
+  /// the Habits feed and the Today dashboard (v0.50).
+  final HabitSort habitSort;
+
   AppSettings copyWith({
     AppThemeMode? themeMode,
     AppMotionMode? motionMode,
@@ -116,6 +122,7 @@ class AppSettings {
     bool? screenshotPrivacy,
     bool? wrapUpEnabled,
     bool? hapticsEnabled,
+    HabitSort? habitSort,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -134,6 +141,7 @@ class AppSettings {
       screenshotPrivacy: screenshotPrivacy ?? this.screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled ?? this.wrapUpEnabled,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+      habitSort: habitSort ?? this.habitSort,
     );
   }
 
@@ -156,6 +164,7 @@ class AppSettings {
       screenshotPrivacy: screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled,
       hapticsEnabled: hapticsEnabled,
+      habitSort: habitSort,
     );
   }
 
@@ -177,6 +186,7 @@ class AppSettings {
       screenshotPrivacy: screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled,
       hapticsEnabled: hapticsEnabled,
+      habitSort: habitSort,
     );
   }
 
@@ -198,6 +208,7 @@ class AppSettings {
       screenshotPrivacy: screenshotPrivacy,
       wrapUpEnabled: wrapUpEnabled,
       hapticsEnabled: hapticsEnabled,
+      habitSort: habitSort,
     );
   }
 
@@ -218,7 +229,8 @@ class AppSettings {
         other.appLockEnabled == appLockEnabled &&
         other.screenshotPrivacy == screenshotPrivacy &&
         other.wrapUpEnabled == wrapUpEnabled &&
-        other.hapticsEnabled == hapticsEnabled;
+        other.hapticsEnabled == hapticsEnabled &&
+        other.habitSort == habitSort;
   }
 
   @override
@@ -238,5 +250,6 @@ class AppSettings {
     screenshotPrivacy,
     wrapUpEnabled,
     hapticsEnabled,
+    habitSort,
   );
 }

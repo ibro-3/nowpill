@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/settings/app_settings_provider.dart';
 import '../../data/db/app_database.dart';
+import '../../domain/habit_ordering.dart';
 import '../habits/habit_providers.dart';
 import 'selected_day.dart';
 import 'today_view_model.dart';
@@ -14,12 +16,22 @@ final todayViewModelProvider = Provider<TodayViewModel>((ref) {
       ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
   final pausedIds = ref.watch(pausedTodayHabitIdsProvider);
   final day = ref.watch(selectedDayValueProvider);
+  final sort = ref.watch(currentSettingsProvider).habitSort;
+  // Only pay for per-habit streak replay when the chosen sort needs it.
+  final streaks = sort == HabitSort.streak
+      ? {
+          for (final habit in habits)
+            habit.id: ref.watch(habitStreakProvider(habit.id)).currentStreak,
+        }
+      : const <int, int>{};
 
   return computeTodayViewModel(
     habits: habits,
     checkins: checkins,
     now: day,
     pausedHabitIds: pausedIds,
+    habitSort: sort,
+    streakById: streaks,
   );
 });
 

@@ -12,6 +12,7 @@ import 'package:nowpill/domain/streak_engine.dart';
 import 'package:nowpill/features/habits/habit_detail_screen.dart';
 import 'package:nowpill/features/habits/habits_screen.dart';
 import 'package:nowpill/features/habits/widgets/habit_heatmap.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -370,6 +371,53 @@ void main() {
     // The card stays in the list pane and the detail app bar shows the name.
     expect(find.text('Meditate'), findsNWidgets(2));
     expect(find.text('Select a habit'), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('sort menu orders habits and persists the choice', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = HabitRepository(db);
+    await repo.create(name: 'Zeta', color: 0xFF2DD4A8);
+    await repo.create(name: 'Alpha', color: 0xFF5B8DEF);
+
+    await pumpScreen(tester, const HabitsScreen());
+    await tester.tap(find.byKey(const ValueKey('habit-sort-action')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('habit-sort-name')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('habit-sort-name')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('habit-sort-name')), findsNothing);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings.habitSort'), 'name');
+    expect(
+      tester.getTopLeft(find.text('Alpha')).dy,
+      lessThan(tester.getTopLeft(find.text('Zeta')).dy),
+    );
+    await cleanup(tester);
+  });
+
+  testWidgets('dragging a row persists the new manual order', (tester) async {
+    final repo = HabitRepository(db);
+    final first = await repo.create(name: 'First', color: 0xFF2DD4A8);
+    final second = await repo.create(name: 'Second', color: 0xFF5B8DEF);
+
+    await pumpScreen(tester, const HabitsScreen());
+    final list = tester.widget<ReorderableListView>(
+      find.byType(ReorderableListView),
+    );
+    list.onReorderItem!(1, 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final all = await repo.getAll();
+    expect(all.firstWhere((h) => h.id == second).sortOrder, 0);
+    expect(all.firstWhere((h) => h.id == first).sortOrder, 1);
     await cleanup(tester);
   });
 }

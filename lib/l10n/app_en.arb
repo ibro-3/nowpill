@@ -737,6 +737,18 @@
   "@emptyHabitsBody": {
     "description": "Supporting line under the Habits tab empty-state title"
   },
+  "@sortHabits": {
+    "description": "App bar sort action title"
+  },
+  "sortHabits": "Sort habits",
+  "sortManual": "Manual",
+  "sortNextDue": "Next due",
+  "sortStreak": "Streak",
+  "sortName": "Name",
+  "@reorderHabits": {
+    "description": "Drag handle semantics label for reordering habits"
+  },
+  "reorderHabits": "Reorder",
   "habitsViewList": "List",
   "@habitsViewList": {
     "description": "Habits tab view mode: grouped habit cards."

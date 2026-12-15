@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/core/settings/app_settings.dart';
 import 'package:nowpill/core/settings/app_settings_provider.dart';
+import 'package:nowpill/domain/habit_ordering.dart';
 import 'package:nowpill/domain/update_checker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +79,21 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey('settings.defaultReminderMinutes'), isFalse);
+  });
+
+  test('habit sort persists and reloads', () async {
+    final container = await loadContainer();
+    expect(container.read(currentSettingsProvider).habitSort, HabitSort.manual);
+    container.read(appSettingsProvider.notifier).setHabitSort(HabitSort.name);
+    expect(container.read(currentSettingsProvider).habitSort, HabitSort.name);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings.habitSort'), 'name');
+
+    final reloaded = ProviderContainer();
+    addTearDown(reloaded.dispose);
+    await reloaded.read(appSettingsProvider.future);
+    expect(reloaded.read(currentSettingsProvider).habitSort, HabitSort.name);
   });
 
   test('week start persists and reloads', () async {

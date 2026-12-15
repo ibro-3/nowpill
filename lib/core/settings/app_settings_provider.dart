@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../domain/habit_ordering.dart';
 import '../../domain/update_checker.dart';
 import 'app_settings.dart';
 
@@ -21,6 +22,7 @@ const _kAppLockEnabled = 'settings.appLockEnabled';
 const _kScreenshotPrivacy = 'settings.screenshotPrivacy';
 const _kWrapUpEnabled = 'settings.wrapUpEnabled';
 const _kHapticsEnabled = 'settings.hapticsEnabled';
+const _kHabitSort = 'settings.habitSort';
 
 /// Loads and persists [AppSettings].
 ///
@@ -52,6 +54,7 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
       screenshotPrivacy: prefs.getBool(_kScreenshotPrivacy) ?? false,
       wrapUpEnabled: prefs.getBool(_kWrapUpEnabled) ?? true,
       hapticsEnabled: prefs.getBool(_kHapticsEnabled) ?? true,
+      habitSort: _decodeHabitSort(prefs.getString(_kHabitSort)),
       lastUpdateCheckAt: prefs.getInt(_kLastUpdateCheckAt) == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(
@@ -148,6 +151,12 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
     (p, s) => p.setBool(_kHapticsEnabled, s.hapticsEnabled),
   );
 
+  /// Sets how habit lists are ordered; survives restarts.
+  void setHabitSort(HabitSort sort) => _update(
+    (s) => s.copyWith(habitSort: sort),
+    (p, s) => p.setString(_kHabitSort, s.habitSort.name),
+  );
+
   void recordUpdateCheck(DateTime at) => _update(
     (s) => s.copyWith(lastUpdateCheckAt: at.toUtc()),
     (p, s) => p.setInt(
@@ -190,6 +199,13 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
     return AppMotionMode.values.firstWhere(
       (m) => m.name == name,
       orElse: () => AppMotionMode.expressive,
+    );
+  }
+
+  static HabitSort _decodeHabitSort(String? name) {
+    return HabitSort.values.firstWhere(
+      (s) => s.name == name,
+      orElse: () => HabitSort.manual,
     );
   }
 }

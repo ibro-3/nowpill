@@ -1,6 +1,7 @@
 import '../../data/db/app_database.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+import '../../domain/habit_ordering.dart';
 import '../../domain/schedule.dart';
 
 /// A habit shown in the Today dashboard, paired with whether it is already
@@ -102,6 +103,8 @@ TodayViewModel computeTodayViewModel({
   required List<HabitCheckin> checkins,
   required DateTime now,
   Set<int> pausedHabitIds = const {},
+  HabitSort habitSort = HabitSort.manual,
+  Map<int, int> streakById = const {},
 }) {
   final todayKey = formatDate(now);
 
@@ -145,10 +148,21 @@ TodayViewModel computeTodayViewModel({
       TodayHabit(habit: habit, checkedToday: checked, amountToday: amount),
     );
   }
-  // Unchecked habits first so the actionable ones lead the section.
+  // Unchecked habits first so the actionable ones lead the section; the
+  // user's sort choice only orders items within each group.
   dueHabits.sort((a, b) {
     if (a.checkedToday != b.checkedToday) return a.checkedToday ? 1 : -1;
-    return a.habit.sortOrder.compareTo(b.habit.sortOrder);
+    return compareHabitOrder(
+      sort: habitSort,
+      aSortOrder: a.habit.sortOrder,
+      bSortOrder: b.habit.sortOrder,
+      aName: a.habit.name,
+      bName: b.habit.name,
+      aReminderMinutes: a.reminderMinutes,
+      bReminderMinutes: b.reminderMinutes,
+      aStreak: streakById[a.habit.id] ?? 0,
+      bStreak: streakById[b.habit.id] ?? 0,
+    );
   });
 
   return TodayViewModel(habits: dueHabits);

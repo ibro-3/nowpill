@@ -10,6 +10,7 @@ import '../../core/motion/spring_press.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
+import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/chip_hit_area.dart';
@@ -21,6 +22,7 @@ import '../../data/repositories/providers.dart';
 import '../../data/repositories/undo_delete.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+import '../../domain/habit_ordering.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../selection/selection_action_bar.dart';
 import '../shell/feature_placeholders.dart';
@@ -146,10 +148,38 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     // Bulk selection needs the list cards' long-press affordances, so it
     // always renders in list mode even when Grid is selected.
     final grid = viewMode == HabitsViewMode.grid && !_selecting;
+    final sort = ref.watch(currentSettingsProvider).habitSort;
     final visible = habits.where((habit) {
       if (filter == null) return true;
       return habit.routineId == filter;
     }).toList();
+    if (sort != HabitSort.manual) {
+      final streaks = sort == HabitSort.streak
+          ? {
+              for (final habit in visible)
+                habit.id: ref
+                    .watch(habitStreakProvider(habit.id))
+                    .currentStreak,
+            }
+          : const <int, int>{};
+      visible.sort(
+        (a, b) => compareHabitOrder(
+          sort: sort,
+          aSortOrder: a.sortOrder,
+          bSortOrder: b.sortOrder,
+          aName: a.name,
+          bName: b.name,
+          aReminderMinutes: _reminderMinutes(a),
+          bReminderMinutes: _reminderMinutes(b),
+          aStreak: streaks[a.id] ?? 0,
+          bStreak: streaks[b.id] ?? 0,
+        ),
+      );
+    }
+    // Drag-to-reorder needs one flat list: with routine sections the drop
+    // target would be ambiguous, so the grouped feed keeps its sections.
+    final canReorder =
+        !grid && !_selecting && routines.isEmpty && visible.length > 1;
 
     return Scaffold(
       // The shell paints the shared ambient backdrop behind the branch.
@@ -181,12 +211,20 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   ),
                 ),
               ]
-            : const [
-                PlannerAction(),
-                TemplatesAction(),
-                ArchivedHabitsAction(),
-                SearchAction(),
-                SettingsAction(),
+            : [
+                _SortMenu(
+                  current: sort,
+                  iconFor: _sortIcon,
+                  labelFor: _sortLabel,
+                  onPicked: (picked) => ref
+                      .read(appSettingsProvider.notifier)
+                      .setHabitSort(picked),
+                ),
+                const PlannerAction(),
+                const TemplatesAction(),
+                const ArchivedHabitsAction(),
+                const SearchAction(),
+                const SettingsAction(),
               ],
       ),
       floatingActionButton: AppWindowBuilder(
@@ -280,6 +318,21 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                     style: theme.typography.baseline.bodyMedium,
                                   ),
                                 ),
+                              )
+                            : canReorder
+                            ? ReorderableListView.builder(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  16,
+                                  96,
+                                ),
+                                buildDefaultDragHandles: false,
+                                itemCount: visible.length,
+                                onReorderItem: (oldIndex, newIndex) =>
+                                    _reorder(ref, visible, oldIndex, newIndex),
+                                itemBuilder: (context, i) =>
+                                    _reorderableRow(context, ref, visible, i),
                               )
                             : ListView(
                                 padding: const EdgeInsets.fromLTRB(
@@ -403,6 +456,28 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     );
   }
 
+  /// Habit reminder as minutes since local midnight (null when unset).
+  int? _reminderMinutes(Habit habit) {
+    final reminder = habit.reminderTime;
+    if (reminder == null) return null;
+    final local = reminder.toLocal();
+    return local.hour * 60 + local.minute;
+  }
+
+  String _sortLabel(AppLocalizations l10n, HabitSort sort) => switch (sort) {
+    HabitSort.manual => l10n.sortManual,
+    HabitSort.nextDue => l10n.sortNextDue,
+    HabitSort.streak => l10n.sortStreak,
+    HabitSort.name => l10n.sortName,
+  };
+
+  IconData _sortIcon(HabitSort sort) => switch (sort) {
+    HabitSort.manual => M3EIcons.reorder,
+    HabitSort.nextDue => M3EIcons.schedule,
+    HabitSort.streak => M3EIcons.local_fire_department,
+    HabitSort.name => M3EIcons.sort_by_alpha,
+  };
+
   /// Rows for the current view mode; Grid rows are tap-to-detail only
   /// (no bulk selection — selecting forces list mode above).
   List<Widget> _rows(
@@ -431,36 +506,88 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   List<Widget> _cards(BuildContext context, WidgetRef ref, List<Habit> habits) {
     return [
-      for (var i = 0; i < habits.length; i++)
-        SpringEntrance(
-          // Keyed by habit id so a data rebuild (check-in, reorder) keeps the
-          // entrance state instead of replaying the pop; only newly mounted
-          // rows animate. Index stagger is capped inside SpringEntrance.
-          key: ValueKey('habit-entrance-${habits[i].id}'),
-          index: i,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: AppFocusableCard(
-              onActivate: _selecting
-                  ? () => _toggleSelection(habits[i].id)
-                  : () => _openDetail(habits[i].id),
-              child: HabitCard(
-                key: ValueKey('habit-${habits[i].id}'),
-                habit: habits[i],
-                selected: _selected.contains(habits[i].id),
-                onLongPress: () => _toggleSelection(habits[i].id),
-                onTap: _selecting
-                    ? () => _toggleSelection(habits[i].id)
-                    : () => _openDetail(habits[i].id),
-                onCheckIn: _selecting
-                    ? () => _toggleSelection(habits[i].id)
-                    : () => _toggleToday(ref, habits[i].id),
-                onLogRelapse: () => _logRelapse(context, ref, habits[i].id),
+      for (var i = 0; i < habits.length; i++) _card(context, ref, habits[i], i),
+    ];
+  }
+
+  Widget _card(BuildContext context, WidgetRef ref, Habit habit, int index) {
+    return SpringEntrance(
+      // Keyed by habit id so a data rebuild (check-in, reorder) keeps the
+      // entrance state instead of replaying the pop; only newly mounted
+      // rows animate. Index stagger is capped inside SpringEntrance.
+      key: ValueKey('habit-entrance-${habit.id}'),
+      index: index,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: AppFocusableCard(
+          onActivate: _selecting
+              ? () => _toggleSelection(habit.id)
+              : () => _openDetail(habit.id),
+          child: HabitCard(
+            key: ValueKey('habit-${habit.id}'),
+            habit: habit,
+            selected: _selected.contains(habit.id),
+            onLongPress: () => _toggleSelection(habit.id),
+            onTap: _selecting
+                ? () => _toggleSelection(habit.id)
+                : () => _openDetail(habit.id),
+            onCheckIn: _selecting
+                ? () => _toggleSelection(habit.id)
+                : () => _toggleToday(ref, habit.id),
+            onLogRelapse: () => _logRelapse(context, ref, habit.id),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One draggable row: a 48dp handle plus the normal habit card.
+  Widget _reorderableRow(
+    BuildContext context,
+    WidgetRef ref,
+    List<Habit> habits,
+    int index,
+  ) {
+    final habit = habits[index];
+    final theme = M3ETheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return KeyedSubtree(
+      key: ValueKey('habit-reorder-${habit.id}'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ReorderableDragStartListener(
+            index: index,
+            child: Semantics(
+              label: l10n.reorderHabits,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(
+                  M3EIcons.drag_indicator,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
-        ),
-    ];
+          Expanded(child: _card(context, ref, habit, index)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _reorder(
+    WidgetRef ref,
+    List<Habit> visible,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    final ids = visible.map((h) => h.id).toList();
+    final moved = ids.removeAt(oldIndex);
+    ids.insert(newIndex, moved);
+    await ref.read(habitRepositoryProvider).reorder(ids);
+    // A drag is an explicit manual choice: leave any derived sort behind.
+    ref.read(appSettingsProvider.notifier).setHabitSort(HabitSort.manual);
   }
 
   Future<void> _logRelapse(
@@ -593,6 +720,47 @@ class _RoutineSection extends StatelessWidget {
           ...children,
         ],
       ),
+    );
+  }
+}
+
+/// App-bar sort picker. An anchored menu (M3's compact-choice pattern) keeps
+/// all four options on screen at every window size, unlike a half sheet.
+class _SortMenu extends StatelessWidget {
+  const _SortMenu({
+    required this.current,
+    required this.iconFor,
+    required this.labelFor,
+    required this.onPicked,
+  });
+
+  final HabitSort current;
+  final IconData Function(HabitSort) iconFor;
+  final String Function(AppLocalizations, HabitSort) labelFor;
+  final ValueChanged<HabitSort> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return MenuAnchor(
+      builder: (context, controller, child) => AppIconButton(
+        key: const ValueKey('habit-sort-action'),
+        variant: M3EIconButtonVariant.standard,
+        icon: const Icon(M3EIcons.sort),
+        tooltip: l10n.sortHabits,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
+      menuChildren: [
+        for (final sort in HabitSort.values)
+          MenuItemButton(
+            key: ValueKey('habit-sort-${sort.name}'),
+            leadingIcon: Icon(iconFor(sort)),
+            trailingIcon: sort == current ? const Icon(M3EIcons.check) : null,
+            onPressed: () => onPicked(sort),
+            child: Text(labelFor(l10n, sort)),
+          ),
+      ],
     );
   }
 }
