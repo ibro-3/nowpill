@@ -5,9 +5,9 @@ A row is present when a locale still uses the English template value.
 
 | Locale | Pending | Total |
 | --- | ---: | ---: |
-| es | 13 | 571 |
-| pt | 16 | 571 |
-| ar | 7 | 571 |
+| es | 13 | 658 |
+| pt | 17 | 658 |
+| ar | 7 | 658 |
 
 Open `pending.csv` in a spreadsheet. Keep ICU placeholders (`{count}`,
 `{userName}`, plural/select syntax) exactly as shown in the `english`

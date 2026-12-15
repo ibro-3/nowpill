@@ -27,8 +27,17 @@
   "undoDeleted": "Deleted",
   "selectItems": "Select items",
   "bulkSelected": "{count} selected",
+  "@bulkArchive": {
+    "description": "Multi-select action that archives the selected habits"
+  },
   "bulkArchive": "Archive",
+  "@bulkMoveToRoutine": {
+    "description": "Multi-select action that assigns a routine to the selected habits"
+  },
   "bulkMoveToRoutine": "Move to routine",
+  "@bulkMovePickRoutine": {
+    "description": "Dialog title listing routines for the selected habits"
+  },
   "bulkMovePickRoutine": "Pick a routine",
   "@bulkArchived": {
     "description": "Snackbar after archiving a multi-select",
@@ -48,6 +57,9 @@
     }
   },
   "bulkMoved": "{count, plural, =1{1 habit moved} other{{count} habits moved}}",
+  "@bulkNoRoutines": {
+    "description": "Hint shown when moving habits but no routine exists yet"
+  },
   "bulkNoRoutines": "Create a routine first in Settings → Routines.",
   "@bulkSelected": {
     "placeholders": {
@@ -784,9 +796,21 @@
     "description": "App bar sort action title"
   },
   "sortHabits": "Sort habits",
+  "@sortManual": {
+    "description": "Sort option: keep the user drag order"
+  },
   "sortManual": "Manual",
+  "@sortNextDue": {
+    "description": "Sort option: earliest reminder time first"
+  },
   "sortNextDue": "Next due",
+  "@sortStreak": {
+    "description": "Sort option: strongest streak first"
+  },
   "sortStreak": "Streak",
+  "@sortName": {
+    "description": "Sort option: alphabetical"
+  },
   "sortName": "Name",
   "@reorderHabits": {
     "description": "Drag handle semantics label for reordering habits"

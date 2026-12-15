@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_surfaces.dart';
 import '../../data/repositories/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'templates.dart';
@@ -60,7 +61,7 @@ class _TemplatesSheet extends ConsumerWidget {
                         ),
                         decoration: BoxDecoration(
                           color: theme.colorScheme.tertiaryContainer,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(AppShape.pill),
                         ),
                         child: Text(
                           l10n.templateChallenge(packs[i].challengeDays!),

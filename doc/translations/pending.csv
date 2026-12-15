@@ -16,6 +16,7 @@ pt,amountProgress,{done} / {target},,"done, target"
 pt,appName,NowPill,,
 pt,chatLinkSemantic,Link: {url},,url
 pt,freezeManual,Manual,,
+pt,iconPet,Pet,Label for the pet-care habit icon,
 pt,insightTitle,Insights,,
 pt,languageArabic,العربية,Endonym for Arabic in the language picker,
 pt,languageEnglish,English,,

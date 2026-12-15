@@ -667,3 +667,50 @@ inactive shell tabs. It now creates its ticker through the `TickerProvider`.
 `TickerMode(enabled: false)` and resumes when the tab is re-enabled. Reduced
 motion was already honored: every ambient user resets its clock and paints at
 seconds 0 when `MotionTokens.reduced`.
+
+## v0.50 polish sweep (2026-12-15)
+
+Audit-driven pass over the new v0.50 surfaces (habit sort menu, drag-to-reorder,
+bulk action overflow, backup health card) plus a tree-wide token grep.
+**Result: token-clean in feature code** — no new ad-hoc `AnimationController`,
+`Tween`, or `Curves.*`; every animation still reads `MotionScope`.
+
+### Fixed
+
+| Finding | Resolution |
+| --- | --- |
+| Template challenge badge used a literal `BorderRadius.circular(999)` | Uses `AppShape.pill` (M3 `full`). **From M3:** radii come from the 10-step scale, not literals. |
+
+### New surfaces
+
+| Widget | Token(s) | Reduced-motion behavior |
+| --- | --- | --- |
+| Habit sort menu (`MenuAnchor`) | M3 menu defaults | honors republished `MediaQuery.disableAnimations` |
+| Drag handle (`ReorderableDragStartListener`) | framework reorder animation | gesture-driven; no idle motion |
+| Bulk overflow menu | M3 menu defaults | same |
+| Backup health row (`M3EButton` text) | M3E press spring | honors reduced motion |
+| Quick Settings tile (Android) | native `TileService` | outside the Flutter motion system |
+
+### Reviewed and intentionally left
+
+- `chat_screen.dart` scroll calls (`ScrollController.animateTo`,
+  `Scrollable.ensureVisible`) take `Curves.easeOutCubic`: these are framework
+  scroll APIs with duration/curve parameters only, and both branches are
+  already reduced-motion aware (`jumpTo` / `Duration.zero`). Same accepted
+  exception as `Dismissible` and the carousel.
+
+### My design decision (not in M3)
+
+- The sort picker is an anchored menu rather than a sheet: the sheet's tiles
+  fell below a 420×900 viewport. M3 treats menus as the compact single-choice
+  pattern.
+- The drag handle sits in a 48dp gutter beside the card (not inside it) so the
+  card keeps its own geometry and the handle has a real target. Reordering is
+  offered only in the flat feed; routine sections make drop targets ambiguous.
+- Bulk archive shows a plain snackbar; restore stays in the Archived habits
+  manager.
+
+### Verification
+
+`flutter analyze` clean; full `flutter test` green; new 2× text / 320dp
+regression for the sort menu and the bulk bar (`habits_screen_test.dart`).

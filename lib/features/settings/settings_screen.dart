@@ -1381,30 +1381,59 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(
-              M3EIcons.backup,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _summaryLine(l10n, _summary),
-                key: const ValueKey('backup-health'),
-                style: theme.typography.baseline.bodySmall.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+        Builder(
+          builder: (context) {
+            final l10n = AppLocalizations.of(context);
+            final summaryText = Text(
+              _summaryLine(l10n, _summary),
+              key: const ValueKey('backup-health'),
+              style: theme.typography.baseline.bodySmall.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-            ),
-            M3EButton(
+            );
+            final action = M3EButton(
               key: const ValueKey('backup-now'),
               style: M3EButtonStyle.text,
               onPressed: widget.busy || _running ? null : _runNow,
               label: Text(l10n.backupNow),
-            ),
-          ],
+            );
+            // At large text scales the summary and its action no longer fit
+            // on one line; stack them instead of overflowing.
+            if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        M3EIcons.backup,
+                        size: 18,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: summaryText),
+                    ],
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: action,
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Icon(
+                  M3EIcons.backup,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: summaryText),
+                action,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 8),
         if (backups == null)

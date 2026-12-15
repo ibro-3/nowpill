@@ -330,6 +330,46 @@ void main() {
     expect(find.byIcon(M3EIcons.ac_unit), findsNWidgets(3 + 7));
     await cleanup(tester);
   });
+  testWidgets('sort menu and bulk bar fit at 2x text on a 320dp phone', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = HabitRepository(db);
+    await repo.create(name: 'Read', color: 0xFF2DD4A8);
+    await repo.create(name: 'Stretch', color: 0xFFFF8800);
+
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(wrap(const HabitsScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const ValueKey('habit-sort-action')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('habit-sort-name')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Dismiss the menu, then enter multi-select and open its overflow.
+    await tester.tap(find.byKey(const ValueKey('habit-sort-action')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.text('Read').first);
+    await tester.pump();
+    await tester.longPress(find.text('Read').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('bulk-overflow')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('bulk-archive')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
   testWidgets('?new=1 opens the habit editor', (tester) async {
     await pumpScreen(tester, const HabitsScreen(initialNewHabit: true));
     for (var i = 0; i < 5; i++) {
