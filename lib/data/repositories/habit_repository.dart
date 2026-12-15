@@ -91,7 +91,8 @@ class HabitRepository {
 
   /// Copies a habit's configuration into a new habit and starts its history
   /// empty. The name is supplied by the UI (it carries the localized suffix);
-  /// check-ins, freezes, relapses, skips and the archived state are not copied.
+  /// check-ins, freezes, relapses, skips and the archived state are not copied,
+  /// and a copied quit habit starts its clean streak today.
   Future<int> duplicate(Habit source, {required String name}) async {
     final all = await getAll();
     final nextOrder = all.fold<int>(
@@ -111,9 +112,6 @@ class HabitRepository {
       targetAmount: source.targetAmount,
       sortOrder: nextOrder,
       kind: source.kind,
-      // A quit habit's createdAt is its quit date: keep it, or the copy would
-      // claim a fresh clean streak. Build habits start now.
-      createdAt: source.kind == HabitKind.quit ? source.createdAt : null,
       intervalDays: source.intervalDays,
       monthDay: source.monthDay,
       endDate: source.endDate,

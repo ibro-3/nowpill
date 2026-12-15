@@ -20,6 +20,29 @@ void main() {
   });
 
   group('HabitRepository CRUD', () {
+    test('duplicating a quit habit starts a fresh clean streak', () async {
+      final id = await repo.create(
+        name: 'Quit',
+        color: 0xFF2DD4A8,
+        kind: HabitKind.quit,
+        createdAt: DateTime(2025, 1, 1),
+      );
+      await repo.logRelapse(id, '2025-06-01');
+      final source = (await repo.getById(id))!;
+
+      final copyId = await repo.duplicate(source, name: 'Quit (copy)');
+      final copy = (await repo.getById(copyId))!;
+
+      expect(copy.kind, HabitKind.quit);
+      expect(await repo.getRelapses(copyId), isEmpty);
+      // A quit habit's createdAt is its quit date: the copy starts today,
+      // not with the original's unearned clean streak.
+      expect(
+        copy.createdAt.difference(DateTime.now()).abs(),
+        lessThan(const Duration(minutes: 2)),
+      );
+    });
+
     test('duplicate copies configuration and starts with no history', () async {
       final routineId = await repo.createRoutine('Morning', 0xFF2DD4A8);
       final id = await repo.create(

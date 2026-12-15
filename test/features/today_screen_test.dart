@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/format/app_format.dart';
+import 'package:nowpill/core/router/app_router.dart';
 import 'package:nowpill/core/widgets/check_pill.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
@@ -69,6 +71,52 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Nothing to run right now.'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('?runner=1 starts the runner for the next routine', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final routine = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    for (final name in ['One', 'Two']) {
+      final id = await repo.create(name: name, color: 0xFF2DD4A8);
+      await repo.setHabitRoutine(id, routine);
+    }
+    final router = GoRouter(
+      initialLocation: AppRoutes.today,
+      routes: [
+        GoRoute(
+          path: AppRoutes.today,
+          builder: (context, state) => const TodayScreen(initialRunner: true),
+        ),
+        GoRoute(
+          path: AppRoutes.routineRunner,
+          name: AppRouteNames.routineRunner,
+          builder: (context, state) => Scaffold(
+            body: Text('RUNNER ${state.pathParameters['routineId']}'),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: ThemeData(useMaterial3: true),
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          builder: (context, child) =>
+              M3ETheme(data: M3EThemeData.light(), child: child!),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('RUNNER $routine'), findsOneWidget);
     await cleanup(tester);
   });
 

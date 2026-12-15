@@ -88,8 +88,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// Handles `?runner=1` from the launcher shortcut or a deep link: start the
   /// runner for the next habit's routine when there is one, otherwise stay on
-  /// Today with a hint. The query is cleared so back never re-triggers it.
+  /// Today with a hint.
   void _startRunnerFromQuery() {
+    // Clear the one-shot query first: RouteQuery.replace replaces the top
+    // page, so running it after a push would discard the runner itself.
+    RouteQuery.replace(context, updates: {'runner': null});
     final vm = ref.read(todayViewModelProvider);
     if (vm.habits.isEmpty) {
       // Cold start: the database stream may not have delivered yet. Wait for
@@ -98,14 +101,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       sub = ref.listenManual(todayViewModelProvider, (previous, next) {
         if (next.habits.isEmpty) return;
         sub.close();
-        if (mounted) _runFromQuery(next);
+        if (mounted) _openRunner(next);
       });
       return;
     }
-    _runFromQuery(vm);
+    _openRunner(vm);
   }
 
-  void _runFromQuery(TodayViewModel vm) {
+  void _openRunner(TodayViewModel vm) {
     final entry = _runnerEntry(vm);
     if (entry != null) {
       context.pushNamed(
@@ -118,7 +121,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         message: AppLocalizations.of(context).runnerNothingToRun,
       );
     }
-    RouteQuery.replace(context, updates: {'runner': null});
   }
 
   /// The day the dashboard is showing (real today unless the user picked one).
