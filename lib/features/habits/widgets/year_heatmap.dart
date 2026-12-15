@@ -146,7 +146,11 @@ class _YearHeatmapState extends State<YearHeatmap>
                           final d = (details.localPosition.dy / pitch)
                               .floor()
                               .clamp(0, 6);
-                          final day = weeks[w].monday.add(Duration(days: d));
+                          final day = DateTime(
+                            weeks[w].monday.year,
+                            weeks[w].monday.month,
+                            weeks[w].monday.day + d,
+                          );
                           if (_canBackfill(day)) widget.onToggleDay(day);
                         },
                         child: SizedBox(
@@ -161,15 +165,19 @@ class _YearHeatmapState extends State<YearHeatmap>
                                     for (var d = 0; d < 7; d++) ...[
                                       if (d > 0) const SizedBox(height: gap),
                                       _YearCell(
-                                        day: weeks[w].monday.add(
-                                          Duration(days: d),
+                                        day: DateTime(
+                                          weeks[w].monday.year,
+                                          weeks[w].monday.month,
+                                          weeks[w].monday.day + d,
                                         ),
                                         state: weeks[w].states[d],
                                         color: widget.color,
                                         size: cell,
                                         backfillable: _canBackfill(
-                                          weeks[w].monday.add(
-                                            Duration(days: d),
+                                          DateTime(
+                                            weeks[w].monday.year,
+                                            weeks[w].monday.month,
+                                            weeks[w].monday.day + d,
                                           ),
                                         ),
                                       ),
@@ -235,7 +243,7 @@ class _MonthLabels extends StatelessWidget {
     for (var w = 0; w < weeks.length; w++) {
       final monday = weeks[w].monday;
       for (var d = 0; d < 7; d++) {
-        final day = monday.add(Duration(days: d));
+        final day = DateTime(monday.year, monday.month, monday.day + d);
         if (day.day == 1) {
           labels[w] = months[day.month - 1];
           break;

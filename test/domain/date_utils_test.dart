@@ -74,6 +74,16 @@ void main() {
       expect(startOfWeek(sunday), DateTime(2026, 11, 16));
     });
 
+    test('does not slip a day across a DST transition', () {
+      // US spring-forward is 2026-03-08 at 02:00; a Sunday-start week for
+      // Monday 2026-03-09 spans the transition. Subtracting a Duration lands
+      // on 2026-03-07 23:00 there. Run under TZ=America/New_York to exercise.
+      expect(
+        startOfWeek(DateTime(2026, 3, 9), firstWeekday: DateTime.sunday),
+        DateTime(2026, 3, 8),
+      );
+    });
+
     test('honours a locale-resolved first weekday', () {
       // 2026-11-22 is a Sunday: a Sunday-start week begins on that day.
       expect(

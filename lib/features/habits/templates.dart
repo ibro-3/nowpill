@@ -136,9 +136,12 @@ Future<int> applyTemplate(HabitRepository repo, TemplatePack pack) async {
     for (final h in await repo.getAll())
       if (h.routineId == routineId) h.name.toLowerCase(),
   };
+  final now = DateTime.now();
   final endDate = pack.challengeDays == null
       ? null
-      : formatDate(DateTime.now().add(Duration(days: pack.challengeDays!)));
+      : formatDate(
+          DateTime(now.year, now.month, now.day + pack.challengeDays!),
+        );
 
   var added = 0;
   for (final spec in pack.habits) {

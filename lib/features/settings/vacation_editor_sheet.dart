@@ -54,7 +54,7 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
     final now = DateTime.now();
     _start = widget.period == null ? now : parseDate(widget.period!.startDate);
     _end = widget.period == null
-        ? now.add(const Duration(days: 2))
+        ? DateTime(now.year, now.month, now.day + 2)
         : parseDate(widget.period!.endDate);
     _allHabits = widget.period?.allHabits ?? true;
     _selected = {

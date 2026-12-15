@@ -423,7 +423,7 @@ final habitPartnerProvider =
       };
       final schedule = ref.watch(habitScheduleProvider(habitId));
       final today = dateOnly(DateTime.now());
-      var start = today.subtract(const Duration(days: 89));
+      var start = DateTime(today.year, today.month, today.day - 89);
       final created = dateOnly(habit.createdAt.toLocal());
       if (created.isAfter(start)) start = created;
       final dueDays = <String>{};

@@ -199,7 +199,11 @@ class _HabitHeatmapState extends State<HabitHeatmap>
                         ),
                     itemCount: totalCells,
                     itemBuilder: (context, i) {
-                      final day = gridStart.add(Duration(days: i));
+                      final day = DateTime(
+                        gridStart.year,
+                        gridStart.month,
+                        gridStart.day + i,
+                      );
                       final inMonth = day.month == widget.month.month;
                       // Stagger by cell index. Geometry uses the spatial
                       // spring, opacity the effects spring; they must not

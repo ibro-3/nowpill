@@ -335,8 +335,7 @@ StreakResult _replayWeeklyTarget({
     // The current week, if not yet met, is still in progress — no penalty.
     // Fully paused weeks are neutral in the same way.
 
-    week = nextDay(week).add(const Duration(days: 6));
-    week = startOfWeek(week);
+    week = startOfWeek(DateTime(week.year, week.month, week.day + 7));
   }
 
   return StreakResult(

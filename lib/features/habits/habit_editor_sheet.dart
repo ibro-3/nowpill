@@ -168,7 +168,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     final now = DateTime.now();
     final picked = await M3EDatePicker.show(
       context,
-      initialDate: _endDate ?? now.add(const Duration(days: 30)),
+      initialDate: _endDate ?? DateTime(now.year, now.month, now.day + 30),
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 10),
     );

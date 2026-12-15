@@ -210,7 +210,7 @@ HabitScoreResult _scoreWeeklyTarget({
       score = (score * scoreWeekMissDecay).clamp(0.0, 100.0);
       scored++;
     }
-    week = startOfWeek(nextDay(week).add(const Duration(days: 6)));
+    week = startOfWeek(DateTime(week.year, week.month, week.day + 7));
   }
 
   return HabitScoreResult(

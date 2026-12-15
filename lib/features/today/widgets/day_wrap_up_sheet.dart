@@ -129,7 +129,7 @@ class _DayWrapUpSheetState extends ConsumerState<DayWrapUpSheet> {
 
     final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
     final now = widget.now ?? DateTime.now();
-    final tomorrow = dateOnly(now).add(const Duration(days: 1));
+    final tomorrow = nextDay(now);
     final tomorrowKey = formatDate(tomorrow);
     final dueTomorrow = <Habit>[
       for (final habit in habits)

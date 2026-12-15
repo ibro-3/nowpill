@@ -59,7 +59,9 @@ int daysBetween(DateTime a, DateTime b) {
 DateTime startOfWeek(DateTime day, {int firstWeekday = DateTime.monday}) {
   final d = DateTime(day.year, day.month, day.day);
   final offset = (d.weekday - firstWeekday + 7) % 7;
-  return d.subtract(Duration(days: offset));
+  // Calendar arithmetic, not Duration: across a DST transition a 24h
+  // subtraction lands on 23:00 of the previous day.
+  return DateTime(d.year, d.month, d.day - offset);
 }
 
 /// Number of days in the given [year]/[month].

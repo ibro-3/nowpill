@@ -116,13 +116,21 @@ List<YearHeatmapWeek> yearHeatmapWeeks({
 }) {
   final t = DateTime(today.year, today.month, today.day);
   final lastMonday = startOfWeek(t);
-  final firstMonday = lastMonday.subtract(const Duration(days: 52 * 7));
+  final firstMonday = DateTime(
+    lastMonday.year,
+    lastMonday.month,
+    lastMonday.day - 52 * 7,
+  );
   return List.generate(53, (i) {
-    final monday = firstMonday.add(Duration(days: i * 7));
+    final monday = DateTime(
+      firstMonday.year,
+      firstMonday.month,
+      firstMonday.day + i * 7,
+    );
     return YearHeatmapWeek(
       monday: monday,
       states: List.generate(7, (d) {
-        final day = monday.add(Duration(days: d));
+        final day = DateTime(monday.year, monday.month, monday.day + d);
         return heatmapDayState(
           day: day,
           today: t,

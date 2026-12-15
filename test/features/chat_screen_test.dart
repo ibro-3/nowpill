@@ -15,6 +15,7 @@ import 'package:nowpill/features/chat/chat_providers.dart';
 import 'package:nowpill/features/chat/chat_screen.dart';
 import 'package:nowpill/features/chat/voice/voice_memo_service.dart';
 import 'package:nowpill/features/chat/voice/voice_playback.dart';
+import 'package:nowpill/features/chat/widgets/note_card.dart';
 import 'package:nowpill/main.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -205,6 +206,20 @@ void main() {
         w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith('chat-quote-'),
   );
+
+  testWidgets('a long note stream builds only the visible bubbles', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    final repo = ChatRepository(db);
+    for (var i = 0; i < 200; i++) {
+      await repo.create('note $i');
+    }
+    await boot(tester, db);
+    // The list is lazy: a 200-note stream must not build 200 bubbles.
+    expect(find.byType(NoteCard).evaluate().length, lessThan(60));
+    await cleanup(tester, db);
+  });
 
   testWidgets('empty stream offers a single primary action', (tester) async {
     final db = createTestDatabase();
