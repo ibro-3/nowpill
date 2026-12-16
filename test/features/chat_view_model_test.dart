@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/features/chat/chat_view_model.dart';
+import 'package:nowpill/l10n/generated/app_localizations_en.dart';
 
 /// Pure day grouping for the chat stream.
 void main() {
@@ -38,5 +40,61 @@ void main() {
       note(1, DateTime(2026, 11, 24, 23, 59)),
     ]);
     expect(vm.groups.map((g) => g.dateKey), ['2026-11-24', '2026-11-25']);
+  });
+
+  group('chatDayLabel', () {
+    final l10n = AppLocalizationsEn();
+    setUpAll(() => initializeDateFormatting('en'));
+
+    test('today and yesterday are calendar days', () {
+      final now = DateTime(2026, 12, 17, 0, 30);
+      expect(
+        chatDayLabel(
+          dateKey: '2026-12-17',
+          now: now,
+          l10n: l10n,
+          locale: 'en',
+        ),
+        l10n.chatToday,
+      );
+      expect(
+        chatDayLabel(
+          dateKey: '2026-12-16',
+          now: now,
+          l10n: l10n,
+          locale: 'en',
+        ),
+        l10n.chatYesterday,
+      );
+    });
+
+    test('yesterday is not "24 hours ago" across a DST change', () {
+      // US spring-forward is 2026-03-08. At 00:30 the next day, subtracting
+      // 24 hours lands on 2026-03-07 23:30, which would mislabel the 8th.
+      // Run under TZ=America/New_York to exercise the transition.
+      final now = DateTime(2026, 3, 9, 0, 30);
+      expect(
+        chatDayLabel(
+          dateKey: '2026-03-08',
+          now: now,
+          l10n: l10n,
+          locale: 'en',
+        ),
+        l10n.chatYesterday,
+      );
+    });
+
+    test('older days fall back to the full localized date', () {
+      final now = DateTime(2026, 12, 17, 12);
+      expect(
+        chatDayLabel(
+          dateKey: '2026-12-01',
+          now: now,
+          l10n: l10n,
+          locale: 'en',
+        ),
+        contains('December'),
+      );
+    });
   });
 }

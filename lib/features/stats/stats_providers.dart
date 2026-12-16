@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
@@ -42,7 +43,7 @@ final yearShareDataProvider = Provider<YearShareData>((ref) {
   final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
   final checkins =
       ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
-  final year = DateTime.now().year;
+  final year = ref.watch(nowProvider).year;
   final prefix = '$year-';
   final inYear = [
     for (final c in checkins)
@@ -69,7 +70,7 @@ final streakRisksProvider = Provider<List<StreakRisk>>((ref) {
   final checkins =
       ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
   final pausedIds = ref.watch(pausedTodayHabitIdsProvider);
-  final now = DateTime.now();
+  final now = ref.watch(nowProvider);
   final vm = computeTodayViewModel(
     habits: habits,
     checkins: checkins,
@@ -104,7 +105,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
   final range = ref.watch(statsRangeProvider);
 
-  final now = DateTime.now();
+  final now = ref.watch(nowProvider);
 
   // Per-day completion counts.
   final checkinsByDay = <String, int>{};

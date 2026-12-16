@@ -1,7 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 
+import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+
+/// The local-calendar day window queried for [now]'s health totals.
+///
+/// Calendar arithmetic, not `start + Duration(days: 1)`: on a DST day the
+/// latter is 24 hours and misses or overlaps an hour of the day.
+({DateTime start, DateTime end}) healthDayWindow(DateTime now) {
+  final start = DateTime(now.year, now.month, now.day);
+  return (start: start, end: nextDay(start));
+}
 
 /// Reads health data from the platform's own store (Health Connect on
 /// Android, HealthKit on iOS). Data is read on-device only and never leaves
@@ -90,9 +100,9 @@ class PluginHealthService implements HealthService {
   @override
   Future<double?> readToday(HealthMetric metric) async {
     if (!_platformSupported) return null;
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day);
-    final end = start.add(const Duration(days: 1));
+    final window = healthDayWindow(DateTime.now());
+    final start = window.start;
+    final end = window.end;
     try {
       await _configure();
       switch (metric) {

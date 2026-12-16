@@ -1,5 +1,7 @@
+import '../../core/format/app_format.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/date_utils.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 /// One calendar-day section of the personal chat stream.
 class ChatDayGroup {
@@ -19,6 +21,23 @@ class ChatViewModel {
   final List<ChatDayGroup> groups;
 
   int get count => groups.fold(0, (sum, g) => sum + g.notes.length);
+}
+
+/// The heading for a day group: Today / Yesterday by local calendar day,
+/// otherwise the full localized date.
+///
+/// [now] comes from the midnight-aware clock, so the labels roll over at
+/// midnight, and "yesterday" is the previous calendar day, not 24 hours back
+/// (which lands on the wrong day across a DST transition).
+String chatDayLabel({
+  required String dateKey,
+  required DateTime now,
+  required AppLocalizations l10n,
+  required String locale,
+}) {
+  if (dateKey == formatDate(now)) return l10n.chatToday;
+  if (dateKey == formatDate(previousDay(now))) return l10n.chatYesterday;
+  return AppFormat.fullDate(parseDate(dateKey), locale);
 }
 
 /// Pure derivation of day sections from note rows.

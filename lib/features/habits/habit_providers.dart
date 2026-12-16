@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
@@ -207,14 +208,14 @@ final pausedDaysProvider = Provider.family<Set<String>, PausedDaysKey>((
     habitUuid: key.habitUuid,
     routineUuid: key.routineUuid,
     windowStart: key.start,
-    windowEnd: DateTime.now(),
+    windowEnd: ref.watch(nowProvider),
   );
 });
 
 /// Habit ids paused **today**. Used by Today, Stats, and reminders.
 final pausedTodayHabitIdsProvider = Provider<Set<int>>((ref) {
   final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
-  final now = DateTime.now();
+  final now = ref.watch(nowProvider);
   return {
     for (final habit in habits)
       if (ref
@@ -270,7 +271,7 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
   return replayStreak(
     schedule: schedule,
     checkins: checkins.map((c) => c.date).toSet(),
-    today: DateTime.now(),
+    today: ref.watch(nowProvider),
     startDate: start,
     freezeMode: habit.freezeMode,
     manualFreezes: freezes.map((f) => f.date).toSet(),
@@ -338,7 +339,7 @@ final habitScoreProvider = Provider.family<HabitScoreResult, int>((
       anchorDate: habit.createdAt.toLocal(),
     ),
     checkins: checkins.map((c) => c.date).toSet(),
-    today: DateTime.now(),
+    today: ref.watch(nowProvider),
     startDate: start,
     targetAmount: habit.targetAmount,
     amounts: {
@@ -359,7 +360,7 @@ final habitCheckedTodayProvider = Provider.family<bool, int>((ref, habitId) {
   final habit = ref.watch(habitsByIdProvider)[habitId];
   final checkins =
       ref.watch(checkinsByHabitProvider)[habitId] ?? const <HabitCheckin>[];
-  final today = formatDate(DateTime.now());
+  final today = formatDate(ref.watch(nowProvider));
   final row = checkins.where((c) => c.date == today).firstOrNull;
   if (row == null) return false;
   final target = habit?.targetAmount;
@@ -422,7 +423,7 @@ final habitPartnerProvider =
           c.date,
       };
       final schedule = ref.watch(habitScheduleProvider(habitId));
-      final today = dateOnly(DateTime.now());
+      final today = dateOnly(ref.watch(nowProvider));
       var start = DateTime(today.year, today.month, today.day - 89);
       final created = dateOnly(habit.createdAt.toLocal());
       if (created.isAfter(start)) start = created;
@@ -478,7 +479,7 @@ final habitInsightProvider =
         schedule: ref.watch(habitScheduleProvider(key.habitId)),
         kind: habit.kind,
         startDate: habit.createdAt.toLocal(),
-        today: DateTime.now(),
+        today: ref.watch(nowProvider),
         checkins: checkins.map((c) => c.date).toSet(),
         pausedDates: paused,
         goalMode: habit.goalMode,

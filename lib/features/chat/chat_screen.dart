@@ -9,15 +9,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
-import '../../core/format/app_format.dart';
 import '../../core/layout/window_size_builder.dart';
 import '../../core/motion/motion_scheme_provider.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/link_launcher.dart';
+import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/chat_links.dart';
-import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shell/feature_placeholders.dart';
 import '../undo/undo_snackbar.dart';
@@ -634,16 +633,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
-  String _dayLabel(ChatDayGroup group, AppLocalizations l10n) {
-    final today = formatDate(DateTime.now());
-    final yesterday = formatDate(
-      DateTime.now().subtract(const Duration(days: 1)),
+  String _dayLabel(ChatDayGroup group, AppLocalizations l10n, DateTime now) {
+    return chatDayLabel(
+      dateKey: group.dateKey,
+      now: now,
+      l10n: l10n,
+      locale: Localizations.localeOf(context).toLanguageTag(),
     );
-    if (group.dateKey == today) return l10n.chatToday;
-    if (group.dateKey == yesterday) return l10n.chatYesterday;
-    final date = parseDate(group.dateKey);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    return AppFormat.fullDate(date, locale);
   }
 
   @override
@@ -651,6 +647,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(chatViewModelProvider);
     final canRecordVoice = ref.watch(voiceMemoAvailableProvider);
+    final now = ref.watch(nowProvider);
     final byUuid = {
       for (final group in vm.groups)
         for (final note in group.notes) note.uuid: note,
@@ -695,7 +692,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                           children: [
                             for (final group in vm.groups) ...[
-                              ChatDateHeading(label: _dayLabel(group, l10n)),
+                              ChatDateHeading(
+                                label: _dayLabel(group, l10n, now),
+                              ),
                               for (final note in group.notes)
                                 SpringEntrance(
                                   key: ValueKey('chat-note-${note.id}'),
