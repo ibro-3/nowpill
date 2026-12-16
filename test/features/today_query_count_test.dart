@@ -74,6 +74,7 @@ void main() {
 
     final few = await selectsFor(2);
     final many = await selectsFor(6);
+    expect(few, greaterThan(0), reason: 'the setup issued no SELECTs at all');
     expect(
       many,
       few,

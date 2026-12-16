@@ -66,8 +66,10 @@ void main() {
   Future<void> screenshot(WidgetTester tester, String name) async {
     try {
       await binding.takeScreenshot(name);
-    } catch (_) {
-      // No screenshot handler on this runner — assertions still ran.
+    } catch (error) {
+      // Plain `flutter test` runners have no capture handler; log instead of
+      // hiding a real capture failure under `flutter drive`.
+      debugPrint('screenshot "$name" skipped: $error');
     }
   }
 

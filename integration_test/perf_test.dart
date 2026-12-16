@@ -67,7 +67,9 @@ void main() {
     final summary = binding.reportData?[key];
     // ignore: avoid_print
     print('NOWPILL_PERF $key ${jsonEncode(summary)}');
-    if (summary == null) return; // platform did not report timings
+    if (summary == null) {
+      fail('the platform reported no timings for $key');
+    }
     final map = summary as Map<String, dynamic>;
     final p90Build = (map['90th_percentile_frame_build_time_millis'] as num?)
         ?.toDouble();

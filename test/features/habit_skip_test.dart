@@ -104,6 +104,9 @@ void main() {
   testWidgets('swiping left on a due row skips today; Undo restores', (
     tester,
   ) async {
+    // Captured once: a run crossing midnight must not compare against a
+    // different day than the one the UI acted on.
+    final today = formatDate(DateTime.now());
     final habits = HabitRepository(db);
     final id = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
 
@@ -123,7 +126,8 @@ void main() {
     await settle(tester);
 
     final skips = await habits.getSkips(id);
-    expect(skips.map((s) => s.date), contains(formatDate(DateTime.now())));
+    expect(skips.map((s) => s.date), contains(today));
+
     // Excluded from today's progress (paused-today set).
     expect(find.text('0/0'), findsOneWidget);
 

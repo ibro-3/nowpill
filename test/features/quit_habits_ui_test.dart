@@ -85,6 +85,7 @@ void main() {
   testWidgets('detail shows days clean and logs a relapse through the dialog', (
     tester,
   ) async {
+    final today = formatDate(DateTime.now());
     final repo = HabitRepository(db);
     final id = await repo.create(
       name: 'Smoking',
@@ -108,7 +109,7 @@ void main() {
 
     final relapses = await repo.getRelapses(id);
     expect(relapses, hasLength(1));
-    expect(relapses.single.date, formatDate(DateTime.now()));
+    expect(relapses.single.date, today);
     expect(relapses.single.note, 'after dinner');
     expect(find.text('0 days clean'), findsWidgets);
 

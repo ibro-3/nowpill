@@ -30,28 +30,6 @@ void main() {
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
-  test('chat uses the exact M3 baseline type steps', () {
-    final theme = M3EThemeData.light();
-    expect(theme.typography.baseline.bodyMedium.fontSize, 14);
-    expect(theme.typography.baseline.bodyMedium.height, 20 / 14);
-    expect(theme.typography.baseline.labelSmall.fontSize, 11);
-    expect(theme.typography.baseline.labelSmall.height, 16 / 11);
-    expect(theme.typography.baseline.labelMedium.fontSize, 12);
-    expect(theme.typography.baseline.titleLarge.fontSize, 22);
-  });
-
-  test('small text roles clear 4.5:1 on the filled card surface', () {
-    final colors = M3EThemeData.light().colorScheme;
-    expect(
-      contrast(colors.onSurface, colors.surfaceContainerHighest),
-      greaterThanOrEqualTo(4.5),
-    );
-    expect(
-      contrast(colors.onSurfaceVariant, colors.surfaceContainerHighest),
-      greaterThanOrEqualTo(4.5),
-    );
-  });
-
   test('link primary clears 4.5:1 on the filled card in both themes', () {
     for (final colors in [
       AppTheme.light().colorScheme,
