@@ -753,10 +753,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   highlighted: _highlightedUuid == note.uuid,
                                   onTapParent: byUuid[note.parentUuid] == null
                                       ? null
-                                      : () =>
-                                            _openParent(byUuid[note.parentUuid]!),
+                                      : () => _openParent(
+                                          byUuid[note.parentUuid]!,
+                                        ),
                                   onLongPress: () => _showNoteActions(note),
-                                  onReply: () => setState(() => _replyTo = note),
+                                  onReply: () =>
+                                      setState(() => _replyTo = note),
                                   onOpenLink: _openLink,
                                 ),
                               ),

@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
+import '../../data/habit_schedules.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/insights_engine.dart';
-import '../../domain/schedule.dart';
 import '../../domain/stats_engine.dart';
 import '../../domain/streak_engine.dart';
 import '../../domain/weekly_review.dart';
@@ -133,15 +133,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   var bestOverall = 0;
   for (final habit in habits) {
     if (habit.kind == HabitKind.quit) quitHabitIds.add(habit.id);
-    final schedule = scheduleFromFields(
-      type: habit.scheduleType,
-      weekdays: habit.weekdays,
-      targetPerWeek: habit.targetPerWeek,
-      intervalDays: habit.intervalDays,
-      monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-      endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-      anchorDate: habit.createdAt.toLocal(),
-    );
+    final schedule = habit.schedule;
     final pausedForHabit = ref.watch(
       neutralDaysProvider((
         start: habit.createdAt.toLocal(),
@@ -205,15 +197,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
         ref.watch(habitFreezesProvider(habit.id)).value ??
         const <HabitFreeze>[];
     final insight = buildHabitInsight(
-      schedule: scheduleFromFields(
-        type: habit.scheduleType,
-        weekdays: habit.weekdays,
-        targetPerWeek: habit.targetPerWeek,
-        intervalDays: habit.intervalDays,
-        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-        anchorDate: habit.createdAt.toLocal(),
-      ),
+      schedule: habit.schedule,
       kind: habit.kind,
       startDate: habit.createdAt.toLocal(),
       today: now,

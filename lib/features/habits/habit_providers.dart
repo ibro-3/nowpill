@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
+import '../../data/habit_schedules.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
@@ -258,15 +259,7 @@ final habitStreakProvider = Provider.family<StreakResult, int>((ref, habitId) {
       routineUuid: habit.routineUuid,
     )),
   );
-  final schedule = scheduleFromFields(
-    type: habit.scheduleType,
-    weekdays: habit.weekdays,
-    targetPerWeek: habit.targetPerWeek,
-    intervalDays: habit.intervalDays,
-    monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-    endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-    anchorDate: habit.createdAt.toLocal(),
-  );
+  final schedule = habit.schedule;
 
   return replayStreak(
     schedule: schedule,
@@ -329,15 +322,7 @@ final habitScoreProvider = Provider.family<HabitScoreResult, int>((
   final streak = ref.watch(habitStreakProvider(habitId));
 
   return replayHabitScore(
-    schedule: scheduleFromFields(
-      type: habit.scheduleType,
-      weekdays: habit.weekdays,
-      targetPerWeek: habit.targetPerWeek,
-      intervalDays: habit.intervalDays,
-      monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-      endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-      anchorDate: habit.createdAt.toLocal(),
-    ),
+    schedule: habit.schedule,
     checkins: checkins.map((c) => c.date).toSet(),
     today: ref.watch(nowProvider),
     startDate: start,
@@ -379,15 +364,7 @@ final habitScheduleProvider = Provider.family<HabitSchedule, int>((
 ) {
   final habit = ref.watch(habitsByIdProvider)[habitId];
   if (habit == null) return const HabitSchedule.daily();
-  return scheduleFromFields(
-    type: habit.scheduleType,
-    weekdays: habit.weekdays,
-    targetPerWeek: habit.targetPerWeek,
-    intervalDays: habit.intervalDays,
-    monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-    endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-    anchorDate: habit.createdAt.toLocal(),
-  );
+  return habit.schedule;
 });
 
 /// Median completion hour (local) from timestamped check-ins; null until at

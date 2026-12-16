@@ -26,10 +26,9 @@ class ChatHistorySizeNotifier extends Notifier<int> {
   void loadOlder() => state += chatPageSize;
 }
 
-final chatHistorySizeProvider =
-    NotifierProvider<ChatHistorySizeNotifier, int>(
-      ChatHistorySizeNotifier.new,
-    );
+final chatHistorySizeProvider = NotifierProvider<ChatHistorySizeNotifier, int>(
+  ChatHistorySizeNotifier.new,
+);
 
 /// The chat stream, bounded to the mounted history size.
 final chatHistoryNotesProvider = StreamProvider<List<ChatNote>>((ref) {

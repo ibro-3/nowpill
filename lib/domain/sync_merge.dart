@@ -259,7 +259,8 @@ SyncMergeResult mergeEnvelopes({
         if (current == null) {
           byUuid[uuid] = candidate;
         } else {
-          if (canonicalSyncJson(current.row) != canonicalSyncJson(candidate.row)) {
+          if (canonicalSyncJson(current.row) !=
+              canonicalSyncJson(candidate.row)) {
             conflicts++;
           }
           if (_compareCandidates(candidate, current) > 0) {

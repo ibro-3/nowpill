@@ -8,6 +8,7 @@ import '../../domain/streak_engine.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../../features/today/today_view_model.dart';
 import '../db/app_database.dart';
+import '../habit_schedules.dart';
 import '../repositories/habit_repository.dart';
 import 'widget_bridge_service.dart';
 import 'widget_snapshot.dart';
@@ -141,15 +142,7 @@ class WidgetSnapshotController {
     var topScore = 0;
     var topScoreName = '';
     for (final habit in active) {
-      final schedule = schedules[habit.id] = scheduleFromFields(
-        type: habit.scheduleType,
-        weekdays: habit.weekdays,
-        targetPerWeek: habit.targetPerWeek,
-        intervalDays: habit.intervalDays,
-        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-        anchorDate: habit.createdAt.toLocal(),
-      );
+      final schedule = schedules[habit.id] = habit.schedule;
       final neutral = neutralFor(habit);
       final result = replayStreak(
         schedule: schedule,

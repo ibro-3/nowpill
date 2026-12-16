@@ -19,10 +19,10 @@ import '../../core/widgets/check_pill.dart';
 import '../../core/widgets/rolling_number.dart';
 import '../../data/achievements/milestone_service.dart';
 import '../../data/db/app_database.dart';
+import '../../data/habit_schedules.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
-import '../../domain/schedule.dart';
 import '../../domain/streak_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
@@ -210,15 +210,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       )),
     );
     final streak = replayStreak(
-      schedule: scheduleFromFields(
-        type: habit.scheduleType,
-        weekdays: habit.weekdays,
-        targetPerWeek: habit.targetPerWeek,
-        intervalDays: habit.intervalDays,
-        monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-        endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-        anchorDate: habit.createdAt.toLocal(),
-      ),
+      schedule: habit.schedule,
       checkins: checkins.map((c) => c.date).toSet(),
       today: _selectedDay,
       startDate: habit.createdAt.toLocal(),

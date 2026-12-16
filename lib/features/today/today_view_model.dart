@@ -1,8 +1,8 @@
 import '../../data/db/app_database.dart';
+import '../../data/habit_schedules.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/habit_ordering.dart';
-import '../../domain/schedule.dart';
 
 /// A habit shown in the Today dashboard, paired with whether it is already
 /// checked in today.
@@ -114,15 +114,7 @@ TodayViewModel computeTodayViewModel({
     // check-in; they get their own section on Today.
     if (habit.kind == HabitKind.quit) continue;
     if (pausedHabitIds.contains(habit.id)) continue;
-    final schedule = scheduleFromFields(
-      type: habit.scheduleType,
-      weekdays: habit.weekdays,
-      targetPerWeek: habit.targetPerWeek,
-      intervalDays: habit.intervalDays,
-      monthDays: habit.monthDay == null ? null : [habit.monthDay!],
-      endDate: habit.endDate == null ? null : parseDate(habit.endDate!),
-      anchorDate: habit.createdAt.toLocal(),
-    );
+    final schedule = habit.schedule;
     if (!schedule.isDueOn(now)) continue;
     final row = todayCheckins[habit.id];
     final amount = row?.amount;

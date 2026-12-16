@@ -37,7 +37,8 @@ class ChatRepository {
 
   ChatNotesDao get _notes => _db.chatNotesDao;
 
-  Stream<List<ChatNote>> watchAll({int? limit}) => _notes.watchAll(limit: limit);
+  Stream<List<ChatNote>> watchAll({int? limit}) =>
+      _notes.watchAll(limit: limit);
 
   Future<List<ChatNote>> getAll() => _notes.getAll();
 
