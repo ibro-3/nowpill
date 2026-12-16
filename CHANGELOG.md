@@ -87,7 +87,7 @@ Android/iOS app. Still local-first and offline.
 
 ### Release
 - Version 0.55.0+30 (versionCode 30).
-- Verified locally: `flutter analyze` (no issues), the full test suite (983
+- Verified locally: `flutter analyze` (no issues), the full test suite (985
   tests), the domain and feature suites under `TZ=America/New_York` (586
   tests), and a debug Android APK build.
 - Not run here: the integration and perf suites on an Android emulator (none
