@@ -3,6 +3,7 @@ import 'package:motor/motor.dart';
 
 import 'app_motion.dart';
 import 'motion_scheme_provider.dart';
+import 'spring_fade_slide.dart';
 
 /// A token-driven fade-through that replays whenever [switchKey] changes.
 ///
@@ -74,20 +75,10 @@ class _SpringSwitcherState extends State<SpringSwitcher>
     _rise.motion = tokens.spatialFast;
     _fade.motion = tokens.effectsFast;
     if (tokens.reduced) return widget.child;
-    return AnimatedBuilder(
-      animation: Listenable.merge([_rise, _fade]),
-      builder: (context, child) {
-        final rise = _rise.value.clamp(0.0, 1.0);
-        final fade = _fade.value.clamp(0.0, 1.0);
-        return Opacity(
-          alwaysIncludeSemantics: true,
-          opacity: fade,
-          child: Transform.translate(
-            offset: Offset(0, widget.rise * (1 - rise)),
-            child: child,
-          ),
-        );
-      },
+    return SpringFadeSlide(
+      rise: _rise,
+      fade: _fade,
+      riseDistance: widget.rise,
       child: widget.child,
     );
   }

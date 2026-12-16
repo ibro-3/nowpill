@@ -3,6 +3,7 @@ import 'package:motor/motor.dart';
 
 import 'app_motion.dart';
 import 'motion_scheme_provider.dart';
+import 'spring_fade_slide.dart';
 
 /// A one-shot spring entrance: the child fades in and rises into place.
 ///
@@ -80,22 +81,10 @@ class _SpringEntranceState extends State<SpringEntrance>
     _rise.motion = tokens.spatialDefault;
     _fade.motion = tokens.effectsDefault;
     if (tokens.reduced) return widget.child;
-    return AnimatedBuilder(
-      animation: Listenable.merge([_rise, _fade]),
-      builder: (context, child) {
-        final rise = _rise.value.clamp(0.0, 1.0);
-        final fade = _fade.value.clamp(0.0, 1.0);
-        return Opacity(
-          // Keep semantics available from the first frame: an entrance must
-          // not hide controls from screen readers (or from widget tests).
-          alwaysIncludeSemantics: true,
-          opacity: fade,
-          child: Transform.translate(
-            offset: Offset(0, widget.rise * (1 - rise)),
-            child: child,
-          ),
-        );
-      },
+    return SpringFadeSlide(
+      rise: _rise,
+      fade: _fade,
+      riseDistance: widget.rise,
       child: widget.child,
     );
   }
