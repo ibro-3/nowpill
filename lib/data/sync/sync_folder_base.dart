@@ -11,11 +11,10 @@ class SyncRemoteFile {
 /// A user-chosen folder that transports per-device envelope files between
 /// devices (Syncthing / Dropbox / iCloud Drive / … do the actual copying).
 ///
-/// Implementations: `IoSyncFolder` (desktop `dart:io`), `SafSyncFolder`
-/// (Android Storage Access Framework via the `app.nowpill/sync` channel), and
-/// `WebSyncFolder` (web File System Access API, see `web_sync_folder.dart`).
+/// Implementations: `IoSyncFolder` (desktop `dart:io`) and `SafSyncFolder`
+/// (Android Storage Access Framework via the `app.nowpill/sync` channel).
 abstract class SyncFolder {
-  /// A stable handle persisted in settings (path, SAF tree URI, or `web:…`).
+  /// A stable handle persisted in settings (path or SAF tree URI).
   String get handle;
 
   /// A short human-readable label for the Settings UI.

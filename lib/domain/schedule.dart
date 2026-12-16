@@ -45,6 +45,3 @@ HabitSchedule scheduleFromFields({
       );
   }
 }
-
-/// Whether a habit is due on [day] (delegates to its schedule).
-bool habitDueOn(HabitSchedule schedule, DateTime day) => schedule.isDueOn(day);

@@ -190,12 +190,6 @@ class SyncMergeStats {
 
   /// Natural-key / tag-name duplicates collapsed.
   final int duplicatesMerged;
-
-  bool get changedAnything =>
-      conflictsResolved > 0 ||
-      deletedByTombstone > 0 ||
-      orphansDropped > 0 ||
-      duplicatesMerged > 0;
 }
 
 /// The merged envelope (v3 JSON) plus a summary of what happened.

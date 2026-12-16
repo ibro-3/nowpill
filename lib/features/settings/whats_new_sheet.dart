@@ -47,7 +47,7 @@ class WhatsNewSheet extends StatelessWidget {
     try {
       version = (await PackageInfo.fromPlatform()).version;
     } catch (_) {
-      // Method channel unavailable (tests/web without a mock): stay quiet.
+      // Method channel unavailable (tests without a mock): stay quiet.
       return;
     }
     if (version.isEmpty) return;

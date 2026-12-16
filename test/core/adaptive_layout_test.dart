@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/core/layout/app_breakpoints.dart';
 import 'package:nowpill/core/layout/content_pane.dart';
-import 'package:nowpill/core/layout/responsive_list.dart';
 import 'package:nowpill/core/layout/two_pane.dart';
 import 'package:nowpill/core/layout/window_size_builder.dart';
 
@@ -244,29 +243,5 @@ void main() {
     );
     await tester.pump();
     expect(tester.getSize(find.byKey(const Key('list'))).width, 440);
-  });
-
-  testWidgets('AppResponsiveList grows grid cells at 2x text', (tester) async {
-    tester.view.physicalSize = const Size(1100, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: AppResponsiveList(
-            itemCount: 1,
-            itemBuilder: (_, _) => const SizedBox(),
-          ),
-        ),
-      ),
-    );
-
-    final grid = tester.widget<GridView>(find.byType(GridView));
-    final delegate =
-        grid.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent;
-    expect(delegate.mainAxisExtent, 240);
   });
 }

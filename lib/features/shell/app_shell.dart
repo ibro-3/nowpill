@@ -160,7 +160,7 @@ class _AppShellState extends ConsumerState<AppShell>
       final service = await ref.read(autoBackupServiceProvider.future);
       await service.runDailyBackup();
     } catch (_) {
-      // Documents dir unavailable (tests/web): skip silently.
+      // Documents dir unavailable (tests): skip silently.
     }
   }
 

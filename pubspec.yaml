@@ -82,7 +82,6 @@ dependencies:
   file_picker: ^13.4.1
   share_plus: ^13.3.1
 
-  # Web folder sync (File System Access API) is retired with the web target.
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
   crypto: ^3.0.8

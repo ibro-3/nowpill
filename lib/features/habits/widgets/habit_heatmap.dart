@@ -13,8 +13,6 @@ import '../../../domain/streak_engine.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'heatmap_semantics.dart';
 
-export '../../../domain/heatmap.dart' show HeatmapDayState;
-
 /// A monthly check-in heatmap. Columns are weeks (Monday-start), rows are
 /// weekdays. Cells pop in with a stagger and morph on backfill taps.
 class HabitHeatmap extends StatefulWidget {

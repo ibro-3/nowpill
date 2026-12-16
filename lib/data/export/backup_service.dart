@@ -19,7 +19,7 @@ typedef BackupSharer = Future<bool> Function({
 
 /// Outcome of an export attempt, for the Settings UI to report.
 enum ExportOutcome {
-  /// A file was saved (desktop) or the share sheet completed (mobile/web).
+  /// A file was saved (desktop) or the share sheet completed (mobile).
   shared,
 
   /// The user dismissed the save dialog / share sheet.
@@ -32,7 +32,7 @@ enum ExportOutcome {
 /// User-facing backup operations: export the database to a JSON file and
 /// restore from one. The pure validate/restore steps delegate to
 /// [ExportService]; this layer adds platform file I/O (save dialog on desktop,
-/// share sheet on mobile, download on web).
+/// share sheet on mobile).
 class BackupService {
   BackupService(this._export, {BackupSharer? share})
     : _share = share ?? _shareSheet;

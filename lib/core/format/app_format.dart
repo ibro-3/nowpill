@@ -13,10 +13,6 @@ String formatAmount(double value) => value == value.roundToDouble()
 abstract final class AppFormat {
   const AppFormat._();
 
-  /// Whole or decimal number with locale-specific grouping.
-  static String number(num value, String locale) =>
-      NumberFormat.decimalPattern(locale).format(value);
-
   /// Percentage from a 0–1 fraction (e.g. 0.42 → "42%" or "42 %").
   static String percentFromFraction(num fraction, String locale) =>
       NumberFormat.percentPattern(locale).format(fraction);

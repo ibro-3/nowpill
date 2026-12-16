@@ -27,8 +27,8 @@ abstract interface class Haptics {
 
 /// Sends the cues to the platform through [HapticFeedback].
 ///
-/// [HapticFeedback] is already a no-op where the platform has no haptics (web,
-/// desktop without a vibrator, the test environment), so there is nothing to
+/// [HapticFeedback] is already a no-op where the platform has no haptics
+/// (desktop without a vibrator, the test environment), so there is nothing to
 /// feature-detect here.
 class SystemHaptics implements Haptics {
   const SystemHaptics();

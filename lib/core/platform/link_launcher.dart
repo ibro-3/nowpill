@@ -9,7 +9,7 @@ abstract class LinkLauncher {
   Future<bool> open(Uri uri);
 }
 
-/// System-browser launcher (Android/iOS/web/desktop).
+/// System-browser launcher (Android/iOS/desktop).
 class SystemLinkLauncher extends LinkLauncher {
   const SystemLinkLauncher();
 

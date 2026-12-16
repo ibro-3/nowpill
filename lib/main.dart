@@ -63,7 +63,7 @@ void _installErrorHandlers() {
 ///
 /// Declared in the root library so DartEntrypoint resolution is stable; the
 /// implementation lives behind a conditional export (native does the work,
-/// web/desktop no-op) so dart:ffi stays out of the web compilation.
+/// other hosts no-op) so dart:ffi stays out of non-native builds.
 @pragma('vm:entry-point')
 void widgetActionMain() => widget_action.widgetActionMainImpl();
 

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
 /// Best-effort privacy for platforms without an OS-level screen-capture block
-/// (desktop and web). The app stays mounted underneath; an opaque cover is
+/// (desktop). The app stays mounted underneath; an opaque cover is
 /// layered over it whenever the window loses visibility so app switchers and
 /// desktop previews never show live habit/task content.
 class PrivacyShield extends StatefulWidget {

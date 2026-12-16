@@ -1516,7 +1516,7 @@ class _SectionHeader extends StatelessWidget {
 }
 
 /// Folder-sync controls: enable toggle, folder picker, live status, manual
-/// sync, and this device's identity. Web shows a hint (folder sync deferred).
+/// sync, and this device's identity.
 class _SyncCard extends ConsumerWidget {
   const _SyncCard({
     required this.theme,

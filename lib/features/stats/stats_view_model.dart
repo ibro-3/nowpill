@@ -1,4 +1,3 @@
-import '../../data/db/app_database.dart';
 import '../../domain/insights_engine.dart';
 import '../../domain/stats_engine.dart';
 import '../../domain/weekly_review.dart';
@@ -88,11 +87,3 @@ class StatsViewModel {
   /// Completions in the previous week (for the delta hint).
   int get lastWeekTotal => weeks.length < 2 ? 0 : weeks[weeks.length - 2].total;
 }
-
-/// Convenience: the habit row type used to build leaderboard entries.
-typedef HabitStreakRow = ({
-  Habit habit,
-  int currentStreak,
-  int bestStreak,
-  bool isWeekly,
-});

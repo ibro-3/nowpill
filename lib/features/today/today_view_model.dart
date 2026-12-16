@@ -25,13 +25,6 @@ class TodayHabit {
   /// The numeric daily goal, when this is a measurable habit.
   double? get targetAmount => habit.targetAmount;
 
-  /// 0…1 progress toward today's numeric goal (measurable habits only).
-  double get amountProgress {
-    final target = targetAmount;
-    if (target == null || target <= 0) return checkedToday ? 1 : 0;
-    return ((amountToday ?? 0) / target).clamp(0.0, 1.0);
-  }
-
   /// The habit's reminder as minutes since local midnight, or null.
   ///
   /// Reminder times are stored in UTC but mean a wall-clock time on the

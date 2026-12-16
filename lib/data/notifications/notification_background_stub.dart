@@ -1,11 +1,10 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-/// Web stub for the notification background handler. Web reminders fire
-/// in-tab only (no OS scheduling, no background isolate), so there are no
-/// background actions to handle. The real implementation lives in
-/// `notification_background_native.dart` (native platforms only) — keeping
-/// dart:ffi out of the web compilation.
+/// Stub for the notification background handler on hosts without OS-level
+/// background scheduling (tests, desktop). The real implementation lives in
+/// `notification_background_native.dart` (Android/iOS) — keeping dart:ffi out
+/// of non-native builds.
 @pragma('vm:entry-point')
 void notificationBackgroundHandler(NotificationResponse response) {
-  // No-op on web.
+  // No-op off Android/iOS.
 }

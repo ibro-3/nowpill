@@ -301,25 +301,6 @@ class HabitsDao extends DatabaseAccessor<AppDatabase> with _$HabitsDaoMixin {
     });
   }
 
-  Future<int> deleteCheckIn(int id) async {
-    return attachedDatabase.transaction(() async {
-      final row = await (select(
-        habitCheckins,
-      )..where((c) => c.id.equals(id))).getSingleOrNull();
-      if (row == null) return 0;
-      await into(tombstones).insert(
-        TombstonesCompanion.insert(
-          uuid: row.uuid,
-          sourceTable: 'habit_checkins',
-          deletedAt: DateTime.now().toUtc(),
-          deviceId: attachedDatabase.deviceId,
-        ),
-        mode: InsertMode.insertOrReplace,
-      );
-      return (delete(habitCheckins)..where((c) => c.id.equals(id))).go();
-    });
-  }
-
   // ---------------------------------------------------------------------------
   // Manual freezes (schema v2)
   // ---------------------------------------------------------------------------

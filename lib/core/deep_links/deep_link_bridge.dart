@@ -37,7 +37,7 @@ class DeepLinkBridge extends ChangeNotifier {
       final initial = await _channel.invokeMethod<String>('initialUri');
       if (initial != null) _set(initial);
     } on MissingPluginException catch (_) {
-      // Web/tests have no native channel; in-app navigation still works.
+      // Tests have no native channel; in-app navigation still works.
     }
     if (_pending == null) {
       // A plain notification tap made while the app was closed cannot reach
@@ -50,7 +50,7 @@ class DeepLinkBridge extends ChangeNotifier {
           _set(stored);
         }
       } catch (_) {
-        // Preferences unavailable (tests/web): ignore.
+        // Preferences unavailable (tests): ignore.
       }
     }
   }
