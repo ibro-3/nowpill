@@ -14,8 +14,9 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
   `CN=NowPill`; **Play App Signing** enrollment recommended. CI restores the
   keystore from secrets. `tool/build_release.sh` now **refuses to run without
   `android/key.properties`**. Keep an offline backup of the keystore +
-  passwords. (A standalone `flutter build appbundle` still falls back to debug
-  signing if `key.properties` is missing — never upload that.)
+  passwords. (A standalone `flutter build appbundle` fails without
+  `key.properties`, or debug-signs only with `-PallowDebugSigning` — never
+  upload that.)
 - **SDK levels:** `minSdk=26` (the health plugin requires Android 8.0+), **`targetSdk=36`** (Play min 36 for new apps +
   updates since 2026-08-31), `compileSdk=37`, NDK `28.2.13676358`.
 - **16 KB memory pages:** all native libs 16 KB-aligned; `zipalign -P 16`

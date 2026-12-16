@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/platform/logged_async_value.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/rolling_number.dart';
 import '../../../data/db/app_database.dart';
@@ -28,10 +29,10 @@ class HabitGridRow extends ConsumerWidget {
     final score = ref.watch(habitScoreProvider(habit.id));
     final schedule = ref.watch(habitScheduleProvider(habit.id));
     final checkins =
-        ref.watch(habitCheckinsProvider(habit.id)).value ??
+        ref.watch(habitCheckinsProvider(habit.id)).loggedValue ??
         const <HabitCheckin>[];
     final relapses =
-        ref.watch(habitRelapsesProvider(habit.id)).value ??
+        ref.watch(habitRelapsesProvider(habit.id)).loggedValue ??
         const <HabitRelapse>[];
     final start = habit.createdAt.toLocal();
     final paused = ref.watch(
@@ -120,6 +121,8 @@ class HabitGridRow extends ConsumerWidget {
             relapses: relapses.map((r) => r.date).toSet(),
             pausedDates: paused,
             goalMode: habit.goalMode,
+            // The whole row already opens the habit: no button per cell.
+            perCellActions: false,
           ),
         ],
       ),

@@ -32,6 +32,7 @@ class YearHeatmap extends StatefulWidget {
     this.relapses = const {},
     this.pausedDates = const {},
     this.goalMode = GoalMode.atLeast,
+    this.perCellActions = true,
     super.key,
   });
 
@@ -47,6 +48,10 @@ class YearHeatmap extends StatefulWidget {
   final Set<String> relapses;
   final Set<String> pausedDates;
   final GoalMode goalMode;
+
+  /// Whether each backfillable cell is its own semantics button. Off when the
+  /// whole card is already one action (the Habits grid row).
+  final bool perCellActions;
 
   @override
   State<YearHeatmap> createState() => _YearHeatmapState();
@@ -180,7 +185,9 @@ class _YearHeatmapState extends State<YearHeatmap>
                                           color: widget.color,
                                           size: cell,
                                           backfillable: backfillable,
-                                          onTap: backfillable
+                                          onTap:
+                                              backfillable &&
+                                                  widget.perCellActions
                                               ? () => widget.onToggleDay(day)
                                               : null,
                                         );

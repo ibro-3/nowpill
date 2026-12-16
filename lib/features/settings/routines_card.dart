@@ -25,6 +25,7 @@ class RoutinesCard extends ConsumerWidget {
         ref.watch(allRoutinesProvider).loggedValue ?? const <Routine>[];
 
     return SettingsCard(
+      variant: M3ECardVariant.filled,
       theme: theme,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

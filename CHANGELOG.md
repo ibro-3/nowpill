@@ -48,7 +48,7 @@ Android/iOS app. Still local-first and offline.
   without the upload keystore instead of silently debug-signing
   (`-PallowDebugSigning` opts in), two Maven dependencies were bumped, and
   the vendored screen_guard plugin no longer applies its own AGP.
-- **Dependencies** — eight unused direct packages removed (freezed,
+- **Dependencies** — seven unused direct packages removed (freezed,
   json_serializable, freezed_annotation, json_annotation, material_new_shapes,
   dynamic_color, crypto, cupertino_icons is kept for the iOS Cupertino font),
   and the remainder upgraded within constraints. `material_3_expressive` stays

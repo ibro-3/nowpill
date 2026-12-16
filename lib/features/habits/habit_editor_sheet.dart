@@ -360,7 +360,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
               scrollDirection: Axis.horizontal,
               children: [
                 for (final routine
-                    in ref.watch(allRoutinesProvider).value ??
+                    in ref.watch(allRoutinesProvider).loggedValue ??
                         const <Routine>[])
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),

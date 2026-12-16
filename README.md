@@ -200,8 +200,8 @@ flutter build appbundle --release --flavor play   # Play Store upload (signed AA
 
 **Android release signing:** copy `android/key.properties.example` to
 `android/key.properties` and point it at your upload keystore (both are
-gitignored). Without it, release builds fall back to debug signing so CI and
-`flutter run --release` keep working.
+gitignored). Without it, a release build fails; CI opts into a debug-signed
+release with `-PallowDebugSigning`. Debug/profile builds are unaffected.
 
 ## Architecture
 

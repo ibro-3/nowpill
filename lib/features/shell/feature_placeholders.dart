@@ -43,50 +43,6 @@ class SettingsAction extends StatelessWidget {
   }
 }
 
-/// App-bar action that opens the archived-habit manager.
-class ArchivedHabitsAction extends StatelessWidget {
-  const ArchivedHabitsAction({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppIconButton(
-      key: const ValueKey('archived-habits-action'),
-      icon: const Icon(M3EIcons.archive),
-      tooltip: AppLocalizations.of(context).archivedHabits,
-      onPressed: () => openArchivedHabits(context),
-    );
-  }
-}
-
-/// App-bar action that opens the template-pack sheet (Habits tab).
-class TemplatesAction extends StatelessWidget {
-  const TemplatesAction({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppIconButton(
-      key: const ValueKey('templates-action'),
-      icon: const Icon(M3EIcons.library_add),
-      tooltip: AppLocalizations.of(context).templatesTitle,
-      onPressed: () => openTemplates(context),
-    );
-  }
-}
-
-/// Opens the month planner as a bottom sheet over the current tab.
-class PlannerAction extends StatelessWidget {
-  const PlannerAction({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppIconButton(
-      icon: const Icon(M3EIcons.calendar_month_outlined),
-      tooltip: AppLocalizations.of(context).navPlanner,
-      onPressed: () => openPlanner(context),
-    );
-  }
-}
-
 /// App-bar action that opens global search (v0.4).
 class SearchAction extends StatelessWidget {
   const SearchAction({super.key});

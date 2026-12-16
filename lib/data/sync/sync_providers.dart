@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/platform/error_log.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../repositories/providers.dart';
@@ -30,7 +31,11 @@ SyncCoordinator syncCoordinator(Ref ref) {
       // Guard against updates after the scope closes (tests tear down fast).
       try {
         ref.read(syncStateProvider.notifier).set(s);
-      } catch (_) {}
+      } catch (error, stack) {
+        // Guard against updates after the scope closes (tests tear down
+        // fast); keep the trace instead of dropping it.
+        ErrorLog.instance.record(error, stack);
+      }
     },
   );
 

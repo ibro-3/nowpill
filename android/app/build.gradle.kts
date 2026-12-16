@@ -8,8 +8,9 @@ plugins {
 }
 
 // Release signing: read android/key.properties when present (local upload
-// keystore, gitignored). Absent -> fall back to debug signing so CI and
-// `flutter run --release` keep working.
+// keystore, gitignored). A release build without it fails unless
+// -PallowDebugSigning is passed (CI); debug/profile builds always fall back to
+// the debug signature.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -81,16 +82,22 @@ android {
             // Never silently ship a debug-signed release. CI, which has no
             // keystore, opts into the debug signature explicitly with
             // -PallowDebugSigning (or ORG_GRADLE_PROJECT_allowDebugSigning).
+            // The guard only fires for release tasks: this block is configured
+            // for debug builds too, and `flutter run` must keep working.
+            val releaseRequested = gradle.startParameter.taskNames.any {
+                it.contains("release", ignoreCase = true)
+            }
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
-            } else if (project.hasProperty("allowDebugSigning")) {
-                signingConfig = signingConfigs.getByName("debug")
             } else {
-                throw GradleException(
-                    "android/key.properties is missing: release builds need the " +
-                        "upload keystore. See doc/play-store-release.md, or pass " +
-                        "-PallowDebugSigning for a debug-signed build.",
-                )
+                signingConfig = signingConfigs.getByName("debug")
+                if (releaseRequested && !project.hasProperty("allowDebugSigning")) {
+                    throw GradleException(
+                        "android/key.properties is missing: release builds need the " +
+                            "upload keystore. See doc/play-store-release.md, or pass " +
+                            "-PallowDebugSigning for a debug-signed build.",
+                    )
+                }
             }
         }
     }

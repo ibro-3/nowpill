@@ -1,17 +1,26 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A filled settings card with the app's standard padding.
+/// A settings card with the app's standard padding.
+///
+/// Settings groups use [M3ECardVariant.elevated] for extra separation from the
+/// scannable list rows; in-sheet groups pass [M3ECardVariant.filled].
 class SettingsCard extends StatelessWidget {
-  const SettingsCard({required this.theme, required this.child, super.key});
+  const SettingsCard({
+    required this.theme,
+    required this.child,
+    this.variant = M3ECardVariant.elevated,
+    super.key,
+  });
 
   final M3EThemeData theme;
   final Widget child;
+  final M3ECardVariant variant;
 
   @override
   Widget build(BuildContext context) {
     return M3ECard(
-      variant: M3ECardVariant.filled,
+      variant: variant,
       padding: const EdgeInsets.all(20),
       child: child,
     );

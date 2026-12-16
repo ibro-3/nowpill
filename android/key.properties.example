@@ -5,8 +5,8 @@
 #   keytool -genkeypair -v -keystore android/keystore/upload-keystore.p12 \
 #     -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 #
-# When key.properties is absent, release builds fall back to debug signing so
-# CI and `flutter run --release` keep working.
+# When key.properties is absent, a release build fails unless it is run with
+# -PallowDebugSigning (CI does that); debug/profile builds always work.
 storePassword=YOUR_STORE_PASSWORD
 keyPassword=YOUR_KEY_PASSWORD
 keyAlias=upload

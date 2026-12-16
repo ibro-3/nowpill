@@ -97,7 +97,9 @@ HeatmapDayState heatmapDayState({
   if (schedule.isDueOn(d)) {
     // atMost: no log means nothing consumed, so the day is implicitly clean
     // (the same rule the streak replay uses for unlogged atMost days).
-    return goalMode == GoalMode.atMost
+    // Only an atMost habit with a goal treats an unlogged day as clean,
+    // matching the streak replay.
+    return goalMode == GoalMode.atMost && targetAmount != null
         ? HeatmapDayState.done
         : HeatmapDayState.missed;
   }

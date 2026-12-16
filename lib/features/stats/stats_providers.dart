@@ -71,7 +71,9 @@ final streakRisksProvider = Provider<List<StreakRisk>>((ref) {
   final checkins =
       ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[];
   final pausedIds = ref.watch(pausedTodayHabitIdsProvider);
-  final now = ref.watch(nowProvider);
+  // Time-of-day logic ("well past the usual hour"), so this must not use the
+  // midnight-cached nowProvider: it would freeze the hour at app start.
+  final now = DateTime.now();
   final vm = computeTodayViewModel(
     habits: habits,
     checkins: checkins,
@@ -196,7 +198,7 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
   final completion = <HabitCompletionEntry>[];
   for (final habit in habits) {
     final freezes =
-        ref.watch(habitFreezesProvider(habit.id)).value ??
+        ref.watch(habitFreezesProvider(habit.id)).loggedValue ??
         const <HabitFreeze>[];
     final insight = buildHabitInsight(
       schedule: habit.schedule,
