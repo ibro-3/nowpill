@@ -1,5 +1,99 @@
 # Changelog
 
+## v0.55.0 — 2026-12-16
+
+NowPill 0.55 is a cleanup release: the chat stream loads lazily from a paged
+query, atMost habits render correctly on the heatmaps and weekly replays,
+streaks and "paused today" roll over at midnight, DST no longer shifts the
+health query window or the chat day labels, the sync and export schema mirrors
+are guarded by a parity test, Android release builds never silently ship
+debug-signed, the M3E sweep fixes app-bar action overload, nested card
+actions, planner touch targets and missing semantics, eight unused
+dependencies are gone, and the docs and store copy match the habit-only
+Android/iOS app. Still local-first and offline.
+
+### Fixed
+- **atMost habits everywhere** — `goalMode` now reaches the heatmap day
+  states, the year grid and the weekly-target replays: an under-limit
+  check-in is a success, an over-limit day a miss, and an unlogged elapsed
+  day stays clean, matching the streak engine.
+- **Scoped vacations in reminders and widgets** — two of the three row
+  mappings dropped the vacation period uuid, so a vacation scoped to a habit
+  or routine never paused anything there. One shared mapping now.
+- **Midnight rollover** — a shared `nowProvider` ticks at local midnight and
+  the cached habit/stats providers watch it, so streaks, "paused today" and
+  the chat day labels no longer freeze on yesterday.
+- **DST day windows** — the health query window and the chat "Yesterday"
+  heading use calendar arithmetic instead of a 24-hour `Duration`.
+- **Runner handoff and quit streaks** (post-0.50) — the runner hands off
+  between steps correctly, and duplicating a quit habit starts a fresh quit
+  streak instead of inheriting the source's.
+
+### Changed
+- **Chat history is paged** — the notes DAO takes a limit with a stable
+  `(createdAt, id)` order, the mounted history grows by 50 when you scroll to
+  the oldest loaded note (keeping your place), and the stream renders through
+  `ListView.builder` instead of building every bubble.
+- **M3E conformance sweep** — app bars no longer force a transparent color
+  (the scrolled surface state works again); Habits and Stats keep at most two
+  actions with the rest in an overflow menu; habit, Up Next and Today cards are
+  containers now (the content region navigates, pills and buttons stay their
+  own actions); planner day cells are full-cell 48dp-high targets that scale
+  their numeral down at 2× text, with prev/next month buttons; the amount field
+  is labelled; year cells, planner days and the voice seek expose semantics
+  actions; the odometer and timer use tabular figures; the runner body
+  scrolls; dialog confirms are text buttons.
+- **Android** — Health Connect is declared in package visibility, the
+  `INTERNET` permission moved to the `github` flavor, release builds fail
+  without the upload keystore instead of silently debug-signing
+  (`-PallowDebugSigning` opts in), two Maven dependencies were bumped, and
+  the vendored screen_guard plugin no longer applies its own AGP.
+- **Dependencies** — eight unused direct packages removed (freezed,
+  json_serializable, freezed_annotation, json_annotation, material_new_shapes,
+  dynamic_color, crypto, cupertino_icons is kept for the iOS Cupertino font),
+  and the remainder upgraded within constraints. `material_3_expressive` stays
+  pinned at 1.2.3 (the 1.2.5/motor 2.x retest is a separate branch).
+- **Cleanup** — the web conditional files, `AppResponsiveList` and seven other
+  unreferenced symbols are gone, web-era comments are reworded, and settings
+  rows/cards, section labels, sheet-width checks, the confetti palette, the
+  entrance painter, the habit schedule mapping, vacation row views and the
+  background database open are each one shared implementation.
+- **Errors are logged, not swallowed** — provider errors keep their empty
+  fallback but reach the diagnostics log, notification cancel failures are
+  recorded, and post-await `setState` calls are mounted-guarded.
+- **Localization** — 28 unused ARB keys removed, the English-fallback guard
+  covers all three non-English locales, and values that are identical to
+  English by design are marked in `doc/translations`.
+- **Docs and store copy** — README, CHANGELOG history, store listing, privacy
+  policy, play-store doc and the m3e spike decision match the current app;
+  shipped and superseded plans are marked. The screenshots still predate
+  v0.50 and need recapturing.
+
+### Under the hood
+- New parity test: every `kSyncRowKeys` column set equals the Drift schema and
+  `kExportSchemaVersion` equals `AppDatabase.schemaVersion`; the merge and the
+  sync coordinator share one canonical row encoder.
+- Test quality: the query-count test proves its setup issued queries, the perf
+  budget fails when a device run reports no timings, package-only tests were
+  removed, midnight-flaky date asserts capture the day once, and mood-dialog
+  return values plus heatmap semantics have direct tests.
+- CI: the release publish job tolerates a missing signing key, every job has a
+  timeout, the e2e job uses the same Java action and Gradle cache, perf and
+  device-screenshot suites are tagged manual-only, and line coverage has a 69%
+  floor (measured 69.9%).
+- Repo: MIT `LICENSE`, package repository metadata, the web platform entry
+  removed, local retro tags for 0.30–0.50, and the merged stale branches
+  deleted.
+
+### Release
+- Version 0.55.0+30 (versionCode 30).
+- Verified locally: `flutter analyze` (no issues), the full test suite (983
+  tests), the domain and feature suites under `TZ=America/New_York` (586
+  tests), and a debug Android APK build.
+- Not run here: the integration and perf suites on an Android emulator (none
+  in this environment); iOS cannot be built on Linux.
+
+
 ## v0.50.0 — 2026-12-15
 
 NowPill 0.50: the web target is retired, habits can be reordered, sorted,

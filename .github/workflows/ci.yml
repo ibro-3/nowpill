@@ -50,6 +50,12 @@ jobs:
       - name: Unit & widget tests
         run: flutter test --coverage
 
+      - name: Coverage floor
+        run: |
+          pct=$(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{print (lf ? 100*lh/lf : 0)}' coverage/lcov.info)
+          echo "Line coverage: $pct%"
+          awk -v p="$pct" 'BEGIN { if (p + 0 < 69.0) { print "Coverage " p "% is below the 69% floor"; exit 1 } }'
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v7

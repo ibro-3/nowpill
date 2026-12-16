@@ -176,7 +176,9 @@ void main() {
       // 21 consecutive checked days → 3 tokens, no misses.
       final checkins = <String>{};
       for (var i = 0; i < 21; i++) {
-        checkins.add(formatDate(DateTime(2026, 11, 1).add(Duration(days: i))));
+        // Calendar arithmetic: a Duration(days: i) across the DST fall-back
+        // lands on 23:00 of the same day and duplicates a key.
+        checkins.add(formatDate(DateTime(2026, 11, 1 + i)));
       }
       final r = replay(
         checkins,
