@@ -131,8 +131,8 @@ Android · iOS
 
 ## Download
 
-Prebuilt assets for the latest release are on the
-[Releases page](https://github.com/ibro-3/nowpill/releases/latest):
+Prebuilt assets are attached to each tagged release on the
+[Releases page](https://github.com/ibro-3/nowpill/releases):
 
 | Asset | Use |
 | --- | --- |
@@ -174,9 +174,9 @@ flutter run -d android        # Android device or emulator
 
 ```bash
 flutter analyze
-dart format --output=none --set-exit-if-changed lib test integration_test test_driver
+dart format --output=none --set-exit-if-changed lib test integration_test test_driver tool
 flutter test                              # unit + widget tests
-flutter test tool/screenshots/capture_test.dart  # regenerate doc/screenshots/0.20
+flutter test tool/screenshots/capture_test.dart  # regenerate (writes doc/screenshots/1.0)
 
 # Android emulator (perf suite needs --no-dds):
 flutter drive --no-dds --driver=test_driver/integration_test.dart \
@@ -216,7 +216,8 @@ lib/
   data/       Drift/SQLite db + DAOs, repositories, export/backup, auto-backup,
               notifications (incl. background action handler), folder sync,
               widget (today-summary snapshot bridge for home-screen widgets)
-  features/   today / habits / stats / chat / search / settings / shell
+  features/   today / habits / stats / chat / search / settings / shell /
+              planner / runner / selection / undo / lock / onboarding
 ```
 
 Local-first: all data lives in Drift/SQLite. Streaks and freeze tokens are
@@ -226,12 +227,12 @@ past day automatically refunds any freeze it would have consumed.
 ## Notes
 
 - App ID is `app.nowpill` (Android, iOS).
-- Data is stored locally. Optional folder sync (Android and Chromium web)
-  keeps devices in step through a folder you choose — no server. A hosted
-  sync service is not offered.
+- Data is stored locally. Optional folder sync (Android) keeps devices in
+  step through a folder you choose — no server. A hosted sync service is not
+  offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
-  Play data-safety answers, phone screenshots); 0.20 phone-size light/dark
-  captures live in `doc/screenshots/0.20/`.
+  Play data-safety answers, phone screenshots); the README/store images are
+  from the 0.20–0.30 era and need a recapture before the next upload.
 - The translator backlog is in `doc/translations/`; regenerate it with
   `python3 tool/translation_report.py` after editing an ARB.
 - The iOS home-screen widget ships as WidgetKit sources + integration steps in

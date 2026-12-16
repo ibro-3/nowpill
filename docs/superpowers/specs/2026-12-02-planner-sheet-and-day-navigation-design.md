@@ -1,3 +1,5 @@
+> **Status: superseded** - the Today week-day carousel it describes was removed in v0.40. Kept for history.
+
 # Planner sheet + day navigation
 
 ## Intent

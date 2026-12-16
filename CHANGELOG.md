@@ -197,7 +197,7 @@ Still local-first and offline.
   tests), and a debug Android build
   (`flutter build apk --debug --flavor github`).
 
-## v0.20.0 — 2026-12-10
+## v0.20.0 — 2026-12-11
 
 NowPill 0.20: a coherent identity, a ritualised daily loop, choreographed
 motion, and a full release-hardening pass. Still local-first and offline — no
@@ -299,6 +299,11 @@ account, server, social feed or subscription.
 
 ## v0.17.0 — 2026-12-09
 
+Habit Score, the Habits grid view, the Up Next card with swipe check-in and
+the Routine Runner, schema v10 (timestamps, mood, skip-days) and v11
+(schedules, at-most goals, end dates), plus CSV import/export, template
+packs, habit stacking and the share card.
+
 ### Features
 - **Habit Score** — a 0–100 strength score per habit, replayed from check-in
   history (never stored), so backfilling a missed day rebuilds it. Completions
@@ -357,6 +362,10 @@ account, server, social feed or subscription.
   home-screen widgets render today's completion percentage (with the top
   habit score and streak) and a 5×7 completion heatmap. The iOS WidgetKit
   views for the same data are deferred until they can be built in Xcode.
+
+### Release
+- Version 0.17.0+24 (versionCode 24).
+
 
 ## v0.16.0 — 2026-12-07
 

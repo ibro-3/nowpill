@@ -28,14 +28,11 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
   not change any data-safety answer (App info and performance → not collected).
 - **Store assets:** `store/listing.md`, `store/play-icon-512.png` (512 PNG +
   alpha), `store/feature-graphic-1024x500.png`, `store/screenshots-play/`.
-- **0.20 screenshots:** `doc/screenshots/0.20/` holds phone-size light/dark
-  captures of Today, Habits (list and grid), Stats, the evening wrap-up and
-  the milestone ceremony. Regenerate headless with
-  `flutter test tool/screenshots/capture_test.dart` (fonts load from the repo
-  and the Flutter SDK; no display or emulator needed).
-- **PWA:** `web/manifest.json` (name/short name, 192/512 + maskable icons,
-  mint theme color, standalone display) and the `web/index.html` meta tags
-  carry the same 0.20 name and description as the listing.
+- **Screenshots:** the README/store captures predate v0.50 and must be
+  recaptured before the next upload. The headless capture tool is
+  `tool/screenshots/capture_test.dart` (fonts load from the repo and the
+  Flutter SDK; no display or emulator needed), but its capture path needs a
+  refresh first.
 - **Desktop-style shortcuts:** keyboard shortcuts (Ctrl/⌘ + 1–4, K, /,
   g-chords, Alt+Home) live in `lib/core/widgets/app_shortcuts.dart` with the
   Ctrl/⌘ + / help overlay.

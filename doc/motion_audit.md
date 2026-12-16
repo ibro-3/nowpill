@@ -6,8 +6,11 @@ reduce-motion compliance, and interrupt/retarget safety.
 ## Spring-token consistency
 
 **Result: clean.** No ad-hoc `AnimationController`, `CurvedAnimation`, `Tween`,
-or `Curves.*` anywhere in `lib/` (verified by grep). Every animated widget reads
-its spring from the central `MotionTokens` via `MotionScope.of(context)`:
+or `Curves.*` in feature/widget code (verified by grep): every animated widget
+reads its spring from the central `MotionTokens` via `MotionScope.of(context)`.
+The sole exception is the router's page transitions
+(`lib/core/motion/app_page_transitions.dart`), which build spring-backed
+`CurvedAnimation`s to drive route animations:
 
 | Widget | Token | Reduced-motion behavior |
 | --- | --- | --- |

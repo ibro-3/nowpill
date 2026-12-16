@@ -1,8 +1,8 @@
 # NowPill Privacy Policy
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-16_
 
-NowPill is a local-first habit tracker and to-do list. This policy explains what
+NowPill is a local-first habit tracker. This policy explains what
 data the app handles and where it lives. The short version: **your data stays on
 your devices. We do not collect, transmit, or sell anything.**
 

@@ -1,3 +1,5 @@
+> **Status: superseded** - the Today week-day carousel it describes was removed in v0.40. Kept for history.
+
 # Planner Sheet + Day Navigation Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.

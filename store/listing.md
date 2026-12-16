@@ -1,13 +1,13 @@
 # NowPill — Store Listing
 
 ## App name
-NowPill — Habits & To-Dos
+NowPill
 
 ## Short description (≤80 chars)
-Build streaks, crush to-dos. A playful tracker that stays offline.
+Build streaks, keep habits. A playful tracker that stays offline.
 
 ## Full description
-NowPill is a playful, local-first habit tracker and to-do list wrapped in
+NowPill is a playful, local-first habit tracker wrapped in
 Material 3 Expressive design and smooth, spring-driven motion.
 
 BUILD STREAKS THAT STICK
@@ -31,8 +31,7 @@ A TODAY SCREEN THAT CELEBRATES
 • A one-shot ceremony when a streak reaches 7, 30, 100 or 365 days.
 
 STAY ON TRACK
-• Reminders with exact alarms on Android (graceful fallback) and iOS; web
-  reminders fire in-tab.
+• Reminders with exact alarms on Android (graceful fallback) and iOS.
 • Home-screen widgets: today's progress and your top streak, plus a “Today's
   habits” list with one-tap check pills — no need to open the app.
 • Done / Snooze actions right on the reminder — check off a habit without
@@ -56,7 +55,7 @@ PRIVATE BY DESIGN
 • Versioned JSON export/import so your data is always yours.
 • Automatic daily backups (last 7 kept) with one-tap restore.
 • Optional folder sync: keep devices in step through a folder you choose
-  (Syncthing, Dropbox, iCloud Drive…; also works in Chromium browsers). No
+  (Syncthing, Dropbox, iCloud Drive…). No
   server — the files stay yours.
 • A local, in-memory diagnostics log for bug reports: nothing is sent anywhere
   unless you export it and share it yourself.
@@ -76,7 +75,7 @@ MAKE IT YOURS
 Productivity
 
 ## Tags
-habit tracker, to-do, streaks, productivity, offline, material design
+habit tracker, streaks, productivity, offline, material design
 
 ## Content rating
 Everyone
@@ -89,10 +88,10 @@ GitHub-build-only feature.
 Full policy + Play data-safety answers: `store/privacy-policy.md`.
 
 ## Screenshots
-**0.20 captures (phone size, light and dark)** live in `doc/screenshots/0.20/`:
-Today, Habits (list and grid), Stats, the evening wrap-up sheet and the
-milestone ceremony. Regenerate them headless with
-`flutter test tool/screenshots/capture_test.dart`.
+The README/store captures predate v0.50 and must be recaptured before the
+next upload. The headless capture tool is
+`flutter test tool/screenshots/capture_test.dart`; its capture path needs a
+refresh first.
 
 Raw phone captures (1080×2400) from the Android emulator live in
 `store/screenshots/`. **Play-ready variants** (24-bit PNG, no alpha, 2:1 max aspect, padded to

@@ -1,3 +1,5 @@
+> **Status: superseded** by `docs/superpowers/specs/2026-12-08-nowpill-expressive-evolution-design.md`. Kept for history.
+
 # Complete M3 Expressive Habit Tracker — Competitor-Inspired Upgrade Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
