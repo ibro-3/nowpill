@@ -8,8 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>ar</string>
 		<string>en</string>
 		<string>es</string>
+		<string>pt</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>

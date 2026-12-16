@@ -36,6 +36,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   material_ui: ^1.11.1
+  # Kept: Material's iOS widgets reference the CupertinoIcons font family, and
+  # iOS is a shipped target (dropping it makes the release icon tree-shaker
+  # warn that the font is missing).
+  cupertino_icons: ^1.0.8
 
   # M3 Expressive design system
   motor: ^1.1.0

@@ -43,7 +43,6 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        multiDexEnabled = true
     }
 
     // Two distributions, same applicationId/versioning.
@@ -79,12 +78,19 @@ android {
 
     buildTypes {
         release {
-            // Use the upload keystore when configured; otherwise debug-sign so
-            // CI (no secrets) and local --release runs still build.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
+            // Never silently ship a debug-signed release. CI, which has no
+            // keystore, opts into the debug signature explicitly with
+            // -PallowDebugSigning (or ORG_GRADLE_PROJECT_allowDebugSigning).
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (project.hasProperty("allowDebugSigning")) {
+                signingConfig = signingConfigs.getByName("debug")
             } else {
-                signingConfigs.getByName("debug")
+                throw GradleException(
+                    "android/key.properties is missing: release builds need the " +
+                        "upload keystore. See doc/play-store-release.md, or pass " +
+                        "-PallowDebugSigning for a debug-signed build.",
+                )
             }
         }
     }
@@ -103,7 +109,7 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // SAF tree access for the file-sync folder bridge (Phase 19).
-    implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("androidx.documentfile:documentfile:1.1.0")
     // FileProvider for verified APK install hand-off (updater).
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.19.1")
 }

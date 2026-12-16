@@ -19,11 +19,9 @@
     <!-- Voice memos (v0.40): record audio for notes attached to the chat;
          speech_to_text transcribes on device. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <!-- Network. (Only the `github` flavor uses it for the release updater;
-         harmless on Play builds, which make no outbound app requests.) -->
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- REQUEST_INSTALL_PACKAGES is added only by the `github` flavor source
-         set (android/app/src/github), never on Google Play builds. -->
+    <!-- INTERNET and REQUEST_INSTALL_PACKAGES are added only by the `github`
+         flavor source set (android/app/src/github), never on Google Play
+         builds. -->
     <application
         android:label="NowPill"
         android:name="${applicationName}"
@@ -192,6 +190,9 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- health: package visibility for Health Connect so it can be
+             detected and installed on Android 13 and below. -->
+        <package android:name="com.google.android.apps.healthdata"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

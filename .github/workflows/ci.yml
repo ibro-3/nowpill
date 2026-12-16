@@ -96,6 +96,8 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build
       - name: Build APK (release, debug-signed, github flavor)
+        env:
+          ORG_GRADLE_PROJECT_allowDebugSigning: 'true'
         run: flutter build apk --release --flavor github
 
       - uses: actions/upload-artifact@v7

@@ -4,4 +4,7 @@
          This permission is intentionally absent from the `play` flavor,
          which must not self-update outside Google Play. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- The updater is the only code that makes outbound requests, so the
+         network permission lives here and not on Play builds. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
 </manifest>
