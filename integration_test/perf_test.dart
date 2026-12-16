@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:convert';
 
 import 'package:drift/native.dart';

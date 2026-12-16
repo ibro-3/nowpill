@@ -1,3 +1,6 @@
+@Tags(['device-screenshots'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 

@@ -3,3 +3,7 @@
 #   flutter test tool/screenshots/capture_test.dart
 tags:
   screenshots:
+  perf:
+    skip: "manual: needs a device for real frame timings (run with --run-skipped)"
+  device-screenshots:
+    skip: "manual: needs a Linux desktop runner that the repo no longer ships"
