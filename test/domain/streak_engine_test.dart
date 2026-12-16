@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/habit_schedule.dart';
 import 'package:nowpill/domain/streak_engine.dart';
 
@@ -11,12 +12,18 @@ void main() {
     HabitSchedule schedule = const HabitSchedule.daily(),
     DateTime? start,
     DateTime? asOf,
+    double? targetAmount,
+    Map<String, double> amounts = const {},
+    GoalMode goalMode = GoalMode.atLeast,
   }) {
     return replayStreak(
       schedule: schedule,
       checkins: checkins,
       today: asOf ?? today,
       startDate: start ?? DateTime(2026, 11, 16),
+      targetAmount: targetAmount,
+      amounts: amounts,
+      goalMode: goalMode,
     );
   }
 
@@ -300,6 +307,32 @@ void main() {
       final r = replay({'2026-11-16', '2026-11-17'}, schedule: target3);
       expect(r.currentStreak, 0);
       expect(r.frozenDates, isEmpty);
+    });
+
+    test('atMost: days within the limit count toward the target', () {
+      // Both days are within the atMost limit (2 and 3 ≤ 5), so both count
+      // and a target of 2 is met. With atLeast semantics neither would count.
+      final r = replay(
+        {'2026-11-16', '2026-11-17'},
+        schedule: const HabitSchedule.weeklyTarget(2),
+        targetAmount: 5,
+        amounts: {'2026-11-16': 2, '2026-11-17': 3},
+        goalMode: GoalMode.atMost,
+      );
+      expect(r.currentStreak, 1);
+      expect(r.completedDays, 2);
+    });
+
+    test('atMost: days over the limit do not count toward the target', () {
+      final r = replay(
+        {'2026-11-16', '2026-11-17'},
+        schedule: const HabitSchedule.weeklyTarget(3),
+        targetAmount: 5,
+        amounts: {'2026-11-16': 10, '2026-11-17': 2},
+        goalMode: GoalMode.atMost,
+      );
+      expect(r.currentStreak, 0);
+      expect(r.completedDays, 1);
     });
 
     test('consecutive completed weeks accumulate', () {

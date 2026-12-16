@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/domain/date_utils.dart';
+import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/habit_schedule.dart';
 import 'package:nowpill/domain/heatmap.dart';
 
@@ -18,6 +19,7 @@ void main() {
     Map<String, double> amounts = const {},
     HabitSchedule schedule = daily,
     DateTime? startDate,
+    GoalMode goalMode = GoalMode.atLeast,
   }) {
     return heatmapDayState(
       day: day,
@@ -28,6 +30,7 @@ void main() {
       frozenDates: frozen,
       targetAmount: target,
       amounts: amounts,
+      goalMode: goalMode,
     );
   }
 
@@ -59,6 +62,47 @@ void main() {
           target: 8,
           amounts: {key: 8},
         ),
+        HeatmapDayState.done,
+      );
+    });
+
+    test('atMost: under the limit is done, over it is missed', () {
+      const key = '2026-11-20';
+      expect(
+        stateFor(
+          DateTime(2026, 11, 20),
+          checkins: {key},
+          target: 8,
+          amounts: {key: 3},
+          goalMode: GoalMode.atMost,
+        ),
+        HeatmapDayState.done,
+      );
+      expect(
+        stateFor(
+          DateTime(2026, 11, 20),
+          checkins: {key},
+          target: 8,
+          amounts: {key: 8},
+          goalMode: GoalMode.atMost,
+        ),
+        HeatmapDayState.done,
+      );
+      expect(
+        stateFor(
+          DateTime(2026, 11, 20),
+          checkins: {key},
+          target: 8,
+          amounts: {key: 10},
+          goalMode: GoalMode.atMost,
+        ),
+        HeatmapDayState.missed,
+      );
+    });
+
+    test('atMost: an unlogged elapsed day is clean, not missed', () {
+      expect(
+        stateFor(DateTime(2026, 11, 20), target: 8, goalMode: GoalMode.atMost),
         HeatmapDayState.done,
       );
     });

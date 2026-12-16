@@ -535,6 +535,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                   relapses: relapses.map((r) => r.date).toSet(),
                   pausedDates: paused,
                   targetAmount: habit.targetAmount,
+                  goalMode: habit.goalMode,
                   amounts: {
                     for (final c in checkins)
                       if (c.amount != null) c.date: c.amount!,
@@ -559,6 +560,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                   relapses: relapses.map((r) => r.date).toSet(),
                   pausedDates: paused,
                   targetAmount: habit.targetAmount,
+                  goalMode: habit.goalMode,
                   amounts: {
                     for (final c in checkins)
                       if (c.amount != null) c.date: c.amount!,

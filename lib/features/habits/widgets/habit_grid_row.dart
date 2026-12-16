@@ -119,6 +119,7 @@ class HabitGridRow extends ConsumerWidget {
             kind: habit.kind,
             relapses: relapses.map((r) => r.date).toSet(),
             pausedDates: paused,
+            goalMode: habit.goalMode,
           ),
         ],
       ),

@@ -31,6 +31,7 @@ class YearHeatmap extends StatefulWidget {
     this.kind = HabitKind.build,
     this.relapses = const {},
     this.pausedDates = const {},
+    this.goalMode = GoalMode.atLeast,
     super.key,
   });
 
@@ -45,6 +46,7 @@ class YearHeatmap extends StatefulWidget {
   final HabitKind kind;
   final Set<String> relapses;
   final Set<String> pausedDates;
+  final GoalMode goalMode;
 
   @override
   State<YearHeatmap> createState() => _YearHeatmapState();
@@ -102,6 +104,7 @@ class _YearHeatmapState extends State<YearHeatmap>
       kind: widget.kind,
       relapses: widget.relapses,
       pausedDates: widget.pausedDates,
+      goalMode: widget.goalMode,
     );
 
     return AnimatedBuilder(

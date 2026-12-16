@@ -47,6 +47,7 @@ HeatmapDayState heatmapDayState({
   HabitKind kind = HabitKind.build,
   Set<String> relapses = const {},
   Set<String> pausedDates = const {},
+  GoalMode goalMode = GoalMode.atLeast,
 }) {
   final d = DateTime(day.year, day.month, day.day);
   final t = DateTime(today.year, today.month, today.day);
@@ -65,11 +66,19 @@ HeatmapDayState heatmapDayState({
   }
 
   if (checkins.contains(key)) {
-    // Measurable habits: full goal = done, partial progress = partial shade.
+    // Measurable habits: meeting the goal = done. For atLeast a low amount is
+    // partial progress; for atMost it is success and going over is a miss.
     if (targetAmount != null) {
       final amount = amounts[key];
-      if (amount != null && amount < targetAmount) {
-        return HeatmapDayState.partial;
+      if (amount != null) {
+        final met = goalMode == GoalMode.atMost
+            ? amount <= targetAmount
+            : amount >= targetAmount;
+        if (!met) {
+          return goalMode == GoalMode.atMost
+              ? HeatmapDayState.missed
+              : HeatmapDayState.partial;
+        }
       }
     }
     return HeatmapDayState.done;
@@ -85,7 +94,13 @@ HeatmapDayState heatmapDayState({
   // Weekly-target habits never miss individual days — only whole weeks
   // count, so unchecked days stay neutral.
   if (!schedule.isDayBased) return HeatmapDayState.unscheduled;
-  if (schedule.isDueOn(d)) return HeatmapDayState.missed;
+  if (schedule.isDueOn(d)) {
+    // atMost: no log means nothing consumed, so the day is implicitly clean
+    // (the same rule the streak replay uses for unlogged atMost days).
+    return goalMode == GoalMode.atMost
+        ? HeatmapDayState.done
+        : HeatmapDayState.missed;
+  }
   return HeatmapDayState.unscheduled;
 }
 
@@ -113,6 +128,7 @@ List<YearHeatmapWeek> yearHeatmapWeeks({
   HabitKind kind = HabitKind.build,
   Set<String> relapses = const {},
   Set<String> pausedDates = const {},
+  GoalMode goalMode = GoalMode.atLeast,
 }) {
   final t = DateTime(today.year, today.month, today.day);
   final lastMonday = startOfWeek(t);
@@ -143,6 +159,7 @@ List<YearHeatmapWeek> yearHeatmapWeeks({
           kind: kind,
           relapses: relapses,
           pausedDates: pausedDates,
+          goalMode: goalMode,
         );
       }),
     );

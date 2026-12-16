@@ -29,6 +29,7 @@ class HabitHeatmap extends StatefulWidget {
     this.kind = HabitKind.build,
     this.relapses = const {},
     this.pausedDates = const {},
+    this.goalMode = GoalMode.atLeast,
     super.key,
   });
 
@@ -64,6 +65,9 @@ class HabitHeatmap extends StatefulWidget {
 
   /// Days inside a planned vacation (`yyyy-MM-dd`).
   final Set<String> pausedDates;
+
+  /// atLeast (default) or atMost, for measurable day states.
+  final GoalMode goalMode;
 
   @override
   State<HabitHeatmap> createState() => _HabitHeatmapState();
@@ -135,6 +139,7 @@ class _HabitHeatmapState extends State<HabitHeatmap>
       kind: widget.kind,
       relapses: widget.relapses,
       pausedDates: widget.pausedDates,
+      goalMode: widget.goalMode,
     );
   }
 

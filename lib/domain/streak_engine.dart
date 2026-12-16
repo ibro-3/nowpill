@@ -156,6 +156,7 @@ StreakResult replayStreak({
     targetAmount: targetAmount,
     amounts: amounts,
     pausedDates: pausedDates,
+    goalMode: goalMode,
   );
 }
 
@@ -268,6 +269,7 @@ StreakResult _replayWeeklyTarget({
   required double? targetAmount,
   required Map<String, double> amounts,
   required Set<String> pausedDates,
+  required GoalMode goalMode,
 }) {
   final target = schedule.targetPerWeek ?? 1;
   var current = 0;
@@ -288,7 +290,9 @@ StreakResult _replayWeeklyTarget({
       continue;
     }
     if (day.isAfter(today)) continue;
-    if (!dayMeetsGoal(key, targetAmount, amounts)) continue;
+    if (!dayMeetsGoal(key, targetAmount, amounts, goalMode: goalMode)) {
+      continue;
+    }
     completedDays++;
     final week = startOfWeek(day);
     perWeek[week] = (perWeek[week] ?? 0) + 1;

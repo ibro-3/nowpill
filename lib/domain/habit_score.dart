@@ -110,6 +110,7 @@ HabitScoreResult replayHabitScore({
     targetAmount: targetAmount,
     amounts: amounts,
     pausedDates: pausedDates,
+    goalMode: goalMode,
   );
 }
 
@@ -177,6 +178,7 @@ HabitScoreResult _scoreWeeklyTarget({
   required double? targetAmount,
   required Map<String, double> amounts,
   required Set<String> pausedDates,
+  required GoalMode goalMode,
 }) {
   final target = schedule.targetPerWeek ?? 1;
   final perWeek = <DateTime, int>{};
@@ -184,7 +186,9 @@ HabitScoreResult _scoreWeeklyTarget({
   for (final key in checkins) {
     final day = parseDate(key);
     if (day.isBefore(startDate) || day.isAfter(today)) continue;
-    if (!dayMeetsGoal(key, targetAmount, amounts)) continue;
+    if (!dayMeetsGoal(key, targetAmount, amounts, goalMode: goalMode)) {
+      continue;
+    }
     completed++;
     final week = startOfWeek(day);
     perWeek[week] = (perWeek[week] ?? 0) + 1;
