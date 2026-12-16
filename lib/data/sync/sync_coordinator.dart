@@ -212,11 +212,8 @@ class SyncCoordinator {
   String _canonicalRows(Object? rows) {
     if (rows is! List) return '[]';
     final encoded = rows.map((r) {
-      if (r is Map<String, Object?>) {
-        final copy = Map<String, Object?>.from(r)..remove('id');
-        return jsonEncode(copy);
-      }
-      return jsonEncode(r);
+      if (r is Map<String, Object?>) return canonicalSyncRow(r);
+      return canonicalSyncJson(r);
     }).toList()..sort();
     return encoded.join('\n');
   }

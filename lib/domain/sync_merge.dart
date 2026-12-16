@@ -259,7 +259,7 @@ SyncMergeResult mergeEnvelopes({
         if (current == null) {
           byUuid[uuid] = candidate;
         } else {
-          if (_canonical(current.row) != _canonical(candidate.row)) {
+          if (canonicalSyncJson(current.row) != canonicalSyncJson(candidate.row)) {
             conflicts++;
           }
           if (_compareCandidates(candidate, current) > 0) {
@@ -453,15 +453,17 @@ String _deviceIdOf(Map<String, Object?> tombstone) =>
 int _compareCandidates(_Candidate a, _Candidate b) {
   final byTime = a.updatedAt.compareTo(b.updatedAt);
   if (byTime != 0) return byTime;
-  return _contentKey(a.row).compareTo(_contentKey(b.row));
+  return canonicalSyncRow(a.row).compareTo(canonicalSyncRow(b.row));
 }
 
-/// Canonical content key: sorted-key JSON with the device-private `id`
-/// removed. Matches the sync coordinator's change-detection comparison so a
-/// merged result that equals the local state is never re-applied.
-String _contentKey(Map<String, Object?> row) {
+/// Canonical content key for one row: sorted-key JSON with the
+/// device-private `id` removed. The sync coordinator reuses this encoder for
+/// change detection, so "equal content" means the same thing in the merge and
+/// in the coordinator, and a merged result that equals the local state is
+/// never re-applied.
+String canonicalSyncRow(Map<String, Object?> row) {
   final copy = Map<String, Object?>.from(row)..remove('id');
-  return _canonical(copy);
+  return canonicalSyncJson(copy);
 }
 
 int _compareTombstones(
@@ -479,13 +481,13 @@ int _compareTombstones(
 
 /// Canonical JSON with sorted keys — a stable tiebreak independent of map
 /// insertion order.
-String _canonical(Object? value) {
+String canonicalSyncJson(Object? value) {
   if (value is Map) {
     final keys = value.keys.map((k) => '$k').toList()..sort();
-    return '{${keys.map((k) => '${jsonEncode(k)}:${_canonical(value[k])}').join(',')}}';
+    return '{${keys.map((k) => '${jsonEncode(k)}:${canonicalSyncJson(value[k])}').join(',')}}';
   }
   if (value is List) {
-    return '[${value.map(_canonical).join(',')}]';
+    return '[${value.map(canonicalSyncJson).join(',')}]';
   }
   return jsonEncode(value);
 }
