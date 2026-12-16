@@ -38,6 +38,26 @@ abstract final class AppFormat {
   static String weekdayDay(DateTime value, String locale) =>
       DateFormat.MMMEd(locale).format(value);
 
+  /// Abbreviated weekday alone (e.g. "Sat").
+  static String weekday(DateTime value, String locale) =>
+      DateFormat.E(locale).format(value);
+
+  /// Month and year (e.g. "November 2026").
+  static String monthYear(DateTime value, String locale) =>
+      DateFormat.yMMMM(locale).format(value);
+
+  /// Full month, day and year in the locale's order (e.g. "November 29, 2026").
+  static String monthDayYear(DateTime value, String locale) =>
+      DateFormat.yMMMMd(locale).format(value);
+
+  /// Short date and time (e.g. "28 Nov 2026 14:05").
+  static String dateTime(DateTime value, String locale) =>
+      DateFormat.yMMMd(locale).add_jm().format(value);
+
+  /// Time of day from a [DateTime] (e.g. "14:05" or "2:05 PM").
+  static String time(DateTime value, String locale) =>
+      DateFormat.jm(locale).format(value);
+
   /// Time of day from minutes since midnight, using the locale's 12/24-hour
   /// convention and the platform's "always use 24-hour format" setting.
   static String timeOfDay(BuildContext context, int minutes) {

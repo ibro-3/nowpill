@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/section_label.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
@@ -136,7 +137,7 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _SectionLabel(l10n.vacationDates, theme),
+        SectionLabel(l10n.vacationDates, theme),
         const SizedBox(height: 8),
         M3EButton.icon(
           style: M3EButtonStyle.tonal,
@@ -176,7 +177,7 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
         ),
         if (!_allHabits) ...[
           const SizedBox(height: 20),
-          _SectionLabel(l10n.vacationScopeTitle, theme),
+          SectionLabel(l10n.vacationScopeTitle, theme),
           if (routines.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
@@ -280,19 +281,4 @@ class _ScopeTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label, this.theme);
-
-  final String label;
-  final M3EThemeData theme;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: theme.typography.emphasized.titleSmall.copyWith(
-      color: theme.colorScheme.primary,
-    ),
-  );
 }

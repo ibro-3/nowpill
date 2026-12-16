@@ -9,6 +9,7 @@ import '../../data/repositories/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../habits/habit_icons.dart';
 import '../habits/habit_providers.dart';
+import 'settings_shared.dart';
 
 /// Settings → Routines: create, rename, reorder, and delete habit groups.
 class RoutinesCard extends ConsumerWidget {
@@ -21,7 +22,7 @@ class RoutinesCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
 
-    return _SettingsCard(
+    return SettingsCard(
       theme: theme,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,21 +249,5 @@ class RoutinesCard extends ConsumerWidget {
     if (context.mounted) {
       M3ESnackbar.show(context, message: l10n.routineDeleted);
     }
-  }
-}
-
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.theme, required this.child});
-
-  final M3EThemeData theme;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return M3ECard(
-      variant: M3ECardVariant.filled,
-      padding: const EdgeInsets.all(20),
-      child: child,
-    );
   }
 }

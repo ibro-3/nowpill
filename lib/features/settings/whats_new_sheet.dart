@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/layout/adaptive_sheet.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -89,9 +90,7 @@ class WhatsNewSheet extends StatelessWidget {
     ];
     // showAdaptive already titles the side sheet on wide windows; on compact
     // the bottom sheet has no header, so the body carries the title itself.
-    final wide =
-        MediaQuery.sizeOf(context).width >=
-        theme.bottomSheetTheme.adaptiveSideSheetBreakpoint;
+    final wide = isWideSheet(context);
 
     return ListView(
       shrinkWrap: true,

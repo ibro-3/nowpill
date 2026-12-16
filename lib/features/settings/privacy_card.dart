@@ -7,6 +7,7 @@ import '../../core/platform/screen_privacy.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../lock/lock_gate.dart';
+import 'settings_shared.dart';
 
 /// App lock and screenshot privacy controls. Both are independent preferences;
 /// neither touches the backup format or sync payload.
@@ -33,7 +34,7 @@ class PrivacyCard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Single app-lock row (no duplicate header/subtitle).
-        _PrivacySwitchRow(
+        SettingsSwitchRow(
           theme: theme,
           title: l10n.privacyLock,
           subtitle: lockSubtitle,
@@ -56,7 +57,7 @@ class PrivacyCard extends ConsumerWidget {
         const SizedBox(height: 20),
         // Single block-screenshots row (blocks capture + darkens task
         // changer); no duplicate header/subtitle.
-        _PrivacySwitchRow(
+        SettingsSwitchRow(
           theme: theme,
           title: l10n.privacyScreenshots,
           subtitle: nativeBlocking
@@ -72,46 +73,3 @@ class PrivacyCard extends ConsumerWidget {
 
 /// Same shape as Settings' other switch rows, but supports a disabled state for
 /// platforms without device auth.
-class _PrivacySwitchRow extends StatelessWidget {
-  const _PrivacySwitchRow({
-    required this.theme,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final M3EThemeData theme;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: theme.typography.baseline.titleMedium),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: theme.typography.baseline.bodySmall.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Semantics(
-          label: title,
-          child: M3ESwitch(value: value, onChanged: onChanged),
-        ),
-      ],
-    );
-  }
-}

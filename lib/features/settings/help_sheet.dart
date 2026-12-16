@@ -1,6 +1,7 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout/adaptive_sheet.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -63,9 +64,7 @@ class HelpSheet extends StatelessWidget {
     final entries = HelpSheet.entries(l10n);
     // showAdaptive already titles the side sheet on wide windows; on compact
     // the bottom sheet has no header, so the body carries the title itself.
-    final wide =
-        MediaQuery.sizeOf(context).width >=
-        theme.bottomSheetTheme.adaptiveSideSheetBreakpoint;
+    final wide = isWideSheet(context);
 
     return ListView(
       shrinkWrap: true,

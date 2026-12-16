@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
 import '../../core/platform/link_launcher.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/widgets/connected_choice_group.dart';
@@ -174,7 +174,7 @@ class _UpdateCardState extends ConsumerState<UpdateCard> {
             const SizedBox(height: 8),
             Text(
               l10n.updateLastChecked(
-                DateFormat.yMMMd(locale).add_jm().format(checked.toLocal()),
+                AppFormat.dateTime(checked.toLocal(), locale),
               ),
               style: theme.typography.baseline.labelSmall.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

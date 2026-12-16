@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
 import '../../core/l10n/locale_week_start.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
@@ -100,7 +100,7 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
 
     final weekdayLabels = [
       for (var i = 0; i < 7; i++)
-        DateFormat.E(locale).format(DateTime(2024, 1, firstWeekday + i)),
+        AppFormat.weekday(DateTime(2024, 1, firstWeekday + i), locale),
     ];
 
     return DecoratedBox(
@@ -136,7 +136,7 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    DateFormat.yMMMM(locale).format(monthStart),
+                    AppFormat.monthYear(monthStart, locale),
                     style: theme.typography.emphasized.titleMedium,
                   ),
                 ),
@@ -225,8 +225,10 @@ class _DayCell extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: DateFormat.yMMMMd(Localizations.localeOf(context).toLanguageTag())
-          .format(day),
+      label: AppFormat.monthDayYear(
+        day,
+        Localizations.localeOf(context).toLanguageTag(),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(2),
         child: Material(

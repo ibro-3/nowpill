@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_press.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../core/widgets/connected_choice_group.dart';
+import '../../core/widgets/section_label.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/date_utils.dart';
@@ -326,7 +328,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             minLines: 1,
           ),
           const SizedBox(height: 20),
-          _SectionLabel(l10n.habitKind, theme),
+          SectionLabel(l10n.habitKind, theme),
           const SizedBox(height: 8),
           ConnectedChoiceGroup<HabitKind>(
             values: HabitKind.values,
@@ -342,7 +344,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
           ),
           const SizedBox(height: 20),
-          _SectionLabel(l10n.routine, theme),
+          SectionLabel(l10n.routine, theme),
           const SizedBox(height: 8),
           Text(
             l10n.routinePickerHint,
@@ -392,7 +394,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
           ),
           const SizedBox(height: 20),
-          _SectionLabel(l10n.stackAfter, theme),
+          SectionLabel(l10n.stackAfter, theme),
           const SizedBox(height: 8),
           SizedBox(
             height: 48 * MediaQuery.textScalerOf(context).scale(1.0),
@@ -430,7 +432,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
           ),
           const SizedBox(height: 20),
-          _SectionLabel(l10n.icon, theme),
+          SectionLabel(l10n.icon, theme),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -447,7 +449,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ],
           ),
           const SizedBox(height: 20),
-          _SectionLabel(l10n.color, theme),
+          SectionLabel(l10n.color, theme),
           const SizedBox(height: 8),
           Wrap(
             spacing: 10,
@@ -463,7 +465,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           ),
           if (_kind == HabitKind.quit) ...[
             const SizedBox(height: 20),
-            _SectionLabel(l10n.quitDate, theme),
+            SectionLabel(l10n.quitDate, theme),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -493,7 +495,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           ],
           if (_kind == HabitKind.build) ...[
             const SizedBox(height: 20),
-            _SectionLabel(l10n.schedule, theme),
+            SectionLabel(l10n.schedule, theme),
             const SizedBox(height: 8),
             ConnectedChoiceGroup<HabitScheduleType>(
               values: HabitScheduleType.values,
@@ -572,7 +574,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
               ],
             ),
             const SizedBox(height: 20),
-            _SectionLabel(l10n.dailyGoal, theme),
+            SectionLabel(l10n.dailyGoal, theme),
             const SizedBox(height: 8),
             M3ETextField(
               controller: _targetAmount,
@@ -598,7 +600,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
               ),
             ],
             const SizedBox(height: 20),
-            _SectionLabel(l10n.healthAutoCheckin, theme),
+            SectionLabel(l10n.healthAutoCheckin, theme),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -632,7 +634,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
           ],
           const SizedBox(height: 20),
-          _SectionLabel(l10n.reminder, theme),
+          SectionLabel(l10n.reminder, theme),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -661,7 +663,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           ),
           if (_kind == HabitKind.build) ...[
             const SizedBox(height: 20),
-            _SectionLabel(l10n.freezeTokens, theme),
+            SectionLabel(l10n.freezeTokens, theme),
             const SizedBox(height: 8),
             ConnectedChoiceGroup<FreezeMode>(
               values: FreezeMode.values,
@@ -694,23 +696,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
 
   String _formatTime(DateTime d) {
     final l = d.toLocal();
-    return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text, this.theme);
-  final String text;
-  final M3EThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: theme.typography.emphasized.titleSmall.copyWith(
-        color: theme.colorScheme.primary,
-      ),
-    );
+    return AppFormat.timeOfDay(context, l.hour * 60 + l.minute);
   }
 }
 

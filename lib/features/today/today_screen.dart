@@ -14,6 +14,7 @@ import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/check_pill.dart';
 import '../../core/widgets/rolling_number.dart';
@@ -737,13 +738,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             Positioned.fill(
               child: ConfettiOverlay(
                 playToken: _confettiToken,
-                colors: [
+                colors: celebrationColors(
                   theme.colorScheme.primary,
                   theme.colorScheme.tertiary,
-                  const Color(0xFFFFB454),
-                  const Color(0xFF5B8DEF),
-                  const Color(0xFFEF5DA8),
-                ],
+                ),
               ),
             ),
             // Hero #2: the milestone ceremony sits above the dashboard (and

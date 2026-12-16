@@ -1,13 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../db/app_database.dart';
-import '../db/connection_native.dart';
-import '../sync/device_identity.dart';
+import '../db/background_connection.dart';
 import 'widget_action_handler.dart';
 
 /// Handles a home-screen widget check-in tapped while the app is closed
@@ -42,15 +39,9 @@ Future<String?> _handle(String? payload) async {
   if (parsed == null) return null;
   AppDatabase? db;
   try {
-    // Match the main isolate's device identity so any tombstones written
+    // The device identity matches the main isolate's, so tombstones written
     // here carry the same id (a check-in writes none, but keep it consistent).
-    final deviceId = await loadOrCreateDeviceId();
-    setBootDeviceId(deviceId);
-    final path = await resolveDatabasePath();
-    db = AppDatabase.withExecutor(
-      NativeDatabase(File(path)),
-      deviceId: deviceId,
-    );
+    db = await openBackgroundDatabase();
     final snapshot = await applyWidgetCheckIn(db, parsed.habitId);
     return snapshot == null ? null : jsonEncode(snapshot.toJson());
   } catch (_) {

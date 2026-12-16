@@ -5,6 +5,7 @@ import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../data/habit_schedules.dart';
 import '../../data/repositories/providers.dart';
+import '../../data/row_views.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
 import '../../domain/habit_score.dart';
@@ -188,24 +189,8 @@ final pausedDaysProvider = Provider.family<Set<String>, PausedDaysKey>((
   final scopes =
       ref.watch(vacationScopesProvider).value ?? const <VacationScope>[];
   return vacation_domain.resolvePausedDates(
-    periods: periods.map(
-      (p) => vacation_domain.VacationPeriod(
-        start: p.startDate,
-        end: p.endDate,
-        uuid: p.uuid,
-        updatedAt: p.updatedAt.millisecondsSinceEpoch,
-        allHabits: p.allHabits,
-      ),
-    ),
-    scopes: scopes.map(
-      (s) => vacation_domain.VacationScope(
-        periodUuid: s.periodUuid,
-        targetKind: s.targetKind,
-        targetUuid: s.targetUuid,
-        uuid: s.uuid,
-        updatedAt: s.updatedAt.millisecondsSinceEpoch,
-      ),
-    ),
+    periods: periods.map((p) => p.domainPeriod),
+    scopes: scopes.map((s) => s.domainScope),
     habitUuid: key.habitUuid,
     routineUuid: key.routineUuid,
     windowStart: key.start,

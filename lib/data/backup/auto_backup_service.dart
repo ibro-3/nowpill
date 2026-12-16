@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../domain/date_utils.dart';
 import '../export/export_service.dart';
 
 /// Rotating daily local backups — a safety net that needs no user action.
@@ -32,10 +33,7 @@ class AutoBackupService {
 
   String fileNameFor(DateTime day) => '$prefix${_dayKey(day)}$suffix';
 
-  String _dayKey(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  String _dayKey(DateTime d) => formatDate(d);
 
   /// Writes today's snapshot if it does not exist yet, then prunes. Returns
   /// the file written, or null when today's backup already existed. Never

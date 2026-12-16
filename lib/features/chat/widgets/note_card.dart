@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_3_expressive/material_3_expressive.dart';
 
+import '../../../core/format/app_format.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/chat_links.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -52,7 +52,7 @@ class NoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final time = DateFormat.jm(locale).format(note.createdAt.toLocal());
+    final time = AppFormat.time(note.createdAt.toLocal(), locale);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final transcript = note.transcript?.trim() ?? '';
     final audioPath = note.audioPath;

@@ -3,6 +3,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/layout/adaptive_sheet.dart';
 import '../../../core/motion/spring_entrance.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_provider.dart';
@@ -149,9 +150,7 @@ class _DayWrapUpSheetState extends ConsumerState<DayWrapUpSheet> {
 
     // showAdaptive already titles the side sheet on wide windows; on compact
     // the bottom sheet has no header, so the body carries the title itself.
-    final wide =
-        MediaQuery.sizeOf(context).width >=
-        theme.bottomSheetTheme.adaptiveSideSheetBreakpoint;
+    final wide = isWideSheet(context);
 
     return ListView(
       shrinkWrap: true,

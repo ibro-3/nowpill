@@ -10,6 +10,7 @@ import '../../features/today/today_view_model.dart';
 import '../db/app_database.dart';
 import '../habit_schedules.dart';
 import '../repositories/habit_repository.dart';
+import '../row_views.dart';
 import 'widget_bridge_service.dart';
 import 'widget_snapshot.dart';
 
@@ -65,25 +66,8 @@ class WidgetSnapshotController {
     final checkins = await _habits.getAllCheckins();
     final periods = await _habits.getAllVacationPeriods();
     final scopes = await _habits.getVacationScopes();
-    final domainPeriods = periods
-        .map(
-          (p) => vacation_domain.VacationPeriod(
-            start: p.startDate,
-            end: p.endDate,
-            uuid: p.uuid,
-            allHabits: p.allHabits,
-          ),
-        )
-        .toList();
-    final domainScopes = scopes
-        .map(
-          (s) => vacation_domain.VacationScope(
-            periodUuid: s.periodUuid,
-            targetKind: s.targetKind,
-            targetUuid: s.targetUuid,
-          ),
-        )
-        .toList();
+    final domainPeriods = periods.map((p) => p.domainPeriod).toList();
+    final domainScopes = scopes.map((s) => s.domainScope).toList();
 
     final active = habits.where((h) => h.archivedAt == null).toList();
     final pausedByHabit = <int, Set<String>>{};
@@ -109,14 +93,8 @@ class WidgetSnapshotController {
     );
 
     // Current streak per active habit (pure replay), for the headline streak.
-    final checkedByHabit = <int, Set<String>>{};
-    final amountsByHabit = <int, Map<String, double>>{};
-    for (final c in checkins) {
-      (checkedByHabit[c.habitId] ??= <String>{}).add(c.date);
-      if (c.amount != null) {
-        (amountsByHabit[c.habitId] ??= <String, double>{})[c.date] = c.amount!;
-      }
-    }
+    final checkinDays = checkedDaysByHabit(checkins);
+    final checkinAmounts = amountsByHabit(checkins);
     final freezes = await _habits.getAllFreezes();
     final freezesByHabit = <int, Set<String>>{};
     for (final f in freezes) {
@@ -146,13 +124,13 @@ class WidgetSnapshotController {
       final neutral = neutralFor(habit);
       final result = replayStreak(
         schedule: schedule,
-        checkins: checkedByHabit[habit.id] ?? const <String>{},
+        checkins: checkinDays[habit.id] ?? const <String>{},
         today: now,
         startDate: habit.createdAt.toLocal(),
         freezeMode: habit.freezeMode,
         manualFreezes: freezesByHabit[habit.id] ?? const <String>{},
         targetAmount: habit.targetAmount,
-        amounts: amountsByHabit[habit.id] ?? const <String, double>{},
+        amounts: checkinAmounts[habit.id] ?? const <String, double>{},
         kind: habit.kind,
         relapses: relapsesByHabit[habit.id] ?? const <String>{},
         pausedDates: neutral,
@@ -162,11 +140,11 @@ class WidgetSnapshotController {
 
       final score = replayHabitScore(
         schedule: schedule,
-        checkins: checkedByHabit[habit.id] ?? const <String>{},
+        checkins: checkinDays[habit.id] ?? const <String>{},
         today: now,
         startDate: habit.createdAt.toLocal(),
         targetAmount: habit.targetAmount,
-        amounts: amountsByHabit[habit.id] ?? const <String, double>{},
+        amounts: checkinAmounts[habit.id] ?? const <String, double>{},
         pausedDates: neutral,
         frozenDates: result.frozenDates,
         kind: habit.kind,
@@ -192,7 +170,7 @@ class WidgetSnapshotController {
         final schedule = schedules[habit.id];
         if (schedule == null || !schedule.isDueOn(day)) continue;
         total++;
-        if ((checkedByHabit[habit.id] ?? const <String>{}).contains(key)) {
+        if ((checkinDays[habit.id] ?? const <String>{}).contains(key)) {
           done++;
         }
       }

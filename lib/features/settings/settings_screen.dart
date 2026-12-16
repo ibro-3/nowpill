@@ -38,6 +38,7 @@ import 'diagnostics_card.dart';
 import 'help_sheet.dart';
 import 'privacy_card.dart';
 import 'routines_card.dart';
+import 'settings_shared.dart';
 import 'update_card.dart';
 import 'vacation_editor_sheet.dart';
 import 'whats_new_sheet.dart';
@@ -490,7 +491,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,7 +517,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: notifier.setThemeMode,
                     ),
                     const SizedBox(height: 20),
-                    _SwitchRow(
+                    SettingsSwitchRow(
                       theme: theme,
                       title: l10n.dynamicColor,
                       subtitle: l10n.dynamicColorDesc,
@@ -553,7 +554,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,7 +584,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(height: 20),
                     // Haptics sit under Motion as a sibling preference, but
                     // stay independent of it (a separate sense).
-                    _SwitchRow(
+                    SettingsSwitchRow(
                       theme: theme,
                       title: l10n.hapticsTitle,
                       subtitle: l10n.hapticsDesc,
@@ -600,7 +601,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,7 +647,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    _SwitchRow(
+                    SettingsSwitchRow(
                       theme: theme,
                       title: l10n.weekStartsMonday,
                       subtitle: l10n.weekStartDesc,
@@ -668,9 +669,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
-                child: _SwitchRow(
+                child: SettingsSwitchRow(
                   theme: theme,
                   title: l10n.wrapUpTitle,
                   subtitle: l10n.wrapUpEnabledDesc,
@@ -693,7 +694,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -813,7 +814,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -852,7 +853,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: PrivacyCard(theme: theme),
               ),
@@ -863,7 +864,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -944,7 +945,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1040,7 +1041,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
               ),
               const SizedBox(height: 8),
-              _SettingsCard(
+              SettingsCard(
                 theme: theme,
                 child: DiagnosticsCard(theme: theme),
               ),
@@ -1530,25 +1531,29 @@ class _SyncCard extends ConsumerWidget {
 
   bool get _supported => isSyncFolderSupported;
 
-  String _statusText(AppLocalizations l10n, SyncState state) {
+  String _statusText(
+    BuildContext context,
+    AppLocalizations l10n,
+    SyncState state,
+  ) {
     if (!settings.syncEnabled || settings.syncFolderHandle == null) {
       return l10n.syncStatusIdle;
     }
     return switch (state.status) {
       SyncStatus.idle => l10n.syncStatusIdle,
       SyncStatus.syncing => l10n.syncStatusSyncing,
-      SyncStatus.ok => l10n.syncStatusOk(_formatTime(state.lastSyncAt)),
+      SyncStatus.ok => l10n.syncStatusOk(
+        _formatTime(context, state.lastSyncAt),
+      ),
       SyncStatus.folderUnavailable => l10n.syncStatusUnavailable,
       SyncStatus.failed => l10n.syncStatusFailed(state.lastError ?? '?'),
     };
   }
 
-  String _formatTime(DateTime? at) {
+  String _formatTime(BuildContext context, DateTime? at) {
     if (at == null) return '—';
     final local = at.toLocal();
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    return '$hh:$mm';
+    return AppFormat.timeOfDay(context, local.hour * 60 + local.minute);
   }
 
   @override
@@ -1561,7 +1566,7 @@ class _SyncCard extends ConsumerWidget {
         : (syncFolderFromHandle(settings.syncFolderHandle!)?.displayName ??
               settings.syncFolderHandle!);
 
-    return _SettingsCard(
+    return SettingsCard(
       theme: theme,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1583,7 +1588,7 @@ class _SyncCard extends ConsumerWidget {
               ),
             )
           else ...[
-            _SwitchRow(
+            SettingsSwitchRow(
               theme: theme,
               title: l10n.syncEnable,
               subtitle: folderLabel,
@@ -1633,7 +1638,7 @@ class _SyncCard extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              _statusText(l10n, state),
+              _statusText(context, l10n, state),
               key: const ValueKey('sync-status'),
               style: theme.typography.baseline.bodySmall.copyWith(
                 color:
@@ -1653,70 +1658,6 @@ class _SyncCard extends ConsumerWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.theme, required this.child});
-
-  final M3EThemeData theme;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return M3ECard(
-      // Elevated cards (surface container low) give Settings groups a little
-      // more separation than the filled cards used for scannable list rows.
-      variant: M3ECardVariant.elevated,
-      padding: const EdgeInsets.all(20),
-      child: child,
-    );
-  }
-}
-
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    required this.theme,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final M3EThemeData theme;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: theme.typography.baseline.titleMedium),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: theme.typography.baseline.bodySmall.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        // The package exposes no semanticsLabel; name the switch with its
-        // adjacent title so screen readers announce what it controls.
-        Semantics(
-          label: title,
-          child: M3ESwitch(value: value, onChanged: onChanged),
-        ),
-      ],
     );
   }
 }

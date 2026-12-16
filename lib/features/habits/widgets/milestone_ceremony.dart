@@ -9,6 +9,7 @@ import '../../../core/motion/motion_scheme_provider.dart';
 import '../../../core/motion/shape_morph.dart';
 import '../../../core/motion/spring_entrance.dart';
 import '../../../core/platform/haptics.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_surfaces.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../today/widgets/confetti_overlay.dart';
@@ -204,13 +205,10 @@ class _MilestoneCeremonyState extends ConsumerState<MilestoneCeremony>
                     child: ConfettiOverlay(
                       key: const ValueKey('milestone-ceremony-confetti'),
                       playToken: _confettiToken,
-                      colors: [
+                      colors: celebrationColors(
                         theme.colorScheme.primary,
                         theme.colorScheme.tertiary,
-                        const Color(0xFFFFB454),
-                        const Color(0xFF5B8DEF),
-                        const Color(0xFFEF5DA8),
-                      ],
+                      ),
                     ),
                   ),
                 ),

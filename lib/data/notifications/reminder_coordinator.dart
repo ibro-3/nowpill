@@ -7,6 +7,7 @@ import '../../domain/vacation.dart' as vacation_domain;
 import '../db/app_database.dart';
 import '../habit_schedules.dart';
 import '../repositories/habit_repository.dart';
+import '../row_views.dart';
 import 'notification_service.dart';
 
 /// How many upcoming occurrences to keep scheduled per habit.
@@ -65,34 +66,14 @@ class ReminderCoordinator {
     final habits = await _habits.getAll();
     final checkins = await _habits.getAllCheckins();
     final periods = await _habits.getAllVacationPeriods();
-    final domainPeriods = periods
-        .map(
-          (p) => vacation_domain.VacationPeriod(
-            start: p.startDate,
-            end: p.endDate,
-            uuid: p.uuid,
-            allHabits: p.allHabits,
-          ),
-        )
-        .toList();
+    final domainPeriods = periods.map((p) => p.domainPeriod).toList();
     final scopes = await _habits.getVacationScopes();
-    final domainScopes = scopes
-        .map(
-          (s) => vacation_domain.VacationScope(
-            periodUuid: s.periodUuid,
-            targetKind: s.targetKind,
-            targetUuid: s.targetUuid,
-          ),
-        )
-        .toList();
+    final domainScopes = scopes.map((s) => s.domainScope).toList();
     // Only the planning horizon needs expanding — reminders never reach
     // beyond a few weeks ahead, so bounds keep the sets tiny.
     final horizonEnd = now.add(const Duration(days: 60));
 
-    final checkedByHabit = <int, Set<String>>{};
-    for (final c in checkins) {
-      (checkedByHabit[c.habitId] ??= <String>{}).add(c.date);
-    }
+    final checkedByHabit = checkedDaysByHabit(checkins);
 
     for (final habit in habits) {
       if (habit.archivedAt != null || habit.reminderTime == null) continue;

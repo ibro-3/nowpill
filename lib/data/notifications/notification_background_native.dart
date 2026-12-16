@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:drift/native.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -10,8 +7,7 @@ import '../../core/deep_links/deep_link_bridge.dart';
 import '../../core/l10n/service_strings.dart';
 import '../../domain/deep_link_parser.dart';
 import '../db/app_database.dart';
-import '../db/connection_native.dart';
-import '../sync/device_identity.dart';
+import '../db/background_connection.dart';
 import 'notification_action_handler.dart';
 import 'notification_service.dart' show kReminderChannelId;
 
@@ -60,11 +56,7 @@ Future<void> _handle(NotificationResponse response) async {
 
   AppDatabase? db;
   try {
-    final path = await resolveDatabasePath();
-    db = AppDatabase.withExecutor(
-      NativeDatabase(File(path)),
-      deviceId: await loadOrCreateDeviceId(),
-    );
+    db = await openBackgroundDatabase();
     await applyDoneAction(db, parsed);
   } catch (_) {
     // Guarded: a failed action must never crash the background isolate.

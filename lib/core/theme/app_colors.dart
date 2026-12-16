@@ -21,3 +21,16 @@ abstract final class AppColors {
   /// Warm amber — tertiary accent (streaks, highlights).
   static const Color amber = Color(0xFFFFB454);
 }
+
+/// Confetti palette shared by the celebration painters.
+///
+/// The first two follow the active scheme. The three fixed hues are a design
+/// decision (not in M3): a celebration wants maximum saturation independent of
+/// theme and contrast level, and the confetti is decorative, never text.
+List<Color> celebrationColors(Color primary, Color tertiary) => [
+  primary,
+  tertiary,
+  AppColors.amber,
+  const Color(0xFF5B8DEF),
+  const Color(0xFFEF5DA8),
+];

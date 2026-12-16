@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n/service_strings.dart';
+import '../../domain/date_utils.dart';
 import '../export/export_service.dart';
 
 /// Shares exported bytes through the platform share sheet.
@@ -59,12 +60,7 @@ class BackupService {
 
   /// Suggested backup file name, e.g. `nowpill-backup-2026-11-23.json`.
   String suggestFileName([DateTime? now]) {
-    final d = now ?? DateTime.now();
-    final stamp =
-        '${d.year.toString().padLeft(4, '0')}-'
-        '${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
-    return 'nowpill-backup-$stamp.json';
+    return 'nowpill-backup-${formatDate(now ?? DateTime.now())}.json';
   }
 
   /// The full database as a pretty-printed JSON string.
@@ -117,12 +113,7 @@ class BackupService {
 
   /// Suggested CSV export file name, e.g. `nowpill-export-2026-11-23.csv`.
   String suggestCsvFileName([DateTime? now]) {
-    final d = now ?? DateTime.now();
-    final stamp =
-        '${d.year.toString().padLeft(4, '0')}-'
-        '${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
-    return 'nowpill-export-$stamp.csv';
+    return 'nowpill-export-${formatDate(now ?? DateTime.now())}.csv';
   }
 
   /// Exports the long-format CSV (see `ExportService.toCsvString`) through
