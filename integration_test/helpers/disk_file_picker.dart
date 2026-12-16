@@ -48,9 +48,11 @@ class DiskFilePicker extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WebOptions webOptions = const WebOptions(),
   }) async {
     final file = File('${directory.path}/$fileName');
