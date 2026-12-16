@@ -7,6 +7,7 @@ import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/platform/haptics.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/router/app_router.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/rolling_number.dart';
@@ -84,7 +85,7 @@ class _RoutineRunnerScreenState extends ConsumerState<RoutineRunnerScreen> {
     final resolved = total - remaining.length;
     final progress = total == 0 ? 0.0 : resolved / total;
 
-    final routines = ref.watch(allRoutinesProvider).value ?? const [];
+    final routines = ref.watch(allRoutinesProvider).loggedValue ?? const [];
     String? routineName;
     for (final routine in routines) {
       if (routine.id == widget.routineId) routineName = routine.name;

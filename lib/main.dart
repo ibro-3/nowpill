@@ -11,6 +11,7 @@ import 'core/l10n/service_strings.dart';
 import 'core/motion/app_page_transitions.dart';
 import 'core/motion/motion_scheme_provider.dart';
 import 'core/platform/error_log.dart';
+import 'core/platform/logged_async_value.dart';
 import 'core/router/app_router.dart';
 import 'core/settings/app_settings.dart';
 import 'core/settings/app_settings_provider.dart';
@@ -122,7 +123,7 @@ class _NowPillAppState extends ConsumerState<NowPillApp> {
   @override
   Widget build(BuildContext context) {
     final settingsAsync = ref.watch(appSettingsProvider);
-    final settings = settingsAsync.value ?? const AppSettings();
+    final settings = settingsAsync.loggedValue ?? const AppSettings();
 
     // Minimal splash while preferences load, so the first real frame already
     // has the correct theme/motion instead of flashing defaults. The splash

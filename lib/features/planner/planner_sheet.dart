@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/app_format.dart';
 import '../../core/l10n/locale_week_start.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../data/db/app_database.dart';
@@ -87,7 +88,8 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
     final today = dateOnly(DateTime.now());
     final monthStart = _monthStart(selectedDay);
 
-    final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+    final habits =
+        ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
     bool hasActivity(DateTime day) =>
         habits.any((habit) => habitIsDueOn(habit, day));
 

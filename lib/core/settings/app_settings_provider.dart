@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../domain/habit_ordering.dart';
 import '../../domain/update_checker.dart';
 import 'app_settings.dart';
@@ -213,5 +214,5 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
 /// Convenience accessor: current settings, or defaults while loading.
 @Riverpod(keepAlive: true)
 AppSettings currentSettings(Ref ref) {
-  return ref.watch(appSettingsProvider).value ?? const AppSettings();
+  return ref.watch(appSettingsProvider).loggedValue ?? const AppSettings();
 }

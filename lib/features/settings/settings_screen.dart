@@ -11,6 +11,7 @@ import '../../core/format/app_format.dart';
 import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/layout/two_pane.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/settings/app_settings_provider.dart';
@@ -217,8 +218,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// Human-readable scope summary for a vacation card.
   String _scopeSummary(VacationPeriod period, List<VacationScope> scopes) {
-    final routines = ref.read(allRoutinesProvider).value ?? const <Routine>[];
-    final habits = ref.read(activeHabitsProvider).value ?? const <Habit>[];
+    final routines =
+        ref.read(allRoutinesProvider).loggedValue ?? const <Routine>[];
+    final habits =
+        ref.read(activeHabitsProvider).loggedValue ?? const <Habit>[];
     final names = <String>[];
     for (final scope in scopes) {
       if (scope.periodUuid != period.uuid) continue;
@@ -459,9 +462,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
     final version = ref.watch(packageInfoProvider).value?.version ?? '0.0.0';
     final vacations =
-        ref.watch(vacationPeriodsProvider).value ?? const <VacationPeriod>[];
+        ref.watch(vacationPeriodsProvider).loggedValue ??
+        const <VacationPeriod>[];
     final scopes =
-        ref.watch(vacationScopesProvider).value ?? const <VacationScope>[];
+        ref.watch(vacationScopesProvider).loggedValue ??
+        const <VacationScope>[];
 
     return Scaffold(
       appBar: M3EAppBar.top(

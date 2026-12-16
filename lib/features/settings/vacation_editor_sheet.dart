@@ -3,6 +3,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/section_label.dart';
 import '../../data/db/app_database.dart';
@@ -74,7 +75,7 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
         initialEndDate: _end,
       ),
     );
-    if (picked == null || !picked.isComplete) return;
+    if (!mounted || picked == null || !picked.isComplete) return;
     setState(() {
       _start = picked.start;
       _end = picked.end!;
@@ -130,8 +131,10 @@ class VacationEditorFormState extends ConsumerState<VacationEditorForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = M3ETheme.of(context);
-    final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
-    final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+    final routines =
+        ref.watch(allRoutinesProvider).loggedValue ?? const <Routine>[];
+    final habits =
+        ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
 
     return ListView(
       shrinkWrap: true,

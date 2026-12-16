@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../data/habit_schedules.dart';
@@ -41,7 +42,7 @@ final allHabitsProvider = StreamProvider<List<Habit>>((ref) {
 
 /// Archived habits only, most recent first, reactive.
 final archivedHabitsProvider = Provider<List<Habit>>((ref) {
-  final archived = (ref.watch(allHabitsProvider).value ?? const <Habit>[])
+  final archived = (ref.watch(allHabitsProvider).loggedValue ?? const <Habit>[])
       .where((habit) => habit.archivedAt != null)
       .toList();
   archived.sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
@@ -89,7 +90,7 @@ final neutralDaysProvider = Provider.family<Set<String>, PausedDaysKey>((
   key,
 ) {
   final paused = ref.watch(pausedDaysProvider(key));
-  final skips = ref.watch(allSkipsProvider).value ?? const <HabitSkip>[];
+  final skips = ref.watch(allSkipsProvider).loggedValue ?? const <HabitSkip>[];
   return {
     ...paused,
     for (final skip in skips)
@@ -119,14 +120,14 @@ final allFreezesProvider = StreamProvider<List<HabitFreeze>>((ref) {
 /// [habitProvider] once per habit: a list screen with N rows would otherwise
 /// open N separate queries for the same table.
 final habitsByIdProvider = Provider<Map<int, Habit>>((ref) {
-  final habits = ref.watch(allHabitsProvider).value ?? const <Habit>[];
+  final habits = ref.watch(allHabitsProvider).loggedValue ?? const <Habit>[];
   return {for (final habit in habits) habit.id: habit};
 });
 
 /// All check-ins grouped by habit id, reactive.
 final checkinsByHabitProvider = Provider<Map<int, List<HabitCheckin>>>((ref) {
   return _groupByHabit(
-    ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[],
+    ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[],
     (checkin) => checkin.habitId,
   );
 });
@@ -134,7 +135,7 @@ final checkinsByHabitProvider = Provider<Map<int, List<HabitCheckin>>>((ref) {
 /// All manual freezes grouped by habit id, reactive.
 final freezesByHabitProvider = Provider<Map<int, List<HabitFreeze>>>((ref) {
   return _groupByHabit(
-    ref.watch(allFreezesProvider).value ?? const <HabitFreeze>[],
+    ref.watch(allFreezesProvider).loggedValue ?? const <HabitFreeze>[],
     (freeze) => freeze.habitId,
   );
 });
@@ -142,7 +143,7 @@ final freezesByHabitProvider = Provider<Map<int, List<HabitFreeze>>>((ref) {
 /// All relapses grouped by habit id, reactive.
 final relapsesByHabitProvider = Provider<Map<int, List<HabitRelapse>>>((ref) {
   return _groupByHabit(
-    ref.watch(allRelapsesProvider).value ?? const <HabitRelapse>[],
+    ref.watch(allRelapsesProvider).loggedValue ?? const <HabitRelapse>[],
     (relapse) => relapse.habitId,
   );
 });
@@ -185,9 +186,10 @@ final pausedDaysProvider = Provider.family<Set<String>, PausedDaysKey>((
   key,
 ) {
   final periods =
-      ref.watch(vacationPeriodsProvider).value ?? const <VacationPeriod>[];
+      ref.watch(vacationPeriodsProvider).loggedValue ??
+      const <VacationPeriod>[];
   final scopes =
-      ref.watch(vacationScopesProvider).value ?? const <VacationScope>[];
+      ref.watch(vacationScopesProvider).loggedValue ?? const <VacationScope>[];
   return vacation_domain.resolvePausedDates(
     periods: periods.map((p) => p.domainPeriod),
     scopes: scopes.map((s) => s.domainScope),
@@ -200,7 +202,7 @@ final pausedDaysProvider = Provider.family<Set<String>, PausedDaysKey>((
 
 /// Habit ids paused **today**. Used by Today, Stats, and reminders.
 final pausedTodayHabitIdsProvider = Provider<Set<int>>((ref) {
-  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
   final now = ref.watch(nowProvider);
   return {
     for (final habit in habits)
@@ -378,7 +380,8 @@ final habitPartnerProvider =
     Provider.family<({String name, double lift})?, int>((ref, habitId) {
       final habit = ref.watch(habitsByIdProvider)[habitId];
       if (habit == null || habit.kind == HabitKind.quit) return null;
-      final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+      final habits =
+          ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
       final checkinsByHabit = ref.watch(checkinsByHabitProvider);
       final ownDone = {
         for (final c in checkinsByHabit[habitId] ?? const <HabitCheckin>[])

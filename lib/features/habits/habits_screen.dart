@@ -8,6 +8,7 @@ import '../../core/layout/window_size_builder.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_press.dart';
 import '../../core/motion/spring_switcher.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
 import '../../core/settings/app_settings_provider.dart';
@@ -140,7 +141,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final repo = ref.read(habitRepositoryProvider);
     final today = formatDate(DateTime.now());
     for (final habit
-        in ref.watch(activeHabitsProvider).value ?? const <Habit>[]) {
+        in ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[]) {
       if (!_selected.contains(habit.id)) continue;
       if (habit.kind == HabitKind.quit) continue;
       await repo.checkIn(habit.id, today, amount: habit.targetAmount);
@@ -172,7 +173,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   Future<void> _bulkMove() async {
     final l10n = AppLocalizations.of(context);
-    final routines = ref.read(allRoutinesProvider).value ?? const <Routine>[];
+    final routines =
+        ref.read(allRoutinesProvider).loggedValue ?? const <Routine>[];
     if (routines.isEmpty) {
       M3ESnackbar.show(context, message: l10n.bulkNoRoutines);
       return;
@@ -229,8 +231,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final ref = this.ref;
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
-    final habits = ref.watch(activeHabitsProvider).value ?? const [];
-    final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
+    final habits = ref.watch(activeHabitsProvider).loggedValue ?? const [];
+    final routines =
+        ref.watch(allRoutinesProvider).loggedValue ?? const <Routine>[];
     final filter = ref.watch(routineFilterProvider);
     final viewMode = ref.watch(habitsViewModeProvider);
     // Bulk selection needs the list cards' long-press affordances, so it

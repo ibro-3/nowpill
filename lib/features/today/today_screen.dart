@@ -12,6 +12,7 @@ import '../../core/motion/ambient_loops.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/platform/haptics.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_query.dart';
 import '../../core/theme/app_colors.dart';
@@ -134,8 +135,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   ) {
     final l10n = AppLocalizations.of(context);
     if (period == null || period.allHabits) return l10n.vacationBanner;
-    final routines = ref.read(allRoutinesProvider).value ?? const <Routine>[];
-    final habits = ref.read(activeHabitsProvider).value ?? const <Habit>[];
+    final routines =
+        ref.read(allRoutinesProvider).loggedValue ?? const <Routine>[];
+    final habits =
+        ref.read(activeHabitsProvider).loggedValue ?? const <Habit>[];
     final names = <String>[];
     for (final scope in scopes) {
       if (scope.periodUuid != period.uuid) continue;
@@ -458,9 +461,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final interactive = ref.watch(isViewingTodayProvider);
     final vm = ref.watch(todayViewModelProvider);
     final periods =
-        ref.watch(vacationPeriodsProvider).value ?? const <VacationPeriod>[];
+        ref.watch(vacationPeriodsProvider).loggedValue ??
+        const <VacationPeriod>[];
     final scopes =
-        ref.watch(vacationScopesProvider).value ?? const <VacationScope>[];
+        ref.watch(vacationScopesProvider).loggedValue ??
+        const <VacationScope>[];
     final todayKey = formatDate(selectedDay);
     final activePeriod = periods.cast<VacationPeriod?>().firstWhere(
       (p) =>
@@ -470,7 +475,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       orElse: () => null,
     );
     final onVacation = activePeriod != null;
-    final allHabits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+    final allHabits =
+        ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
     final pausedIds = ref.watch(pausedTodayHabitIdsProvider);
     final pausedHabits = allHabits
         .where((h) => pausedIds.contains(h.id))

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../data/habit_schedules.dart';
@@ -40,9 +41,9 @@ typedef YearShareData = ({
 /// This calendar year's check-ins, active days, and best streak across
 /// active habits — everything the share card renders, derived live.
 final yearShareDataProvider = Provider<YearShareData>((ref) {
-  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
   final checkins =
-      ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
+      ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[];
   final year = ref.watch(nowProvider).year;
   final prefix = '$year-';
   final inYear = [
@@ -66,9 +67,9 @@ final yearShareDataProvider = Provider<YearShareData>((ref) {
 /// Habits due today, not yet done, whose streak is plausibly at risk:
 /// well past their usual completion hour with a streak to lose.
 final streakRisksProvider = Provider<List<StreakRisk>>((ref) {
-  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
   final checkins =
-      ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
+      ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[];
   final pausedIds = ref.watch(pausedTodayHabitIdsProvider);
   final now = ref.watch(nowProvider);
   final vm = computeTodayViewModel(
@@ -97,12 +98,13 @@ final streakRisksProvider = Provider<List<StreakRisk>>((ref) {
 /// The Stats dashboard's derived view model: 30-day trend, weekly summary,
 /// and streak leaderboard — all reactive.
 final statsViewModelProvider = Provider<StatsViewModel>((ref) {
-  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
   final checkins =
-      ref.watch(allCheckinsProvider).value ?? const <HabitCheckin>[];
+      ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[];
   final relapses =
-      ref.watch(allRelapsesProvider).value ?? const <HabitRelapse>[];
-  final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
+      ref.watch(allRelapsesProvider).loggedValue ?? const <HabitRelapse>[];
+  final routines =
+      ref.watch(allRoutinesProvider).loggedValue ?? const <Routine>[];
   final range = ref.watch(statsRangeProvider);
 
   final now = ref.watch(nowProvider);

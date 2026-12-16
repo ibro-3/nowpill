@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/l10n/service_strings.dart';
+import '../../core/platform/error_log.dart';
 import '../../domain/reminder_planner.dart';
 import 'notification_action_handler.dart';
 
@@ -199,14 +200,20 @@ class NotificationService {
   Future<void> cancel(int id) async {
     try {
       await _plugin.cancel(id: id);
-    } catch (_) {}
+    } catch (error, stack) {
+      // A failed cancel must not break the caller, but it is a real platform
+      // error: keep it in the diagnostics log instead of dropping it.
+      ErrorLog.instance.record(error, stack);
+    }
   }
 
   /// Cancels every pending reminder.
   Future<void> cancelAll() async {
     try {
       await _plugin.cancelAll();
-    } catch (_) {}
+    } catch (error, stack) {
+      ErrorLog.instance.record(error, stack);
+    }
   }
 
   /// Shows a notification immediately (used for manual-fire verification and

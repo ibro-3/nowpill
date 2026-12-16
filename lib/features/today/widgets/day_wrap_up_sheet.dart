@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/layout/adaptive_sheet.dart';
 import '../../../core/motion/spring_entrance.dart';
+import '../../../core/platform/logged_async_value.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/app_surfaces.dart';
@@ -128,7 +129,8 @@ class _DayWrapUpSheetState extends ConsumerState<DayWrapUpSheet> {
     final risks = ref.watch(streakRisksProvider);
     final risk = risks.isEmpty ? null : risks.first;
 
-    final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
+    final habits =
+        ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
     final now = widget.now ?? DateTime.now();
     final tomorrow = nextDay(now);
     final tomorrowKey = formatDate(tomorrow);

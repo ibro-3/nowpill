@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/search.dart';
 import '../chat/chat_providers.dart';
@@ -35,8 +36,9 @@ final searchResultsProvider = Provider<SearchResults>((ref) {
   final query = ref.watch(searchQueryProvider);
   if (query.trim().isEmpty) return const SearchResults();
 
-  final habits = ref.watch(activeHabitsProvider).value ?? const <Habit>[];
-  final notes = ref.watch(allChatNotesProvider).value ?? const <ChatNote>[];
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
+  final notes =
+      ref.watch(allChatNotesProvider).loggedValue ?? const <ChatNote>[];
 
   return SearchResults(
     habits: habits

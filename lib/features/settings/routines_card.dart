@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../data/db/app_database.dart';
@@ -20,7 +21,8 @@ class RoutinesCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final routines = ref.watch(allRoutinesProvider).value ?? const <Routine>[];
+    final routines =
+        ref.watch(allRoutinesProvider).loggedValue ?? const <Routine>[];
 
     return SettingsCard(
       theme: theme,

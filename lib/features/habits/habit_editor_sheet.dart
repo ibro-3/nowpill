@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
 import '../../core/motion/spring_press.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/chip_hit_area.dart';
@@ -160,7 +161,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
       firstDate: DateTime(now.year - 20),
       lastDate: now,
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     setState(() {
       _quitDate = DateTime(picked.year, picked.month, picked.day);
     });
@@ -174,7 +175,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 10),
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     setState(() {
       _endDate = DateTime(picked.year, picked.month, picked.day);
     });
@@ -186,7 +187,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
       context,
       initialTime: M3ETime(hour: local?.hour ?? 9, minute: local?.minute ?? 0),
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     final now = DateTime.now();
     setState(() {
       _reminderTime = DateTime(
@@ -412,7 +413,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 ),
                 const SizedBox(width: 8),
                 for (final other
-                    in ref.watch(activeHabitsProvider).value ?? const <Habit>[])
+                    in ref.watch(activeHabitsProvider).loggedValue ??
+                        const <Habit>[])
                   if (other.id != widget.habit?.id)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),

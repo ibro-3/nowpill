@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/platform/logged_async_value.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import 'chat_view_model.dart';
@@ -39,7 +40,7 @@ final chatHistoryNotesProvider = StreamProvider<List<ChatNote>>((ref) {
 /// Day-grouped stream derived from the reactive note list.
 final chatViewModelProvider = Provider<ChatViewModel>((ref) {
   return computeChatViewModel(
-    ref.watch(chatHistoryNotesProvider).value ?? const [],
+    ref.watch(chatHistoryNotesProvider).loggedValue ?? const [],
   );
 });
 

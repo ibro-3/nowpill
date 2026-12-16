@@ -4,6 +4,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/container_transform.dart';
+import '../../core/platform/logged_async_value.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/rolling_number.dart';
@@ -88,7 +89,8 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
         return;
       }
       final relapses =
-          ref.read(habitRelapsesProvider(widget.habitId)).value ?? const [];
+          ref.read(habitRelapsesProvider(widget.habitId)).loggedValue ??
+          const [];
       final existing = relapses.where((r) => r.date == key).firstOrNull;
       if (existing != null) {
         await repo.removeRelapse(widget.habitId, key);
@@ -105,10 +107,10 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     }
 
     final checkins =
-        ref.read(habitCheckinsProvider(widget.habitId)).value ?? const [];
+        ref.read(habitCheckinsProvider(widget.habitId)).loggedValue ?? const [];
     // Tapping a skipped day unskips it.
     final skips =
-        ref.read(habitSkipsProvider(widget.habitId)).value ?? const [];
+        ref.read(habitSkipsProvider(widget.habitId)).loggedValue ?? const [];
     if (skips.any((s) => s.date == key)) {
       await repo.unskipDay(widget.habitId, key);
       return;
@@ -312,9 +314,11 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     final usualHour = ref.watch(habitUsualHourProvider(widget.habitId));
     final averageMood = ref.watch(habitAverageMoodProvider(widget.habitId));
     final checkins =
-        ref.watch(habitCheckinsProvider(widget.habitId)).value ?? const [];
+        ref.watch(habitCheckinsProvider(widget.habitId)).loggedValue ??
+        const [];
     final relapses =
-        ref.watch(habitRelapsesProvider(widget.habitId)).value ?? const [];
+        ref.watch(habitRelapsesProvider(widget.habitId)).loggedValue ??
+        const [];
     final paused = ref.watch(
       neutralDaysProvider((
         start: habit.createdAt.toLocal(),
