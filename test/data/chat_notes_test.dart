@@ -300,4 +300,20 @@ void main() {
       await db.close();
     });
   });
+
+  group('bounded history', () {
+    test('watchAll(limit) streams only the newest notes', () async {
+      final db = createTestDatabase();
+      addTearDown(db.close);
+      final repo = ChatRepository(db);
+      for (var i = 0; i < 60; i++) {
+        await repo.create('note $i');
+      }
+      final page = await repo.watchAll(limit: 10).first;
+      expect(page, hasLength(10));
+      expect(page.map((n) => n.body).toSet(), {
+        for (var i = 50; i < 60; i++) 'note $i',
+      });
+    });
+  });
 }

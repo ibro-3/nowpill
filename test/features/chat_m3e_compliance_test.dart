@@ -79,7 +79,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          allChatNotesProvider.overrideWith((ref) => Stream.value([note])),
+          chatHistoryNotesProvider.overrideWith((ref) => Stream.value([note])),
           // The mic only exists on mobile; offer it here so the 48dp target
           // can be measured without faking a target platform.
           voiceMemoAvailableProvider.overrideWithValue(true),

@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/features/chat/chat_providers.dart';
 import 'package:nowpill/features/chat/chat_view_model.dart';
 import 'package:nowpill/l10n/generated/app_localizations_en.dart';
 
@@ -40,6 +42,14 @@ void main() {
       note(1, DateTime(2026, 11, 24, 23, 59)),
     ]);
     expect(vm.groups.map((g) => g.dateKey), ['2026-11-24', '2026-11-25']);
+  });
+
+  test('mounted history grows one page at a time', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(chatHistorySizeProvider), chatPageSize);
+    container.read(chatHistorySizeProvider.notifier).loadOlder();
+    expect(container.read(chatHistorySizeProvider), chatPageSize * 2);
   });
 
   group('chatDayLabel', () {

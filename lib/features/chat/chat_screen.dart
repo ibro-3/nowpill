@@ -58,6 +58,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Timer? _highlightTimer;
   bool _didInitialScroll = false;
 
+  /// Scroll extent captured when a page of older notes was requested, so the
+  /// viewport can stay on the same note once they arrive.
+  double? _loadAnchor;
+
   /// The stopped recording waiting for Send or Discard.
   _VoiceDraft? _draft;
 
@@ -88,7 +92,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final hasText = _controller.text.trim().isNotEmpty;
       if (hasText != _hasText && mounted) setState(() => _hasText = hasText);
     });
-    _didInitialScroll = ref.read(allChatNotesProvider).hasValue;
+    _didInitialScroll = ref.read(chatHistoryNotesProvider).hasValue;
+    _scroll.addListener(_maybeLoadOlder);
     _scheduleScrollToBottom(animate: false);
     // Voice audio is device-local and never deleted with a note (undo must
     // restore a playable memo), so orphaned files are swept on load.
@@ -633,6 +638,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  /// Flattened list rows: a heading row (note == null) or a note row.
+  List<(ChatDayGroup, ChatNote?)> _rowsOf(ChatViewModel vm) => [
+    for (final group in vm.groups) ...[
+      (group, null),
+      for (final note in group.notes) (group, note),
+    ],
+  ];
+
+  /// Grows the mounted history when the list reaches its oldest loaded note.
+  /// The stream is newest-first while the list is oldest-first, so older notes
+  /// are above: a position near zero asks for the next page. The loaded-count
+  /// guard stops repeated scroll notifications from stacking pages.
+  void _maybeLoadOlder() {
+    if (!_scroll.hasClients) return;
+    if (_scroll.position.pixels > 120) return;
+    final loaded = ref.read(chatHistoryNotesProvider).value?.length ?? 0;
+    if (loaded < ref.read(chatHistorySizeProvider)) return;
+    _loadAnchor = _scroll.position.maxScrollExtent;
+    ref.read(chatHistorySizeProvider.notifier).loadOlder();
+  }
+
   String _dayLabel(ChatDayGroup group, AppLocalizations l10n, DateTime now) {
     return chatDayLabel(
       dateKey: group.dateKey,
@@ -648,6 +674,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final vm = ref.watch(chatViewModelProvider);
     final canRecordVoice = ref.watch(voiceMemoAvailableProvider);
     final now = ref.watch(nowProvider);
+    final rows = _rowsOf(vm);
     final byUuid = {
       for (final group in vm.groups)
         for (final note in group.notes) note.uuid: note,
@@ -658,11 +685,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     // The stream arrives asynchronously: keep the newest note in view the
     // first time data lands, without fighting the user afterwards.
-    ref.listen(allChatNotesProvider, (previous, next) {
+    ref.listen(chatHistoryNotesProvider, (previous, next) {
       if (next.hasValue && !_didInitialScroll) {
         _didInitialScroll = true;
         _scheduleScrollToBottom();
+        return;
       }
+      // Older notes were prepended above the viewport: keep the reader on the
+      // note they were looking at instead of letting the content jump.
+      final anchor = _loadAnchor;
+      final grew = (next.value?.length ?? 0) > (previous?.value?.length ?? 0);
+      if (anchor == null || !grew) return;
+      _loadAnchor = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        final delta = _scroll.position.maxScrollExtent - anchor;
+        if (delta > 0) _scroll.jumpTo(_scroll.offset + delta);
+      });
     });
 
     return Scaffold(
@@ -687,45 +726,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         constraints: BoxConstraints(
                           maxWidth: size.isWide ? 640 : double.infinity,
                         ),
-                        child: ListView(
+                        child: ListView.builder(
                           controller: _scroll,
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                          children: [
-                            for (final group in vm.groups) ...[
-                              ChatDateHeading(
+                          itemCount: rows.length,
+                          itemBuilder: (context, index) {
+                            final (group, note) = rows[index];
+                            if (note == null) {
+                              return ChatDateHeading(
                                 label: _dayLabel(group, l10n, now),
-                              ),
-                              for (final note in group.notes)
-                                SpringEntrance(
-                                  key: ValueKey('chat-note-${note.id}'),
-                                  // M3 publishes no stagger values: notes appear
-                                  // together rather than in a choreographed cascade.
-                                  staggerStep: Duration.zero,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: NoteCard(
-                                      key: _bubbleKey(note.uuid),
-                                      note: note,
-                                      parent: note.parentUuid == null
-                                          ? null
-                                          : byUuid[note.parentUuid],
-                                      highlighted:
-                                          _highlightedUuid == note.uuid,
-                                      onTapParent:
-                                          byUuid[note.parentUuid] == null
-                                          ? null
-                                          : () => _openParent(
-                                              byUuid[note.parentUuid]!,
-                                            ),
-                                      onLongPress: () => _showNoteActions(note),
-                                      onReply: () =>
-                                          setState(() => _replyTo = note),
-                                      onOpenLink: _openLink,
-                                    ),
-                                  ),
+                              );
+                            }
+                            return SpringEntrance(
+                              key: ValueKey('chat-note-${note.id}'),
+                              // M3 publishes no stagger values: notes appear
+                              // together rather than in a choreographed cascade.
+                              staggerStep: Duration.zero,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: NoteCard(
+                                  key: _bubbleKey(note.uuid),
+                                  note: note,
+                                  parent: note.parentUuid == null
+                                      ? null
+                                      : byUuid[note.parentUuid],
+                                  highlighted: _highlightedUuid == note.uuid,
+                                  onTapParent: byUuid[note.parentUuid] == null
+                                      ? null
+                                      : () =>
+                                            _openParent(byUuid[note.parentUuid]!),
+                                  onLongPress: () => _showNoteActions(note),
+                                  onReply: () => setState(() => _replyTo = note),
+                                  onOpenLink: _openLink,
                                 ),
-                            ],
-                          ],
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),

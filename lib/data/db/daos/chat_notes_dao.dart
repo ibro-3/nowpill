@@ -12,11 +12,19 @@ class ChatNotesDao extends DatabaseAccessor<AppDatabase>
   ChatNotesDao(super.db);
 
   /// Newest first, so the stream reads like a conversation.
-  Stream<List<ChatNote>> watchAll() {
-    return (select(chatNotes)..orderBy([
-          (n) => OrderingTerm(expression: n.createdAt, mode: OrderingMode.desc),
-        ]))
-        .watch();
+  ///
+  /// [limit] bounds how much history is mounted at once; the chat screen
+  /// grows it as the user scrolls toward the oldest note.
+  Stream<List<ChatNote>> watchAll({int? limit}) {
+    final query = select(chatNotes)
+      ..orderBy([
+        (n) => OrderingTerm(expression: n.createdAt, mode: OrderingMode.desc),
+        // Ties on the timestamp (notes sent in the same millisecond) need a
+        // stable order, or a LIMITed page can skip or repeat rows.
+        (n) => OrderingTerm(expression: n.id, mode: OrderingMode.desc),
+      ]);
+    if (limit != null) query.limit(limit);
+    return query.watch();
   }
 
   Future<List<ChatNote>> getAll() => select(chatNotes).get();

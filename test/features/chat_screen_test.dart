@@ -216,8 +216,10 @@ void main() {
       await repo.create('note $i');
     }
     await boot(tester, db);
-    // The list is lazy: a 200-note stream must not build 200 bubbles.
+    // The list is lazy and the history is paged: a 200-note stream must not
+    // build 200 bubbles, and the oldest page is not even mounted yet.
     expect(find.byType(NoteCard).evaluate().length, lessThan(60));
+    expect(find.text('note 0'), findsNothing);
     await cleanup(tester, db);
   });
 

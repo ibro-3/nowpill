@@ -7,16 +7,40 @@ import '../../data/repositories/providers.dart';
 import 'chat_view_model.dart';
 import 'voice/voice_memo_service.dart';
 
-/// All chat notes, newest first. Hand-written because riverpod_generator
-/// cannot resolve Drift's part-file row classes (see m3e_spike_decision.md).
+/// All chat notes, newest first (search needs the whole history).
+/// Hand-written because riverpod_generator cannot resolve Drift's part-file
+/// row classes (see m3e_spike_decision.md).
 final allChatNotesProvider = StreamProvider<List<ChatNote>>((ref) {
   return ref.watch(chatRepositoryProvider).watchAll();
+});
+
+/// How many notes the chat stream mounts at once.
+const chatPageSize = 50;
+
+/// Mounted history size: grows by [chatPageSize] when the user scrolls to the
+/// oldest loaded note.
+class ChatHistorySizeNotifier extends Notifier<int> {
+  @override
+  int build() => chatPageSize;
+
+  void loadOlder() => state += chatPageSize;
+}
+
+final chatHistorySizeProvider =
+    NotifierProvider<ChatHistorySizeNotifier, int>(
+      ChatHistorySizeNotifier.new,
+    );
+
+/// The chat stream, bounded to the mounted history size.
+final chatHistoryNotesProvider = StreamProvider<List<ChatNote>>((ref) {
+  final limit = ref.watch(chatHistorySizeProvider);
+  return ref.watch(chatRepositoryProvider).watchAll(limit: limit);
 });
 
 /// Day-grouped stream derived from the reactive note list.
 final chatViewModelProvider = Provider<ChatViewModel>((ref) {
   return computeChatViewModel(
-    ref.watch(allChatNotesProvider).value ?? const [],
+    ref.watch(chatHistoryNotesProvider).value ?? const [],
   );
 });
 
