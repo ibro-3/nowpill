@@ -7,6 +7,7 @@ output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 output-dir: lib/l10n/generated
 nullable-getter: false
-# Fail CI on missing translations once another locale is added; today EN/ES
-# are at full parity and this file stays empty.
+# gen-l10n lists keys missing from a locale here. Four locales ship (en, es,
+# pt, ar); values identical to English are not listed, so
+# test/core/l10n_readiness_test.dart diffs the ARBs themselves.
 untranslated-messages-file: lib/l10n/untranslated.json

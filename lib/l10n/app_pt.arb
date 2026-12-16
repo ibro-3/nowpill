@@ -25,7 +25,6 @@
   "delete": "Excluir",
   "undo": "Desfazer",
   "undoDeleted": "Excluído",
-  "selectItems": "Selecionar itens",
   "bulkSelected": "{count} selecionados",
   "bulkArchive": "Arquivar",
   "bulkMoveToRoutine": "Mover para rotina",
@@ -40,7 +39,6 @@
       }
     }
   },
-  "bulkComplete": "Concluir",
   "bulkCheckIn": "Registrar",
   "bulkDelete": "Excluir",
   "selectAll": "Selecionar todos",
@@ -258,7 +256,6 @@
   "freezeAutoDesc": "As fichas protegem automaticamente um dia perdido.",
   "freezeManualDesc": "Você escolhe quando gastar uma ficha em um dia perdido.",
   "addHabit": "Adicionar hábito",
-  "habitsEmpty": "Nenhum hábito ainda. Toque + para criar sua primeira sequência.",
   "habitsEmptyActive": "Nenhum hábito ativo ainda.",
   "emptyHabitsTitle": "Um lugar para o que importa",
   "emptyHabitsBody": "Seus hábitos vão morar aqui. Toque em + para adicionar o primeiro.",
@@ -327,7 +324,6 @@
   "freeze": "Proteger",
   "backfill": "Registrar",
   "statsEmpty": "Ainda sem atividade. Conclua um hábito e suas estatísticas aparecerão aqui.",
-  "statsLast30Days": "Últimos 30 dias",
   "statsWeeklySummary": "Resumo semanal",
   "statsStreakLeaderboard": "Ranking de sequências",
   "statsSameAsLastWeek": "igual à semana passada",
@@ -398,7 +394,6 @@
   "iosPrimingBody": "O NowPill pode lembrar você dos hábitos nos horários que escolher. Toque em Continuar para permitir notificações — você pode mudar isso quando quiser nos Ajustes do sistema.",
   "testNotificationSent": "Notificação de teste enviada.",
   "testNotificationFailed": "Não foi possível enviar a notificação de teste.",
-  "notificationsBlocked": "As notificações estão bloqueadas. Permita-as nas configurações do navegador e tente de novo.",
   "testReminderBody": "Este é um lembrete de teste. Suas notificações estão funcionando!",
   "settingsData": "Dados",
   "backupRestore": "Backup e restauração",
@@ -480,7 +475,6 @@
   "syncTitle": "Sincronização por pasta",
   "syncDesc": "Mantenha os dispositivos sincronizados por uma pasta que você escolhe (Syncthing, Dropbox, iCloud Drive…). Sem conta, sem servidor — os arquivos continuam seus.",
   "syncEnable": "Ativar sincronização",
-  "syncFolder": "Pasta de sincronização",
   "syncNoFolder": "Nenhuma pasta escolhida",
   "syncChooseFolder": "Escolher pasta",
   "syncChangeFolder": "Trocar pasta",
@@ -504,7 +498,6 @@
       }
     }
   },
-  "syncNever": "nunca",
   "syncDeviceId": "Este dispositivo: {id}",
   "@syncDeviceId": {
     "placeholders": {
@@ -561,24 +554,8 @@
     }
   },
   "editAmount": "Editar a quantidade",
-  "addAmount": "Registrar mais um para {name}",
-  "@addAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "removeAmount": "Remover um de {name}",
   "@removeAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "completeGoal": "Concluir a meta de {name}",
-  "@completeGoal": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -627,7 +604,6 @@
   "starterWater": "Beber água",
   "starterMove": "Mover por 10 minutos",
   "starterRead": "Ler algumas páginas",
-  "onboardingSeeded": "Hábitos iniciais adicionados.",
   "statsWeeklyReview": "Revisão semanal",
   "reviewDone": "registros na semana passada",
   "reviewBest": "Melhor sequência",
@@ -706,12 +682,9 @@
   "relapseBody": "Isso reinicia sua sequência atual. Sua melhor sequência é mantida, e você pode remover o registro depois.",
   "relapseNote": "O que aconteceu? (opcional)",
   "relapseLogged": "Recaída registrada.",
-  "relapseRemoved": "Recaída removida.",
   "settingsVacation": "Férias",
   "vacationDescription": "Dias de folga planejados pausam seus hábitos sem quebrar sequências ou gastar fichas.",
   "vacationAdd": "Planejar férias",
-  "vacationStart": "Início",
-  "vacationEnd": "Fim",
   "vacationPeriod": "{start} – {end}",
   "@vacationPeriod": {
     "placeholders": {
@@ -723,28 +696,10 @@
       }
     }
   },
-  "vacationActive": "De férias até {date}",
-  "@vacationActive": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vacationBanner": "De férias — nada está pendente. Aproveite o descanso!",
-  "vacationBannerUntil": "De férias até {date} — nada está pendente.",
-  "@vacationBannerUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vacationSaved": "Férias planejadas.",
-  "vacationRemoved": "Férias removidas.",
   "vacationInvalid": "A data de fim deve ser igual ou posterior à data de início.",
   "vacationEmpty": "Nenhumas férias planejadas.",
-  "vacationManage": "Gerenciar",
   "todayPaused": "Pausado",
   "a11yHeatmapRelapsed": "Recaída",
   "a11yHeatmapPaused": "Pausado (férias)",
@@ -782,7 +737,6 @@
   "routinePickerHint": "Escolha a rotina à qual este hábito pertence.",
   "vacationScopeTitle": "Pausar quais hábitos?",
   "vacationAllHabits": "Todos os hábitos",
-  "vacationScoped": "Rotinas e hábitos selecionados",
   "vacationScopeHint": "Escolha pelo menos uma rotina ou um hábito.",
   "vacationEdit": "Editar férias",
   "vacationSummaryAll": "Pausando todos os hábitos",
@@ -815,7 +769,6 @@
   "shortcutsHelp": "Ctrl/⌘ + / — mostrar esta lista",
   "shortcutsClose": "Fechar",
   "vacationDates": "Datas das férias",
-  "newNote": "Nova nota",
   "statsLastNDays": "{days, plural, =1{Último 1 dia} other{Últimos {days} dias}}",
   "@statsLastNDays": {
     "placeholders": {
@@ -931,8 +884,6 @@
   "chatDelete": "Excluir nota",
   "chatDeleteTitle": "Excluir nota?",
   "chatDeleteBody": "Esta nota é removida permanentemente deste dispositivo e de qualquer dispositivo com que você sincronize.",
-  "chatEmptyTitle": "Um espaço para seus pensamentos",
-  "chatEmptyBody": "Envie notas curtas para você mesmo. Elas ficam no seu dispositivo e funcionam offline.",
   "emptyChatTitle": "Um cantinho tranquilo para suas ideias",
   "emptyChatBody": "Escreva uma nota curta para você. Ela fica no seu dispositivo e funciona sem conexão.",
   "chatWriteFirst": "Escreva sua primeira nota",
@@ -987,12 +938,8 @@
   "updateInstall": "Instalar",
   "updateDownloading": "Baixando atualização",
   "updateDownloaded": "Atualização baixada",
-  "updateOpenFolder": "Abrir pasta",
   "updateOpenReleases": "Abrir página de versões",
-  "updateUnknownSources": "Permita instalar apps para atualizar o NowPill",
   "updateOpenSettings": "Abrir configurações",
-  "updateNoAsset": "Nenhum download disponível para este dispositivo",
-  "updateNotes": "Notas da versão",
   "settingsPrivacy": "Privacidade",
   "privacyLock": "Bloqueio do app",
   "privacyLockDesc": "Exija o bloqueio do dispositivo (biometria, PIN ou padrão) quando o NowPill abrir ou voltar do segundo plano.",
@@ -1005,29 +952,10 @@
   "lockTitle": "Desbloquear o NowPill",
   "lockReason": "Use o bloqueio do dispositivo para continuar",
   "lockUnlock": "Desbloquear",
-  "lockRetry": "Tentar de novo",
   "lockFailed": "Não foi possível desbloquear. Tente de novo.",
   "lockCancelled": "O desbloqueio foi cancelado.",
   "lockLockedOut": "Muitas tentativas. Tente mais tarde.",
   "lockUnavailable": "O bloqueio de dispositivo não está disponível. Verifique as configurações do seu dispositivo.",
-  "milestoneTitle": "Sequência de {days} dias!",
-  "@milestoneTitle": {
-    "description": "Celebration banner when a habit reaches a streak milestone",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "milestoneBody": "{habitName} atingiu um marco — continue assim.",
-  "@milestoneBody": {
-    "description": "Supporting line for the streak milestone banner",
-    "placeholders": {
-      "habitName": {
-        "type": "String"
-      }
-    }
-  },
   "milestoneCeremonyTitle": "{days, plural, =1{Um dia de constância} other{{days} dias de constância}}",
   "milestoneCeremonyBody": "Você e {habit} construíram isto.",
   "wrapUpTitle": "Fechando o dia",

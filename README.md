@@ -116,11 +116,11 @@ Current release: **v0.50.0** (see `CHANGELOG.md`).
   Both live in Settings → Privacy and are off by default.
 - **Languages** — English, Spanish, Portuguese and Arabic with ICU plural
   forms, locale-aware dates/times and week start, and RTL-safe layout;
-  switchable live in Settings. Portuguese and Arabic ship as translation
-  scaffolds (core UI translated, remainder falls back to English and is
-  tracked for translators). Completeness and descriptions are CI-gated.
-- **Design** — Material 3 Expressive (`material_3_expressive` + `motor` +
-  `material_new_shapes`), Nunito emphasized type scale, Material You dynamic
+  switchable live in Settings. All four ship translated; values that are
+  identical to English by design (brand, endonyms, placeholder-only strings)
+  are marked in `doc/translations`. Completeness and descriptions are
+  CI-gated.
+- **Design** — Material 3 Expressive (`material_3_expressive` + `motor`), Nunito emphasized type scale, Material You dynamic
   color, spring-driven shape morphs on completion/selection, a slowly drifting
   and morphing ambient backdrop behind all tabs, spring-animated progress
   fills, and a reduce-motion mode (honors the OS accessibility setting).

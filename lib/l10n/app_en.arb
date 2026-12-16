@@ -25,7 +25,6 @@
   "delete": "Delete",
   "undo": "Undo",
   "undoDeleted": "Deleted",
-  "selectItems": "Select items",
   "bulkSelected": "{count} selected",
   "@bulkArchive": {
     "description": "Multi-select action that archives the selected habits"
@@ -68,7 +67,6 @@
       }
     }
   },
-  "bulkComplete": "Complete",
   "bulkCheckIn": "Check in",
   "bulkDelete": "Delete",
   "selectAll": "Select all",
@@ -119,24 +117,6 @@
   },
   "todayEmpty": "Nothing due today. Add a habit on the Habits tab, or enjoy the calm!",
   "allDoneBanner": "All done for today!",
-  "milestoneTitle": "{days}-day streak!",
-  "@milestoneTitle": {
-    "description": "Celebration banner when a habit reaches a streak milestone",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "milestoneBody": "{habitName} reached a milestone — keep it going.",
-  "@milestoneBody": {
-    "description": "Supporting line for the streak milestone banner",
-    "placeholders": {
-      "habitName": {
-        "type": "String"
-      }
-    }
-  },
   "milestoneCeremonyTitle": "{days, plural, =1{One day of showing up} other{{days} days of showing up}}",
   "@milestoneCeremonyTitle": {
     "description": "Headline of the milestone ceremony overlay, naming the streak length",
@@ -782,7 +762,6 @@
   "freezeAutoDesc": "Tokens automatically protect a missed day.",
   "freezeManualDesc": "You choose when to spend a token on a missed day.",
   "addHabit": "Add habit",
-  "habitsEmpty": "No habits yet. Tap + to build your first streak.",
   "habitsEmptyActive": "No active habits yet.",
   "emptyHabitsTitle": "A place for what matters",
   "@emptyHabitsTitle": {
@@ -892,7 +871,6 @@
   "freeze": "Freeze",
   "backfill": "Backfill",
   "statsEmpty": "No activity yet. Check off a habit and your stats will grow here.",
-  "statsLast30Days": "Last 30 days",
   "statsWeeklySummary": "Weekly summary",
   "statsStreakLeaderboard": "Streak leaderboard",
   "statsSameAsLastWeek": "same as last week",
@@ -975,7 +953,6 @@
   "iosPrimingBody": "NowPill can remind you about habits at the times you choose. Tap Continue to allow notifications — you can change this anytime in the system Settings.",
   "testNotificationSent": "Test notification sent.",
   "testNotificationFailed": "Could not send a test notification.",
-  "notificationsBlocked": "Notifications are blocked. Allow them in your browser settings, then try again.",
   "testReminderBody": "This is a test reminder. Your notifications are working!",
   "settingsData": "Data",
   "backupRestore": "Backup & restore",
@@ -1063,7 +1040,6 @@
   "syncTitle": "Folder sync",
   "syncDesc": "Keep devices in sync through a folder you choose (Syncthing, Dropbox, iCloud Drive…). No account, no server — files stay yours.",
   "syncEnable": "Enable sync",
-  "syncFolder": "Sync folder",
   "syncNoFolder": "No folder chosen",
   "syncChooseFolder": "Choose folder",
   "syncChangeFolder": "Change folder",
@@ -1087,7 +1063,6 @@
       }
     }
   },
-  "syncNever": "never",
   "syncDeviceId": "This device: {id}",
   "@syncDeviceId": {
     "placeholders": {
@@ -1183,24 +1158,8 @@
   "@editAmount": {
     "description": "Custom semantics action that opens the exact amount entry sheet for a measurable habit."
   },
-  "addAmount": "Log one more for {name}",
-  "@addAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "removeAmount": "Remove one for {name}",
   "@removeAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "completeGoal": "Complete the goal for {name}",
-  "@completeGoal": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1264,7 +1223,6 @@
   "starterWater": "Drink water",
   "starterMove": "Move for 10 minutes",
   "starterRead": "Read a few pages",
-  "onboardingSeeded": "Starter habits added.",
   "statsWeeklyReview": "Weekly review",
   "reviewDone": "check-ins last week",
   "reviewBest": "Best streak",
@@ -1343,12 +1301,9 @@
   "relapseBody": "This resets your current streak. Your best streak is kept, and you can remove the entry later.",
   "relapseNote": "What happened? (optional)",
   "relapseLogged": "Relapse logged.",
-  "relapseRemoved": "Relapse removed.",
   "settingsVacation": "Vacation",
   "vacationDescription": "Planned days off pause your habits without breaking streaks or spending freezes.",
   "vacationAdd": "Plan vacation",
-  "vacationStart": "Start",
-  "vacationEnd": "End",
   "vacationPeriod": "{start} – {end}",
   "@vacationPeriod": {
     "placeholders": {
@@ -1360,28 +1315,10 @@
       }
     }
   },
-  "vacationActive": "On vacation until {date}",
-  "@vacationActive": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vacationBanner": "On vacation — nothing is due. Enjoy your time off!",
-  "vacationBannerUntil": "On vacation until {date} — nothing is due.",
-  "@vacationBannerUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vacationSaved": "Vacation planned.",
-  "vacationRemoved": "Vacation removed.",
   "vacationInvalid": "The end date must be on or after the start date.",
   "vacationEmpty": "No vacation planned.",
-  "vacationManage": "Manage",
   "todayPaused": "Paused",
   "a11yHeatmapRelapsed": "Relapse",
   "a11yHeatmapPaused": "Paused (vacation)",
@@ -1419,7 +1356,6 @@
   "routinePickerHint": "Choose the routine this habit belongs to.",
   "vacationScopeTitle": "Pause which habits?",
   "vacationAllHabits": "All habits",
-  "vacationScoped": "Selected routines and habits",
   "vacationScopeHint": "Pick at least one routine or habit.",
   "vacationEdit": "Edit vacation",
   "vacationSummaryAll": "Pausing all habits",
@@ -1452,7 +1388,6 @@
   "shortcutsHelp": "Ctrl/⌘ + / — show this list",
   "shortcutsClose": "Close",
   "vacationDates": "Vacation dates",
-  "newNote": "New note",
   "statsLastNDays": "{days, plural, =1{Last 1 day} other{Last {days} days}}",
   "@statsLastNDays": {
     "placeholders": {
@@ -1568,8 +1503,6 @@
   "chatDelete": "Delete note",
   "chatDeleteTitle": "Delete note?",
   "chatDeleteBody": "This note is permanently removed from this device and any devices you sync with.",
-  "chatEmptyTitle": "A space for your thoughts",
-  "chatEmptyBody": "Send short notes to yourself. They stay on your device and work offline.",
   "emptyChatTitle": "A quiet corner for your thoughts",
   "@emptyChatTitle": {
     "description": "Title of the To me (chat) empty state"
@@ -1690,12 +1623,8 @@
   "updateInstall": "Install",
   "updateDownloading": "Downloading update",
   "updateDownloaded": "Update downloaded",
-  "updateOpenFolder": "Open folder",
   "updateOpenReleases": "Open releases page",
-  "updateUnknownSources": "Allow installing apps to update NowPill",
   "updateOpenSettings": "Open settings",
-  "updateNoAsset": "No download is available for this device",
-  "updateNotes": "Release notes",
   "settingsPrivacy": "Privacy",
   "privacyLock": "App lock",
   "privacyLockDesc": "Require your device lock (biometrics, PIN or pattern) when NowPill opens or returns from the background.",
@@ -1708,7 +1637,6 @@
   "lockTitle": "Unlock NowPill",
   "lockReason": "Use your device lock to continue",
   "lockUnlock": "Unlock",
-  "lockRetry": "Try again",
   "lockFailed": "Couldn't unlock. Try again.",
   "lockCancelled": "Unlock was cancelled.",
   "lockLockedOut": "Too many attempts. Try again later.",

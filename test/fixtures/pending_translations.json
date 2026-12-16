@@ -1,11 +1,24 @@
 {
+  "es": [
+    "amountProgress",
+    "appName",
+    "color",
+    "freezeManual",
+    "languageArabic",
+    "languageEnglish",
+    "languagePortuguese",
+    "languageSpanish",
+    "routineColorOption",
+    "timerPomodoro",
+    "unitDayShort",
+    "vacationPeriod"
+  ],
   "pt": [
     "amountProgress",
     "appName",
     "chatLinkSemantic",
     "freezeManual",
     "iconPet",
-    "insightTitle",
     "languageArabic",
     "languageEnglish",
     "languagePortuguese",

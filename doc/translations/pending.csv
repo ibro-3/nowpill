@@ -1,36 +1,36 @@
-locale,key,english,description,placeholders
-es,amountProgress,{done} / {target},,"done, target"
-es,appName,NowPill,,
-es,color,Color,,
-es,freezeManual,Manual,,
-es,languageArabic,العربية,Endonym for Arabic in the language picker,
-es,languageEnglish,English,,
-es,languagePortuguese,Português,Endonym for Portuguese in the language picker,
-es,languageSpanish,Español,,
-es,routineColorOption,Color {index},,index
-es,timerPomodoro,Pomodoro,Timer mode: alternating focus and rest phases,
-es,unitDayShort,d,,
-es,vacationPeriod,{start} – {end},,"end, start"
-pt,amountProgress,{done} / {target},,"done, target"
-pt,appName,NowPill,,
-pt,chatLinkSemantic,Link: {url},,url
-pt,freezeManual,Manual,,
-pt,iconPet,Pet,Label for the pet-care habit icon,
-pt,languageArabic,العربية,Endonym for Arabic in the language picker,
-pt,languageEnglish,English,,
-pt,languagePortuguese,Português,Endonym for Portuguese in the language picker,
-pt,languageSpanish,Español,,
-pt,monthJan,Jan,,
-pt,monthJul,Jul,,
-pt,monthJun,Jun,,
-pt,monthMar,Mar,,
-pt,monthNov,Nov,,
-pt,unitDayShort,d,,
-pt,vacationPeriod,{start} – {end},,"end, start"
-ar,amountProgress,{done} / {target},,"done, target"
-ar,appName,NowPill,,
-ar,languageArabic,العربية,Endonym for Arabic in the language picker,
-ar,languageEnglish,English,,
-ar,languagePortuguese,Português,Endonym for Portuguese in the language picker,
-ar,languageSpanish,Español,,
-ar,vacationPeriod,{start} – {end},,"end, start"
+locale,key,english,description,placeholders,intentional
+es,amountProgress,{done} / {target},,"done, target",yes
+es,appName,NowPill,,,yes
+es,color,Color,,,yes
+es,freezeManual,Manual,,,yes
+es,languageArabic,العربية,Endonym for Arabic in the language picker,,yes
+es,languageEnglish,English,,,yes
+es,languagePortuguese,Português,Endonym for Portuguese in the language picker,,yes
+es,languageSpanish,Español,,,yes
+es,routineColorOption,Color {index},,index,yes
+es,timerPomodoro,Pomodoro,Timer mode: alternating focus and rest phases,,yes
+es,unitDayShort,d,,,yes
+es,vacationPeriod,{start} – {end},,"end, start",yes
+pt,amountProgress,{done} / {target},,"done, target",yes
+pt,appName,NowPill,,,yes
+pt,chatLinkSemantic,Link: {url},,url,yes
+pt,freezeManual,Manual,,,yes
+pt,iconPet,Pet,Label for the pet-care habit icon,,yes
+pt,languageArabic,العربية,Endonym for Arabic in the language picker,,yes
+pt,languageEnglish,English,,,yes
+pt,languagePortuguese,Português,Endonym for Portuguese in the language picker,,yes
+pt,languageSpanish,Español,,,yes
+pt,monthJan,Jan,,,yes
+pt,monthJul,Jul,,,yes
+pt,monthJun,Jun,,,yes
+pt,monthMar,Mar,,,yes
+pt,monthNov,Nov,,,yes
+pt,unitDayShort,d,,,yes
+pt,vacationPeriod,{start} – {end},,"end, start",yes
+ar,amountProgress,{done} / {target},,"done, target",yes
+ar,appName,NowPill,,,yes
+ar,languageArabic,العربية,Endonym for Arabic in the language picker,,yes
+ar,languageEnglish,English,,,yes
+ar,languagePortuguese,Português,Endonym for Portuguese in the language picker,,yes
+ar,languageSpanish,Español,,,yes
+ar,vacationPeriod,{start} – {end},,"end, start",yes

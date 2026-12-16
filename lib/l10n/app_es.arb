@@ -25,7 +25,6 @@
   "delete": "Eliminar",
   "undo": "Deshacer",
   "undoDeleted": "Eliminado",
-  "selectItems": "Seleccionar elementos",
   "bulkSelected": "{count} seleccionados",
   "bulkArchive": "Archivar",
   "bulkMoveToRoutine": "Mover a rutina",
@@ -33,7 +32,6 @@
   "bulkArchived": "{count, plural, =1{1 hábito archivado} other{{count} hábitos archivados}}",
   "bulkMoved": "{count, plural, =1{1 hábito movido} other{{count} hábitos movidos}}",
   "bulkNoRoutines": "Crea primero una rutina en Ajustes → Rutinas.",
-  "bulkComplete": "Completar",
   "bulkCheckIn": "Registrar",
   "bulkDelete": "Eliminar",
   "selectAll": "Seleccionar todo",
@@ -62,8 +60,6 @@
   "todayProgress": "{remaining} pendientes · {done} hechas",
   "todayEmpty": "Nada para hoy. Añade un hábito en la pestaña Hábitos o disfruta de la calma.",
   "allDoneBanner": "¡Todo hecho por hoy!",
-  "milestoneTitle": "¡Racha de {days} días!",
-  "milestoneBody": "{habitName} alcanzó una meta — sigue así.",
   "milestoneCeremonyTitle": "{days, plural, =1{Un día de constancia} other{{days} días de constancia}}",
   "milestoneCeremonyBody": "Tú y {habit} construyeron esto.",
   "wrapUpTitle": "Cerrando el día",
@@ -226,7 +222,6 @@
   "freezeAutoDesc": "Las fichas protegen automáticamente un día fallado.",
   "freezeManualDesc": "Tú decides cuándo gastar una ficha en un día fallado.",
   "addHabit": "Añadir hábito",
-  "habitsEmpty": "Aún no hay hábitos. Toca + para crear tu primera racha.",
   "habitsEmptyActive": "Aún no hay hábitos activos.",
   "emptyHabitsTitle": "Un lugar para lo que importa",
   "emptyHabitsBody": "Tus hábitos vivirán aquí. Toca + para añadir el primero.",
@@ -262,7 +257,6 @@
   "freeze": "Congelar",
   "backfill": "Registrar",
   "statsEmpty": "Aún no hay actividad. Completa un hábito y tus estadísticas crecerán aquí.",
-  "statsLast30Days": "Últimos 30 días",
   "statsWeeklySummary": "Resumen semanal",
   "statsStreakLeaderboard": "Clasificación de rachas",
   "statsSameAsLastWeek": "igual que la semana pasada",
@@ -309,7 +303,6 @@
   "iosPrimingBody": "NowPill puede recordarte hábitos a las horas que elijas. Toca Continuar para permitir notificaciones — puedes cambiarlo cuando quieras en los Ajustes del sistema.",
   "testNotificationSent": "Notificación de prueba enviada.",
   "testNotificationFailed": "No se pudo enviar la notificación de prueba.",
-  "notificationsBlocked": "Las notificaciones están bloqueadas. Permítelas en los ajustes del navegador e inténtalo de nuevo.",
   "testReminderBody": "Este es un recordatorio de prueba. ¡Tus notificaciones funcionan!",
   "settingsData": "Datos",
   "backupRestore": "Copia y restauración",
@@ -367,7 +360,6 @@
   "syncTitle": "Sincronizar carpeta",
   "syncDesc": "Mantén tus dispositivos sincronizados mediante una carpeta que elijas (Syncthing, Dropbox, iCloud Drive…). Sin cuenta, sin servidor: los archivos son tuyos.",
   "syncEnable": "Activar sincronización",
-  "syncFolder": "Carpeta de sincronización",
   "syncNoFolder": "Ninguna carpeta elegida",
   "syncChooseFolder": "Elegir carpeta",
   "syncChangeFolder": "Cambiar carpeta",
@@ -391,7 +383,6 @@
       }
     }
   },
-  "syncNever": "nunca",
   "syncDeviceId": "Este dispositivo: {id}",
   "@syncDeviceId": {
     "placeholders": {
@@ -448,24 +439,8 @@
     }
   },
   "editAmount": "Editar la cantidad",
-  "addAmount": "Registrar uno más de {name}",
-  "@addAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "removeAmount": "Quitar uno de {name}",
   "@removeAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "completeGoal": "Completar la meta de {name}",
-  "@completeGoal": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -514,7 +489,6 @@
   "starterWater": "Beber agua",
   "starterMove": "Moverse 10 minutos",
   "starterRead": "Leer unas páginas",
-  "onboardingSeeded": "Hábitos iniciales añadidos.",
   "statsWeeklyReview": "Revisión semanal",
   "reviewDone": "registros la semana pasada",
   "reviewBest": "Mejor racha",
@@ -548,21 +522,14 @@
   "relapseBody": "Esto reinicia tu racha actual. Tu mejor racha se conserva y podrás quitar la nota después.",
   "relapseNote": "¿Qué pasó? (opcional)",
   "relapseLogged": "Recaída anotada.",
-  "relapseRemoved": "Recaída eliminada.",
   "settingsVacation": "Vacaciones",
   "vacationDescription": "Los días de descanso planeados pausan tus hábitos sin romper rachas ni gastar fichas.",
   "vacationAdd": "Planear vacaciones",
-  "vacationStart": "Inicio",
-  "vacationEnd": "Fin",
   "vacationPeriod": "{start} – {end}",
-  "vacationActive": "De vacaciones hasta el {date}",
   "vacationBanner": "De vacaciones: no hay nada pendiente. ¡Disfruta!",
-  "vacationBannerUntil": "De vacaciones hasta el {date}: no hay nada pendiente.",
   "vacationSaved": "Vacaciones planeadas.",
-  "vacationRemoved": "Vacaciones eliminadas.",
   "vacationInvalid": "La fecha de fin debe ser igual o posterior a la de inicio.",
   "vacationEmpty": "No hay vacaciones planeadas.",
-  "vacationManage": "Gestionar",
   "todayPaused": "En pausa",
   "a11yHeatmapRelapsed": "Recaída",
   "a11yHeatmapPaused": "En pausa (vacaciones)",
@@ -600,7 +567,6 @@
   "routinePickerHint": "Elige la rutina a la que pertenece este hábito.",
   "vacationScopeTitle": "¿A qué hábitos pausar?",
   "vacationAllHabits": "Todos los hábitos",
-  "vacationScoped": "Rutinas y hábitos seleccionados",
   "vacationScopeHint": "Elige al menos una rutina o un hábito.",
   "vacationEdit": "Editar vacaciones",
   "vacationSummaryAll": "Pausando todos los hábitos",
@@ -619,7 +585,6 @@
   "shortcutsHelp": "Ctrl/⌘ + / — mostrar esta lista",
   "shortcutsClose": "Cerrar",
   "vacationDates": "Fechas de vacaciones",
-  "newNote": "Nueva nota",
   "statsLastNDays": "{days, plural, =1{Último 1 día} other{Últimos {days} días}}",
   "statsRange30": "30 días",
   "statsRange90": "90 días",
@@ -656,8 +621,6 @@
   "chatDelete": "Eliminar nota",
   "chatDeleteTitle": "¿Eliminar nota?",
   "chatDeleteBody": "Esta nota se elimina permanentemente de este dispositivo y de cualquier dispositivo sincronizado.",
-  "chatEmptyTitle": "Un espacio para tus ideas",
-  "chatEmptyBody": "Envíate notas breves. Permanecen en tu dispositivo y funcionan sin conexión.",
   "emptyChatTitle": "Un rincón tranquilo para tus ideas",
   "emptyChatBody": "Escribe una nota breve para ti. Se queda en tu dispositivo y funciona sin conexión.",
   "chatWriteFirst": "Escribe tu primera nota",
@@ -698,12 +661,8 @@
   "updateInstall": "Instalar",
   "updateDownloading": "Descargando actualización",
   "updateDownloaded": "Actualización descargada",
-  "updateOpenFolder": "Abrir carpeta",
   "updateOpenReleases": "Abrir página de versiones",
-  "updateUnknownSources": "Permite instalar apps para actualizar NowPill",
   "updateOpenSettings": "Abrir ajustes",
-  "updateNoAsset": "No hay una descarga disponible para este dispositivo",
-  "updateNotes": "Notas de la versión",
   "settingsPrivacy": "Privacidad",
   "privacyLock": "Bloqueo de la app",
   "privacyLockDesc": "Pide el bloqueo del dispositivo (biometría, PIN o patrón) al abrir NowPill o al volver del fondo.",
@@ -716,7 +675,6 @@
   "lockTitle": "Desbloquear NowPill",
   "lockReason": "Usa el bloqueo del dispositivo para continuar",
   "lockUnlock": "Desbloquear",
-  "lockRetry": "Reintentar",
   "lockFailed": "No se pudo desbloquear. Inténtalo de nuevo.",
   "lockCancelled": "Se canceló el desbloqueo.",
   "lockLockedOut": "Demasiados intentos. Inténtalo más tarde.",

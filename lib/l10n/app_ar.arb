@@ -25,7 +25,6 @@
   "delete": "حذف",
   "undo": "تراجع",
   "undoDeleted": "تم الحذف",
-  "selectItems": "تحديد عناصر",
   "bulkSelected": "{count} عناصر محددة",
   "bulkArchive": "أرشفة",
   "bulkMoveToRoutine": "نقل إلى روتين",
@@ -40,7 +39,6 @@
       }
     }
   },
-  "bulkComplete": "إكمال",
   "bulkCheckIn": "تسجيل",
   "bulkDelete": "حذف",
   "selectAll": "تحديد الكل",
@@ -258,7 +256,6 @@
   "freezeAutoDesc": "تحمي الرموز تلقائيًا يومًا فائتًا.",
   "freezeManualDesc": "تختار متى تنفق رمزًا في يوم فائت.",
   "addHabit": "إضافة عادة",
-  "habitsEmpty": "لا توجد عادات بعد. اضغط + لبدء سلسلتك الأولى.",
   "habitsEmptyActive": "لا توجد عادات نشطة بعد.",
   "emptyHabitsTitle": "مكان لما يهمّك",
   "emptyHabitsBody": "ستسكن عاداتك هنا. اضغط + لإضافة أول عادة.",
@@ -327,7 +324,6 @@
   "freeze": "حماية",
   "backfill": "تسجيل سابق",
   "statsEmpty": "لا يوجد نشاط بعد. أكمل عادة وستظهر إحصائياتك هنا.",
-  "statsLast30Days": "آخر 30 يومًا",
   "statsWeeklySummary": "ملخص أسبوعي",
   "statsStreakLeaderboard": "ترتيب السلاسل",
   "statsSameAsLastWeek": "مثل الأسبوع الماضي",
@@ -398,7 +394,6 @@
   "iosPrimingBody": "يمكن لتطبيق NowPill تذكيرك بالعادات في الأوقات التي تختارها. اضغط متابعة للسماح بالإشعارات — يمكنك تغيير ذلك في أي وقت من إعدادات النظام.",
   "testNotificationSent": "أُرسل الإشعار التجريبي.",
   "testNotificationFailed": "تعذر إرسال إشعار تجريبي.",
-  "notificationsBlocked": "الإشعارات محظورة. اسمح بها في إعدادات المتصفح ثم حاول مجددًا.",
   "testReminderBody": "هذا تذكير تجريبي. إشعاراتك تعمل!",
   "settingsData": "البيانات",
   "backupRestore": "النسخ الاحتياطي والاستعادة",
@@ -480,7 +475,6 @@
   "syncTitle": "المزامنة عبر مجلد",
   "syncDesc": "أبقِ أجهزتك متزامنة عبر مجلد تختاره (Syncthing، Dropbox، iCloud Drive…). بلا حساب وبلا خادم — الملفات تبقى ملكك.",
   "syncEnable": "تفعيل المزامنة",
-  "syncFolder": "مجلد المزامنة",
   "syncNoFolder": "لم يُختر مجلد",
   "syncChooseFolder": "اختيار مجلد",
   "syncChangeFolder": "تغيير المجلد",
@@ -504,7 +498,6 @@
       }
     }
   },
-  "syncNever": "أبدًا",
   "syncDeviceId": "هذا الجهاز: {id}",
   "@syncDeviceId": {
     "placeholders": {
@@ -561,24 +554,8 @@
     }
   },
   "editAmount": "تعديل المقدار",
-  "addAmount": "تسجيل واحد إضافي لـ{name}",
-  "@addAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "removeAmount": "إزالة واحد من {name}",
   "@removeAmount": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "completeGoal": "إكمال هدف {name}",
-  "@completeGoal": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -627,7 +604,6 @@
   "starterWater": "اشرب ماء",
   "starterMove": "تحرّك 10 دقائق",
   "starterRead": "اقرأ بضع صفحات",
-  "onboardingSeeded": "أُضيفت العادات الأولية.",
   "statsWeeklyReview": "المراجعة الأسبوعية",
   "reviewDone": "تسجيلات الأسبوع الماضي",
   "reviewBest": "أفضل سلسلة",
@@ -706,12 +682,9 @@
   "relapseBody": "هذا يعيد ضبط سلسلتك الحالية. تُحفظ أفضل سلسلة، ويمكنك إزالة الإدخال لاحقًا.",
   "relapseNote": "ماذا حدث؟ (اختياري)",
   "relapseLogged": "سُجلت الانتكاسة.",
-  "relapseRemoved": "أُزيلت الانتكاسة.",
   "settingsVacation": "الإجازة",
   "vacationDescription": "أيام العطلة المخططة توقف عاداتك مؤقتًا دون كسر السلاسل أو إنفاق الرموز.",
   "vacationAdd": "تخطيط إجازة",
-  "vacationStart": "البداية",
-  "vacationEnd": "النهاية",
   "vacationPeriod": "{start} – {end}",
   "@vacationPeriod": {
     "placeholders": {
@@ -723,28 +696,10 @@
       }
     }
   },
-  "vacationActive": "في إجازة حتى {date}",
-  "@vacationActive": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vacationBanner": "في إجازة — لا شيء مستحق. استمتع بوقتك!",
-  "vacationBannerUntil": "في إجازة حتى {date} — لا شيء مستحق.",
-  "@vacationBannerUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vacationSaved": "تم تخطيط الإجازة.",
-  "vacationRemoved": "أُزيلت الإجازة.",
   "vacationInvalid": "يجب أن يكون تاريخ النهاية في تاريخ البداية أو بعده.",
   "vacationEmpty": "لا إجازات مخططة.",
-  "vacationManage": "إدارة",
   "todayPaused": "متوقفة مؤقتًا",
   "a11yHeatmapRelapsed": "انتكاسة",
   "a11yHeatmapPaused": "متوقف (إجازة)",
@@ -782,7 +737,6 @@
   "routinePickerHint": "اختر الروتين الذي تنتمي إليه هذه العادة.",
   "vacationScopeTitle": "إيقاف أي العادات؟",
   "vacationAllHabits": "كل العادات",
-  "vacationScoped": "روتينات وعادات محددة",
   "vacationScopeHint": "اختر روتينًا أو عادة واحدة على الأقل.",
   "vacationEdit": "تعديل الإجازة",
   "vacationSummaryAll": "إيقاف كل العادات",
@@ -815,7 +769,6 @@
   "shortcutsHelp": "Ctrl/⌘ + / — إظهار هذه القائمة",
   "shortcutsClose": "إغلاق",
   "vacationDates": "تواريخ الإجازة",
-  "newNote": "ملاحظة جديدة",
   "statsLastNDays": "{days, plural, zero{آخر 0 يوم} one{آخر يوم واحد} two{آخر يومين} few{آخر {days} أيام} many{آخر {days} يومًا} other{آخر {days} يوم}}",
   "@statsLastNDays": {
     "placeholders": {
@@ -931,8 +884,6 @@
   "chatDelete": "حذف الملاحظة",
   "chatDeleteTitle": "حذف الملاحظة؟",
   "chatDeleteBody": "تُحذف هذه الملاحظة نهائيًا من هذا الجهاز ومن أي جهاز تزامنه.",
-  "chatEmptyTitle": "مساحة لأفكارك",
-  "chatEmptyBody": "أرسل ملاحظات قصيرة لنفسك. تبقى على جهازك وتعمل دون اتصال.",
   "emptyChatTitle": "زاوية هادئة لأفكارك",
   "emptyChatBody": "اكتب ملاحظة قصيرة لنفسك. تبقى على جهازك وتعمل دون اتصال.",
   "chatWriteFirst": "اكتب ملاحظتك الأولى",
@@ -987,12 +938,8 @@
   "updateInstall": "تثبيت",
   "updateDownloading": "جارٍ تنزيل التحديث",
   "updateDownloaded": "تم تنزيل التحديث",
-  "updateOpenFolder": "فتح المجلد",
   "updateOpenReleases": "فتح صفحة الإصدارات",
-  "updateUnknownSources": "اسمح بتثبيت التطبيقات لتحديث NowPill",
   "updateOpenSettings": "فتح الإعدادات",
-  "updateNoAsset": "لا يوجد تنزيل متاح لهذا الجهاز",
-  "updateNotes": "ملاحظات الإصدار",
   "settingsPrivacy": "الخصوصية",
   "privacyLock": "قفل التطبيق",
   "privacyLockDesc": "اطلب قفل الجهاز (البصمة أو رمز PIN أو النمط) عند فتح NowPill أو عودته من الخلفية.",
@@ -1005,29 +952,10 @@
   "lockTitle": "فتح NowPill",
   "lockReason": "استخدم قفل جهازك للمتابعة",
   "lockUnlock": "فتح",
-  "lockRetry": "حاول مجددًا",
   "lockFailed": "تعذر الفتح. حاول مجددًا.",
   "lockCancelled": "أُلغي الفتح.",
   "lockLockedOut": "محاولات كثيرة. حاول لاحقًا.",
   "lockUnavailable": "قفل الجهاز غير متاح. تحقق من إعدادات جهازك.",
-  "milestoneTitle": "سلسلة {days} يومًا!",
-  "@milestoneTitle": {
-    "description": "Celebration banner when a habit reaches a streak milestone",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "milestoneBody": "وصل {habitName} إلى إنجاز — واصل!",
-  "@milestoneBody": {
-    "description": "Supporting line for the streak milestone banner",
-    "placeholders": {
-      "habitName": {
-        "type": "String"
-      }
-    }
-  },
   "milestoneCeremonyTitle": "{days, plural, =1{يوم واحد من الحضور} other{{days} يومًا من الحضور}}",
   "milestoneCeremonyBody": "أنت و{habit} صنعتما هذا.",
   "wrapUpTitle": "نطوي اليوم",

@@ -24,7 +24,7 @@ void main() {
       File('test/fixtures/pending_translations.json').readAsStringSync(),
     ) as Map<String, dynamic>;
 
-    for (final locale in ['pt', 'ar']) {
+    for (final locale in ['es', 'pt', 'ar']) {
       final arb = readJson('lib/l10n/app_$locale.arb');
       final pending = <String>{
         for (final entry in en.entries)
