@@ -253,7 +253,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 child: Icon(
                                   icon,
                                   size: 52,
-                                  color: theme.colorScheme.primary,
+                                  color: theme.colorScheme.onPrimaryContainer,
                                 ),
                               ),
                             ),

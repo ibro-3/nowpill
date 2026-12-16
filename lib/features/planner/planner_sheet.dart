@@ -248,12 +248,11 @@ class _DayCell extends StatelessWidget {
               children: [
                 Text(
                   '${day.day}',
-                  style: theme.typography.baseline.bodyMedium.copyWith(
-                    color: foreground,
-                    fontWeight: isToday || isSelected
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
+                  style:
+                      (isToday || isSelected
+                              ? theme.typography.emphasized.bodyMedium
+                              : theme.typography.baseline.bodyMedium)
+                          .copyWith(color: foreground),
                 ),
                 const SizedBox(height: 2),
                 Container(

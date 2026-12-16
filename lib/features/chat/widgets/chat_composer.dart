@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
+import '../../../core/theme/app_surfaces.dart';
 import '../../../core/widgets/app_icon_button.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/repositories/chat_repository.dart';
@@ -156,7 +157,7 @@ class _ReplyStrip extends StatelessWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppShape.card),
       ),
       child: Row(
         children: [

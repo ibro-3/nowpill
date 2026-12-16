@@ -11,6 +11,7 @@ import '../../core/format/app_format.dart';
 import '../../core/l10n/locale_week_start.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/layout/two_pane.dart';
+import '../../core/motion/motion_scheme_provider.dart';
 import '../../core/platform/logged_async_value.dart';
 import '../../core/router/app_router.dart';
 import '../../core/settings/app_settings.dart';
@@ -116,7 +117,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _activeSection = id);
     Scrollable.ensureVisible(
       context,
-      duration: const Duration(milliseconds: 300),
+      duration: MotionScope.of(context).reduced
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
       alignment: 0,
     );
   }

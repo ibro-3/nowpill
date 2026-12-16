@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
 import '../../../core/format/app_format.dart';
+import '../../../core/theme/app_surfaces.dart';
 import '../../../data/db/app_database.dart';
 import '../../../domain/chat_links.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -60,10 +61,10 @@ class NoteCard extends StatelessWidget {
     // transcript but has no file to play.
     final hasAudio = audioPath != null && voiceFileExists(audioPath);
     final radius = BorderRadius.only(
-      topLeft: const Radius.circular(16),
-      topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(rtl ? 4 : 16),
-      bottomRight: Radius.circular(rtl ? 16 : 4),
+      topLeft: const Radius.circular(AppShape.section),
+      topRight: const Radius.circular(AppShape.section),
+      bottomLeft: Radius.circular(rtl ? AppShape.xsmall : AppShape.section),
+      bottomRight: Radius.circular(rtl ? AppShape.section : AppShape.xsmall),
     );
 
     return LayoutBuilder(
@@ -193,7 +194,7 @@ class _QuoteBlock extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppShape.small),
             ),
             child: Text(
               parent.body,

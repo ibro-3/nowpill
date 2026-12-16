@@ -398,7 +398,8 @@ class _AppShellState extends ConsumerState<AppShell>
                     selectedIcon: destinations[i].selectedIcon,
                   ),
                   label: destinations[i].label,
-                  badgeCount: badgeFor(i),
+                  // M3 hides a badge once its destination is selected.
+                  badgeCount: i == index ? null : badgeFor(i),
                 ),
             ],
           ),
