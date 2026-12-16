@@ -523,9 +523,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         // M3 large flexible app bar: the date is the page subtitle,
                         // and the bar compresses to a small one while scrolling.
                         M3EAppBar.sliver(
-                          // Let the shell's ambient backdrop show through the bar;
-                          // the package keeps this color at rest and on scroll.
-                          backgroundColor: Colors.transparent,
                           titleText: l10n.navToday,
                           // A compact skeleton keeps the collapsed app bar block
                           // stable in locales whose full date is much longer.
@@ -1148,7 +1145,6 @@ class _TodayHabitTile extends StatelessWidget {
 
     return M3ECard(
       variant: M3ECardVariant.filled,
-      onLongPress: onLongPress,
       // M3 filled cards keep surfaceContainerHighest; a low-alpha accent wash
       // adds identity without changing the foreground role.
       color: item.checkedToday
@@ -1159,47 +1155,63 @@ class _TodayHabitTile extends StatelessWidget {
           : BorderSide(color: AppSurfaces.accentBorder(color)),
       // M3 card left/right padding is 16dp.
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      // M3: a card holds actions or is an action, never both. The content
+      // region handles the long-press (multi-select); the trailing control
+      // stays its own action.
       child: Row(
         children: [
-          SlowSpin(
-            active: item.checkedToday,
-            child: MorphingShape(
-              from: M3EShapeKind.cookie6Sided,
-              to: M3EShapeKind.cookie9Sided,
-              active: item.checkedToday,
-              size: 38,
-              color: color.withValues(alpha: 0.18),
-              activeColor: color.withValues(alpha: 0.28),
-              childBuilder: (t) => Icon(
-                habitIconForKey(habit.iconKey),
-                size: 19 * (0.96 + 0.04 * t),
-                color: theme.colorScheme.onSurfaceVariant,
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: onLongPress,
+              child: Row(
+                children: [
+                  SlowSpin(
+                    active: item.checkedToday,
+                    child: MorphingShape(
+                      from: M3EShapeKind.cookie6Sided,
+                      to: M3EShapeKind.cookie9Sided,
+                      active: item.checkedToday,
+                      size: 38,
+                      color: color.withValues(alpha: 0.18),
+                      activeColor: color.withValues(alpha: 0.28),
+                      childBuilder: (t) => Icon(
+                        habitIconForKey(habit.iconKey),
+                        size: 19 * (0.96 + 0.04 * t),
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          habit.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.typography.baseline.titleMedium.copyWith(
+                            decoration: item.checkedToday
+                                ? TextDecoration.lineThrough
+                                : null,
+                            color: item.checkedToday
+                                ? theme.colorScheme.onSurfaceVariant
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _HabitStreakBadge(
+                    habitId: habit.id,
+                    active: item.checkedToday,
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  habit.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.typography.baseline.titleMedium.copyWith(
-                    decoration: item.checkedToday
-                        ? TextDecoration.lineThrough
-                        : null,
-                    color: item.checkedToday
-                        ? theme.colorScheme.onSurfaceVariant
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          _HabitStreakBadge(habitId: habit.id, active: item.checkedToday),
           const SizedBox(width: 12),
           trailing,
         ],

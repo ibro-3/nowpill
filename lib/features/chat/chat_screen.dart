@@ -708,7 +708,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       // The shell paints the shared ambient backdrop behind the branch.
       backgroundColor: Colors.transparent,
       appBar: M3EAppBar.top(
-        backgroundColor: Colors.transparent,
         titleText: l10n.chatTitle,
         actions: const [SearchAction(), SettingsAction()],
       ),

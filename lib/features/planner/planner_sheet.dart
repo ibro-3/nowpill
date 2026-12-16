@@ -7,6 +7,7 @@ import '../../core/l10n/locale_week_start.dart';
 import '../../core/platform/logged_async_value.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
+import '../../core/widgets/app_icon_button.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/date_utils.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -142,6 +143,20 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
                     style: theme.typography.emphasized.titleMedium,
                   ),
                 ),
+                // A single-pointer alternative to the horizontal swipe.
+                AppIconButton(
+                  variant: M3EIconButtonVariant.standard,
+                  icon: const Icon(M3EIcons.chevron_left),
+                  tooltip: l10n.previousMonth,
+                  onPressed: () => _shiftMonth(-1),
+                ),
+                AppIconButton(
+                  variant: M3EIconButtonVariant.standard,
+                  icon: const Icon(M3EIcons.chevron_right),
+                  tooltip: l10n.nextMonth,
+                  onPressed: () => _shiftMonth(1),
+                ),
+                const SizedBox(width: 8),
                 M3EButton.tonal(
                   onPressed: _goToday,
                   child: Text(l10n.plannerToday),
@@ -175,7 +190,9 @@ class _PlannerSheetState extends ConsumerState<PlannerSheet> {
                 itemCount: leadingBlanks + daysInMonth,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
-                  childAspectRatio: 1,
+                  // M3 minimum target height. Width is bounded by 7 columns
+                  // on a 320dp sheet (~41dp); the whole cell is the target.
+                  mainAxisExtent: 48,
                 ),
                 itemBuilder: (context, index) {
                   if (index < leadingBlanks) return const SizedBox.shrink();
@@ -231,41 +248,56 @@ class _DayCell extends StatelessWidget {
         day,
         Localizations.localeOf(context).toLanguageTag(),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: isSelected ? scheme.primary : Colors.transparent,
-          shape: CircleBorder(
-            side: isToday && !isSelected
-                ? BorderSide(color: scheme.primary, width: 1.5)
-                : BorderSide.none,
-          ),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '${day.day}',
-                  style:
-                      (isToday || isSelected
-                              ? theme.typography.emphasized.bodyMedium
-                              : theme.typography.baseline.bodyMedium)
-                          .copyWith(color: foreground),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          // The whole cell is the touch target; the circle is visual only.
+          child: Center(
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Material(
+                color: isSelected ? scheme.primary : Colors.transparent,
+                shape: CircleBorder(
+                  side: isToday && !isSelected
+                      ? BorderSide(color: scheme.primary, width: 1.5)
+                      : BorderSide.none,
                 ),
-                const SizedBox(height: 2),
-                Container(
-                  width: 4,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hasActivity
-                        ? (isSelected ? scheme.onPrimary : scheme.primary)
-                        : Colors.transparent,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${day.day}',
+                            style:
+                                (isToday || isSelected
+                                        ? theme.typography.emphasized.bodyMedium
+                                        : theme.typography.baseline.bodyMedium)
+                                    .copyWith(color: foreground),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: hasActivity
+                              ? (isSelected ? scheme.onPrimary : scheme.primary)
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

@@ -8,6 +8,7 @@ import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/route_query.dart';
 import '../../core/widgets/app_icon_button.dart';
+import '../../core/widgets/app_overflow_menu.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/soul_illustration.dart';
 import '../../domain/insights_engine.dart';
@@ -215,18 +216,28 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       // The shell paints the shared ambient backdrop behind the branch.
       backgroundColor: Colors.transparent,
       appBar: M3EAppBar.top(
-        // Keep the ambient backdrop continuous behind the bar.
-        backgroundColor: Colors.transparent,
         titleText: l10n.navStats,
         actions: [
           AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.share),
-            tooltip: AppLocalizations.of(context).shareYearCard,
+            tooltip: l10n.shareYearCard,
             onPressed: () => showYearShareDialog(context),
           ),
-          const SearchAction(),
-          const SettingsAction(),
+          AppBarOverflowMenu(
+            items: [
+              AppOverflowItem(
+                icon: M3EIcons.search,
+                label: l10n.search,
+                onPressed: () => openSearch(context),
+              ),
+              AppOverflowItem(
+                icon: M3EIcons.settings_outlined,
+                label: l10n.settings,
+                onPressed: () => openSettings(context),
+              ),
+            ],
+          ),
         ],
       ),
       // Range changes replay a spring fade-through on the whole scroll view.

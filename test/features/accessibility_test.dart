@@ -9,13 +9,13 @@ import 'package:nowpill/core/motion/shape_morph.dart';
 import 'package:nowpill/core/motion/shared_axis_switcher.dart';
 import 'package:nowpill/core/theme/app_identity.dart';
 import 'package:nowpill/core/theme/app_surfaces.dart';
+import 'package:nowpill/core/widgets/app_icon_button.dart';
 import 'package:nowpill/core/widgets/soul_illustration.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/insights_engine.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
-import 'package:nowpill/features/shell/feature_placeholders.dart';
 import 'package:nowpill/features/stats/stats_providers.dart';
 import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/features/today/widgets/day_timeline.dart';
@@ -142,16 +142,20 @@ void main() {
     );
     expect(tester, meetsGuideline(guideline));
 
-    // The planner lives on Habits now.
+    // The planner lives in the Habits overflow menu now.
     await tester.tap(find.text('Habits').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.bySemanticsLabel('Planner'), findsWidgets);
     // The full guideline run above excludes Habits (M3E button-group
-    // geometry), so the planner action gets a targeted 48dp check here.
-    final planner = tester.getSize(find.byType(PlannerAction));
-    expect(planner.width, greaterThanOrEqualTo(48));
-    expect(planner.height, greaterThanOrEqualTo(48));
+    // geometry), so the overflow action gets a targeted 48dp check here.
+    final overflow = find.widgetWithIcon(AppIconButton, M3EIcons.more_vert);
+    expect(overflow, findsOneWidget);
+    final overflowSize = tester.getSize(overflow);
+    expect(overflowSize.width, greaterThanOrEqualTo(48));
+    expect(overflowSize.height, greaterThanOrEqualTo(48));
+    await tester.tap(overflow);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.bySemanticsLabel('Planner'), findsWidgets);
 
     await cleanup(tester);
   });

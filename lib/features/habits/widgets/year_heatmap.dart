@@ -167,23 +167,24 @@ class _YearHeatmapState extends State<YearHeatmap>
                                   children: [
                                     for (var d = 0; d < 7; d++) ...[
                                       if (d > 0) const SizedBox(height: gap),
-                                      _YearCell(
-                                        day: DateTime(
+                                      () {
+                                        final day = DateTime(
                                           weeks[w].monday.year,
                                           weeks[w].monday.month,
                                           weeks[w].monday.day + d,
-                                        ),
-                                        state: weeks[w].states[d],
-                                        color: widget.color,
-                                        size: cell,
-                                        backfillable: _canBackfill(
-                                          DateTime(
-                                            weeks[w].monday.year,
-                                            weeks[w].monday.month,
-                                            weeks[w].monday.day + d,
-                                          ),
-                                        ),
-                                      ),
+                                        );
+                                        final backfillable = _canBackfill(day);
+                                        return _YearCell(
+                                          day: day,
+                                          state: weeks[w].states[d],
+                                          color: widget.color,
+                                          size: cell,
+                                          backfillable: backfillable,
+                                          onTap: backfillable
+                                              ? () => widget.onToggleDay(day)
+                                              : null,
+                                        );
+                                      }(),
                                     ],
                                   ],
                                 ),
@@ -282,6 +283,7 @@ class _YearCell extends StatelessWidget {
     required this.color,
     required this.size,
     required this.backfillable,
+    required this.onTap,
   });
 
   final DateTime day;
@@ -289,6 +291,7 @@ class _YearCell extends StatelessWidget {
   final Color color;
   final double size;
   final bool backfillable;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -329,10 +332,17 @@ class _YearCell extends StatelessWidget {
       ),
     );
 
-    // Cells are visual marks with labels; the enclosing grid owns the single
-    // gesture target. Screen readers can use the month grid for per-day edits.
+    // The enclosing grid owns the pointer target (cells are a few dp wide);
+    // each cell exposes its own semantics action so a screen reader can still
+    // toggle a backfillable day.
     final l10n = AppLocalizations.of(context);
     final label = '${formatDate(day)}, ${heatmapStateLabel(l10n, state)}';
-    return Semantics(container: true, label: label, child: cell);
+    return Semantics(
+      container: true,
+      button: backfillable,
+      onTap: onTap,
+      label: label,
+      child: cell,
+    );
   }
 }

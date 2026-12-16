@@ -182,6 +182,7 @@ class RoutinesCard extends ConsumerWidget {
             ),
             M3EButton(
               key: const ValueKey('routine-save'),
+              style: M3EButtonStyle.text,
               label: Text(l10n.save),
               onPressed: () => Navigator.of(context).pop(true),
             ),
@@ -240,6 +241,7 @@ class RoutinesCard extends ConsumerWidget {
           ),
           M3EButton(
             key: const ValueKey('routine-delete-confirm'),
+            style: M3EButtonStyle.text,
             label: Text(l10n.delete),
             onPressed: () => Navigator.of(context).pop(true),
           ),

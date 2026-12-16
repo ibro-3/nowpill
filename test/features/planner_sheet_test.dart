@@ -10,8 +10,12 @@ import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
 
 /// Pumps a launcher for the planner sheet and opens it.
-Future<ProviderContainer> openPlanner(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(420, 900);
+Future<ProviderContainer> openPlanner(
+  WidgetTester tester, {
+  Size size = const Size(420, 900),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final db = createTestDatabase();
@@ -34,12 +38,18 @@ Future<ProviderContainer> openPlanner(WidgetTester tester) async {
         supportedLocales: testSupportedLocales,
         home: M3ETheme(
           data: M3EThemeData.light(),
-          child: Builder(
-            builder: (context) => Scaffold(
-              body: Center(
-                child: TextButton(
-                  onPressed: () => showPlannerSheet(context),
-                  child: const Text('open'),
+          child: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => showPlannerSheet(context),
+                    child: const Text('open'),
+                  ),
                 ),
               ),
             ),
@@ -69,6 +79,21 @@ void main() {
     expect(find.byType(PlannerSheet), findsNothing);
     expect(container.read(selectedDayProvider), target);
     expect(container.read(isViewingTodayProvider), isFalse);
+  });
+
+  testWidgets('renders at 320dp with 2x text without overflow', (tester) async {
+    await openPlanner(tester, size: const Size(320, 700), textScale: 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('month paging buttons move the grid', (tester) async {
+    await openPlanner(tester);
+    final titleFinder = find.textContaining(RegExp(r'^\S+ \d{4}$'));
+    final before = tester.widget<Text>(titleFinder.first).data!;
+    await tester.tap(find.byIcon(M3EIcons.chevron_right));
+    await tester.pumpAndSettle();
+    expect(find.text(before), findsNothing);
+    expect(find.byType(PlannerSheet), findsOneWidget);
   });
 
   testWidgets('picking today keeps the dashboard on today', (tester) async {

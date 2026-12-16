@@ -8,8 +8,28 @@ import '../../l10n/generated/app_localizations.dart';
 import '../habits/templates_sheet.dart';
 import '../planner/planner_sheet.dart';
 
-/// App-bar action that opens the settings route. The single settings entry
-/// point on every layout (top-right); shell-level rail settings are removed.
+/// Opens the settings route (the single settings entry point on every
+/// layout; shell-level rail settings are removed).
+void openSettings(BuildContext context) => context.push(AppRoutes.settings);
+
+/// Opens the archived-habit manager.
+void openArchivedHabits(BuildContext context) =>
+    context.push(AppRoutes.archivedHabits);
+
+/// Opens the template-pack sheet.
+void openTemplates(BuildContext context) => showTemplatesSheet(context);
+
+/// Opens the month planner and, after a pick, brings the user to Today
+/// (read-only for an off day).
+Future<void> openPlanner(BuildContext context) async {
+  final picked = await showPlannerSheet(context);
+  if (picked && context.mounted) context.go(AppRoutes.today);
+}
+
+/// Opens global search.
+void openSearch(BuildContext context) => context.push(AppRoutes.search);
+
+/// App-bar action that opens the settings route.
 class SettingsAction extends StatelessWidget {
   const SettingsAction({super.key});
 
@@ -18,7 +38,7 @@ class SettingsAction extends StatelessWidget {
     return AppIconButton(
       icon: const Icon(M3EIcons.settings_outlined),
       tooltip: AppLocalizations.of(context).settings,
-      onPressed: () => context.push(AppRoutes.settings),
+      onPressed: () => openSettings(context),
     );
   }
 }
@@ -33,7 +53,7 @@ class ArchivedHabitsAction extends StatelessWidget {
       key: const ValueKey('archived-habits-action'),
       icon: const Icon(M3EIcons.archive),
       tooltip: AppLocalizations.of(context).archivedHabits,
-      onPressed: () => context.push(AppRoutes.archivedHabits),
+      onPressed: () => openArchivedHabits(context),
     );
   }
 }
@@ -48,7 +68,7 @@ class TemplatesAction extends StatelessWidget {
       key: const ValueKey('templates-action'),
       icon: const Icon(M3EIcons.library_add),
       tooltip: AppLocalizations.of(context).templatesTitle,
-      onPressed: () => showTemplatesSheet(context),
+      onPressed: () => openTemplates(context),
     );
   }
 }
@@ -62,18 +82,12 @@ class PlannerAction extends StatelessWidget {
     return AppIconButton(
       icon: const Icon(M3EIcons.calendar_month_outlined),
       tooltip: AppLocalizations.of(context).navPlanner,
-      // Picking a day only sets the selected day; Today is the screen that
-      // shows it, so bring the user there (read-only for an off day).
-      onPressed: () async {
-        final picked = await showPlannerSheet(context);
-        if (picked && context.mounted) context.go(AppRoutes.today);
-      },
+      onPressed: () => openPlanner(context),
     );
   }
 }
 
-/// App-bar action that opens global search (v0.4). Sits beside [SettingsAction]
-/// on every primary tab.
+/// App-bar action that opens global search (v0.4).
 class SearchAction extends StatelessWidget {
   const SearchAction({super.key});
 
@@ -82,7 +96,7 @@ class SearchAction extends StatelessWidget {
     return AppIconButton(
       icon: const Icon(M3EIcons.search),
       tooltip: AppLocalizations.of(context).search,
-      onPressed: () => context.push(AppRoutes.search),
+      onPressed: () => openSearch(context),
     );
   }
 }

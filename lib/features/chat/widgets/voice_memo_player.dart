@@ -84,51 +84,100 @@ class VoiceMemoPlayer extends ConsumerWidget {
                               : (position.inMilliseconds / total.inMilliseconds)
                                     .clamp(0.0, 1.0);
                           return LayoutBuilder(
-                            builder: (context, constraints) => GestureDetector(
-                              key: ValueKey('voice-seek-$path'),
-                              behavior: HitTestBehavior.opaque,
-                              onTapDown: (details) {
-                                final width = constraints.maxWidth;
-                                if (width <= 0) return;
-                                controller.seek(
-                                  path,
-                                  (details.localPosition.dx / width).clamp(
-                                    0.0,
-                                    1.0,
+                            builder: (context, constraints) {
+                              final step = total == null
+                                  ? null
+                                  : Duration(
+                                      milliseconds: (total.inMilliseconds * 0.1)
+                                          .round(),
+                                    );
+                              final forward = step == null
+                                  ? null
+                                  : position + step;
+                              final back = step == null
+                                  ? null
+                                  : position - step;
+                              return Semantics(
+                                // The waveform is a slider: expose value and
+                                // increase/decrease so it is seekable without
+                                // touch. A 10% step keeps it usable when the
+                                // exact duration is unknown.
+                                slider: total != null,
+                                value:
+                                    '${_formatDuration(position)} / '
+                                    '${total == null ? _unknownDuration : _formatDuration(total)}',
+                                increasedValue: forward == null
+                                    ? null
+                                    : _formatDuration(forward),
+                                decreasedValue: back == null
+                                    ? null
+                                    : _formatDuration(
+                                        back < Duration.zero
+                                            ? Duration.zero
+                                            : back,
+                                      ),
+                                onIncrease: total == null
+                                    ? null
+                                    : () => controller.seek(
+                                        path,
+                                        (progress + 0.1).clamp(0.0, 1.0),
+                                      ),
+                                onDecrease: total == null
+                                    ? null
+                                    : () => controller.seek(
+                                        path,
+                                        (progress - 0.1).clamp(0.0, 1.0),
+                                      ),
+                                child: GestureDetector(
+                                  key: ValueKey('voice-seek-$path'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTapDown: (details) {
+                                    final width = constraints.maxWidth;
+                                    if (width <= 0) return;
+                                    controller.seek(
+                                      path,
+                                      (details.localPosition.dx / width).clamp(
+                                        0.0,
+                                        1.0,
+                                      ),
+                                    );
+                                  },
+                                  // Bar and label share one 48dp hit target so
+                                  // seeking stays comfortably tappable.
+                                  child: SizedBox(
+                                    height: 48,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        M3EProgressIndicator.linear(
+                                          value: progress,
+                                          linearSize:
+                                              M3EProgressIndicatorSize.s,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          total == null
+                                              ? _unknownDuration
+                                              : _formatDuration(total),
+                                          style: theme
+                                              .typography
+                                              .baseline
+                                              .labelSmall
+                                              .copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                );
-                              },
-                              // Bar and label share one 48dp hit target so
-                              // seeking stays comfortably tappable.
-                              child: SizedBox(
-                                height: 48,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    M3EProgressIndicator.linear(
-                                      value: progress,
-                                      linearSize: M3EProgressIndicatorSize.s,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      total == null
-                                          ? _unknownDuration
-                                          : _formatDuration(total),
-                                      style: theme
-                                          .typography
-                                          .baseline
-                                          .labelSmall
-                                          .copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
                                 ),
-                              ),
-                            ),
+                              );
+                            },
                           );
                         },
                       );

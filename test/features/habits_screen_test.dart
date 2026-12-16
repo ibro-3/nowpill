@@ -62,8 +62,15 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('the planner action lives on the Habits app bar', (tester) async {
+  testWidgets('the planner action lives in the Habits overflow menu', (
+    tester,
+  ) async {
     await pumpScreen(tester, const HabitsScreen());
+    // M3 app bars keep one or two essential actions; the planner is in the
+    // overflow.
+    expect(find.byIcon(M3EIcons.calendar_month_outlined), findsNothing);
+    await tester.tap(find.byIcon(M3EIcons.more_vert));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byIcon(M3EIcons.calendar_month_outlined), findsOneWidget);
     await cleanup(tester);
   });

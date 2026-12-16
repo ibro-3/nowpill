@@ -22,10 +22,8 @@ const Map<String, String> _syncTableToSql = {
 
 /// Drift's default SQL column name for a Dart getter (no column in the schema
 /// uses `.named()`, so the mechanical conversion is exact).
-String _snake(String camel) => camel.replaceAllMapped(
-  RegExp('[A-Z]'),
-  (m) => '_${m[0]!.toLowerCase()}',
-);
+String _snake(String camel) =>
+    camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
 
 /// Guards the hand-maintained mirrors of the schema: a new column or a schema
 /// bump must not silently drop data in sync or export.

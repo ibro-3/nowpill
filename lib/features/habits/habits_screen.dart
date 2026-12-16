@@ -14,6 +14,7 @@ import '../../core/router/route_query.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
+import '../../core/widgets/app_overflow_menu.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/focusable_card.dart';
@@ -276,8 +277,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       // The shell paints the shared ambient backdrop behind the branch.
       backgroundColor: Colors.transparent,
       appBar: M3EAppBar.top(
-        // Keep the ambient backdrop continuous behind the bar.
-        backgroundColor: Colors.transparent,
         titleText: _selecting
             ? l10n.bulkSelected(_selected.length)
             : l10n.navHabits,
@@ -311,11 +310,33 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       .read(appSettingsProvider.notifier)
                       .setHabitSort(picked),
                 ),
-                const PlannerAction(),
-                const TemplatesAction(),
-                const ArchivedHabitsAction(),
                 const SearchAction(),
-                const SettingsAction(),
+                // One or two essential actions stay in the bar; the rest
+                // live in the overflow (M3 app-bar rule).
+                AppBarOverflowMenu(
+                  items: [
+                    AppOverflowItem(
+                      icon: M3EIcons.calendar_month_outlined,
+                      label: l10n.navPlanner,
+                      onPressed: () => openPlanner(context),
+                    ),
+                    AppOverflowItem(
+                      icon: M3EIcons.library_add,
+                      label: l10n.templatesTitle,
+                      onPressed: () => openTemplates(context),
+                    ),
+                    AppOverflowItem(
+                      icon: M3EIcons.archive,
+                      label: l10n.archivedHabits,
+                      onPressed: () => openArchivedHabits(context),
+                    ),
+                    AppOverflowItem(
+                      icon: M3EIcons.settings_outlined,
+                      label: l10n.settings,
+                      onPressed: () => openSettings(context),
+                    ),
+                  ],
+                ),
               ],
       ),
       floatingActionButton: AppWindowBuilder(

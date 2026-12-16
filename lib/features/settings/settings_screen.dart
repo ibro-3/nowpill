@@ -174,6 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           M3EButton(
             key: const ValueKey('ios-priming-continue'),
+            style: M3EButtonStyle.text,
             onPressed: () => Navigator.of(context).pop(true),
             label: Text(l10n.continueLabel),
           ),
@@ -356,6 +357,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             M3EButton(
               key: const ValueKey('csv-import-confirm'),
+              style: M3EButtonStyle.text,
               onPressed: () => Navigator.of(context).pop(true),
               label: Text(l10n.import),
             ),
@@ -429,6 +431,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             M3EButton(
               key: const ValueKey('import-confirm'),
+              style: M3EButtonStyle.text,
               onPressed: () => Navigator.of(context).pop(true),
               label: Text(l10n.replace),
             ),
@@ -1339,6 +1342,7 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
           ),
           M3EButton(
             key: const ValueKey('auto-backup-confirm'),
+            style: M3EButtonStyle.text,
             onPressed: () => Navigator.of(context).pop(true),
             label: Text(l10n.replace),
           ),

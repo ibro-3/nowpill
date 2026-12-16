@@ -104,7 +104,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.byKey(const ValueKey('archived-habits-action')));
+    // The action lives in the app-bar overflow now.
+    await tester.tap(find.byIcon(M3EIcons.more_vert));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Archived habits'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
@@ -119,7 +122,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.bySemanticsLabel('Planner').first);
+    // The planner lives in the app-bar overflow now.
+    await tester.tap(find.byIcon(M3EIcons.more_vert));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Planner'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -133,10 +139,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.bySemanticsLabel('Planner').first);
+    await tester.tap(find.byIcon(M3EIcons.more_vert));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Planner'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PlannerSheet), findsOneWidget);
+    // Let the sheet's entrance spring settle: day cells are only hittable
+    // once the sheet has slid fully into place.
+    await tester.pump(const Duration(milliseconds: 500));
 
     // A day that is not today: today follows the clock instead of pinning.
     final now = DateTime.now();

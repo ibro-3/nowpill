@@ -228,6 +228,7 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
             children: [
               IconButton(
                 key: const ValueKey('amount-entry-minus'),
+                tooltip: l10n.decrease,
                 onPressed: () => _step(-1),
                 icon: const Icon(M3EIcons.remove_circle_outline),
               ),
@@ -244,14 +245,16 @@ class _AmountEntrySheetState extends State<_AmountEntrySheet> {
                   textAlign: TextAlign.center,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _save(),
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
                     isDense: true,
+                    labelText: widget.habitName,
                   ),
                 ),
               ),
               IconButton(
                 key: const ValueKey('amount-entry-plus'),
+                tooltip: l10n.increase,
                 onPressed: () => _step(1),
                 icon: const Icon(M3EIcons.add_circle),
               ),

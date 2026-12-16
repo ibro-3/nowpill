@@ -126,8 +126,18 @@ class _RoutineRunnerScreenState extends ConsumerState<RoutineRunnerScreen> {
         child: Column(
           children: [
             Expanded(
-              child: Center(
-                child: SpringSwitcher(switchKey: switchKey, child: body),
+              // Short windows at large text scale must scroll, not overflow.
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Center(
+                      child: SpringSwitcher(switchKey: switchKey, child: body),
+                    ),
+                  ),
+                ),
               ),
             ),
             if (current != null && total > 0) ...[

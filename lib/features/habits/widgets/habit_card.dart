@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,79 +83,95 @@ class HabitCard extends ConsumerWidget {
           : checkedToday
           ? null
           : BorderSide(color: AppSurfaces.accentBorder(color)),
-      onPressed: () {
-        _publishBadgeSource(badgeContext, checkedToday);
-        onTap();
-      },
-      onLongPress: onLongPress,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      // M3: a card is either actionable or a container of actions, never
+      // both. The card is the container; the content region navigates and
+      // the trailing controls remain their own actions.
       child: Row(
         children: [
-          badge,
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  habit.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.typography.baseline.titleMedium,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isQuit
-                      ? AppLocalizations.of(context).habitCleanDays
-                      : _scheduleLabel(AppLocalizations.of(context), habit),
-                  style: theme.typography.baseline.labelSmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppShape.card),
+              onTap: () {
+                _publishBadgeSource(badgeContext, checkedToday);
+                onTap();
+              },
+              onLongPress: onLongPress,
+              child: Row(
                 children: [
-                  Icon(
-                    M3EIcons.local_fire_department,
-                    size: 16,
-                    color: streak.currentStreak > 0
-                        ? theme.colorScheme.tertiary
-                        : theme.colorScheme.outline,
+                  badge,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          habit.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.typography.baseline.titleMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isQuit
+                              ? AppLocalizations.of(context).habitCleanDays
+                              : _scheduleLabel(
+                                  AppLocalizations.of(context),
+                                  habit,
+                                ),
+                          style: theme.typography.baseline.labelSmall.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 2),
-                  RollingNumber(
-                    value: streak.currentStreak,
-                    style: theme.typography.emphasized.titleMedium,
-                    semanticsLabel: l10n.a11yStreak(streak.currentStreak),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            M3EIcons.local_fire_department,
+                            size: 16,
+                            color: streak.currentStreak > 0
+                                ? theme.colorScheme.tertiary
+                                : theme.colorScheme.outline,
+                          ),
+                          const SizedBox(width: 2),
+                          RollingNumber(
+                            value: streak.currentStreak,
+                            style: theme.typography.emphasized.titleMedium,
+                            semanticsLabel: l10n.a11yStreak(
+                              streak.currentStreak,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (streak.tokens > 0)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              M3EIcons.ac_unit,
+                              size: 12,
+                              color: theme.colorScheme.tertiary,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              '${streak.tokens}',
+                              style: theme.typography.baseline.labelSmall
+                                  .copyWith(color: theme.colorScheme.tertiary),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ],
               ),
-              if (streak.tokens > 0)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      M3EIcons.ac_unit,
-                      size: 12,
-                      color: theme.colorScheme.tertiary,
-                    ),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${streak.tokens}',
-                      style: theme.typography.baseline.labelSmall.copyWith(
-                        color: theme.colorScheme.tertiary,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
+            ),
           ),
           if (isQuit) ...[
             if (showAction) ...[

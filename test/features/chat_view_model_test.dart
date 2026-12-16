@@ -59,21 +59,11 @@ void main() {
     test('today and yesterday are calendar days', () {
       final now = DateTime(2026, 12, 17, 0, 30);
       expect(
-        chatDayLabel(
-          dateKey: '2026-12-17',
-          now: now,
-          l10n: l10n,
-          locale: 'en',
-        ),
+        chatDayLabel(dateKey: '2026-12-17', now: now, l10n: l10n, locale: 'en'),
         l10n.chatToday,
       );
       expect(
-        chatDayLabel(
-          dateKey: '2026-12-16',
-          now: now,
-          l10n: l10n,
-          locale: 'en',
-        ),
+        chatDayLabel(dateKey: '2026-12-16', now: now, l10n: l10n, locale: 'en'),
         l10n.chatYesterday,
       );
     });
@@ -84,12 +74,7 @@ void main() {
       // Run under TZ=America/New_York to exercise the transition.
       final now = DateTime(2026, 3, 9, 0, 30);
       expect(
-        chatDayLabel(
-          dateKey: '2026-03-08',
-          now: now,
-          l10n: l10n,
-          locale: 'en',
-        ),
+        chatDayLabel(dateKey: '2026-03-08', now: now, l10n: l10n, locale: 'en'),
         l10n.chatYesterday,
       );
     });
@@ -97,12 +82,7 @@ void main() {
     test('older days fall back to the full localized date', () {
       final now = DateTime(2026, 12, 17, 12);
       expect(
-        chatDayLabel(
-          dateKey: '2026-12-01',
-          now: now,
-          l10n: l10n,
-          locale: 'en',
-        ),
+        chatDayLabel(dateKey: '2026-12-01', now: now, l10n: l10n, locale: 'en'),
         contains('December'),
       );
     });

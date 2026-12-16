@@ -64,120 +64,147 @@ class UpNextCard extends ConsumerWidget {
 
     return Semantics(
       container: true,
-      button: true,
       label: habit.name,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          key: const Key('up-next-card'),
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          decoration: BoxDecoration(
-            color: AppSurfaces.tint(theme.colorScheme, color, alpha: 0.1),
-            border: Border.all(color: AppSurfaces.accentBorder(color)),
-            borderRadius: BorderRadius.circular(AppShape.heroIncreased),
-          ),
-          child: Row(
-            children: [
-              MorphingShape(
-                from: M3EShapeKind.cookie6Sided,
-                to: M3EShapeKind.cookie9Sided,
-                active: false,
-                size: 56,
-                color: color.withValues(alpha: 0.2),
-                activeColor: color.withValues(alpha: 0.3),
-                childBuilder: (t) => Icon(
-                  habitIconForKey(habit.iconKey),
-                  size: 28,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.upNext,
-                      style: theme.typography.emphasized.labelLarge.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      habit.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.typography.emphasized.titleLarge.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+      child: Container(
+        key: const Key('up-next-card'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        decoration: BoxDecoration(
+          color: AppSurfaces.tint(theme.colorScheme, color, alpha: 0.1),
+          border: Border.all(color: AppSurfaces.accentBorder(color)),
+          borderRadius: BorderRadius.circular(AppShape.heroIncreased),
+        ),
+        // M3: the card is a container of actions, not itself a button with
+        // buttons inside. The content region opens the detail; the pill and
+        // the routine button are separate actions.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTap,
+                    child: Row(
                       children: [
-                        Icon(
-                          M3EIcons.local_fire_department,
-                          size: 16,
-                          color: streak.currentStreak > 0
-                              ? theme.colorScheme.tertiary
-                              : theme.colorScheme.outline,
-                        ),
-                        const SizedBox(width: 2),
-                        RollingNumber(
-                          value: streak.currentStreak,
-                          style: theme.typography.emphasized.titleSmall,
-                          semanticsLabel: l10n.a11yStreak(streak.currentStreak),
-                        ),
-                        if (reminderText != null) ...[
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              reminderText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.typography.baseline.bodySmall
-                                  .copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
+                        MorphingShape(
+                          from: M3EShapeKind.cookie6Sided,
+                          to: M3EShapeKind.cookie9Sided,
+                          active: false,
+                          size: 56,
+                          color: color.withValues(alpha: 0.2),
+                          activeColor: color.withValues(alpha: 0.3),
+                          childBuilder: (t) => Icon(
+                            habitIconForKey(habit.iconKey),
+                            size: 28,
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.upNext,
+                                style: theme.typography.emphasized.labelLarge
+                                    .copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                habit.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.typography.emphasized.titleLarge
+                                    .copyWith(
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    M3EIcons.local_fire_department,
+                                    size: 16,
+                                    color: streak.currentStreak > 0
+                                        ? theme.colorScheme.tertiary
+                                        : theme.colorScheme.outline,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  RollingNumber(
+                                    value: streak.currentStreak,
+                                    style:
+                                        theme.typography.emphasized.titleSmall,
+                                    semanticsLabel: l10n.a11yStreak(
+                                      streak.currentStreak,
+                                    ),
+                                  ),
+                                  if (reminderText != null) ...[
+                                    const SizedBox(width: 10),
+                                    Flexible(
+                                      child: Text(
+                                        reminderText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme
+                                            .typography
+                                            .baseline
+                                            .bodySmall
+                                            .copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              if (stackedAfterName != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  l10n.stackAfterName(stackedAfterName!),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.typography.baseline.bodySmall
+                                      .copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                    if (stackedAfterName != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.stackAfterName(stackedAfterName!),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.typography.baseline.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    if (onRunRoutine != null && runRoutineLabel != null) ...[
-                      const SizedBox(height: 12),
-                      M3EButton.tonal(
-                        onPressed: onRunRoutine,
-                        child: Text(runRoutineLabel!),
-                      ),
-                    ],
-                  ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                CheckPill(
+                  checked: false,
+                  size: 40,
+                  activeColor: color,
+                  onChanged: (_) => onToggle(),
+                  semanticLabel: l10n.checkInHabit(habit.name),
+                ),
+              ],
+            ),
+            if (onRunRoutine != null && runRoutineLabel != null) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: M3EButton.tonal(
+                  onPressed: onRunRoutine,
+                  child: Text(runRoutineLabel!),
                 ),
               ),
-              const SizedBox(width: 12),
-              CheckPill(
-                checked: false,
-                size: 40,
-                activeColor: color,
-                onChanged: (_) => onToggle(),
-                semanticLabel: l10n.checkInHabit(habit.name),
-              ),
             ],
-          ),
+          ],
         ),
       ),
     );

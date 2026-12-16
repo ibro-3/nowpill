@@ -130,12 +130,16 @@ class _RollingDigitsState extends State<_RollingDigits>
     // Retarget in flight if the motion scheme changes mid-roll.
     _slide.motion = tokens.spatialDefault;
     _fade.motion = tokens.effectsDefault;
+    // Tabular figures: a numeral that changes in place must not shift width.
+    final style = widget.style.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     return Semantics(
       label: widget.semanticsLabel,
       child: ExcludeSemantics(
         child: tokens.reduced
-            ? Text(widget.text, style: widget.style)
+            ? Text(widget.text, style: style)
             : ClipRect(
                 child: AnimatedBuilder(
                   animation: Listenable.merge([_slide, _fade]),
@@ -150,7 +154,7 @@ class _RollingDigitsState extends State<_RollingDigits>
                         // Invisible sizer keeps the box stable while rolling.
                         Opacity(
                           opacity: 0,
-                          child: Text(_currentText, style: widget.style),
+                          child: Text(_currentText, style: style),
                         ),
                         Positioned.fill(
                           child: FractionalTranslation(
@@ -160,7 +164,7 @@ class _RollingDigitsState extends State<_RollingDigits>
                               opacity: 1 - f,
                               child: Align(
                                 alignment: Alignment.center,
-                                child: Text(_previousText, style: widget.style),
+                                child: Text(_previousText, style: style),
                               ),
                             ),
                           ),
@@ -173,7 +177,7 @@ class _RollingDigitsState extends State<_RollingDigits>
                               opacity: f,
                               child: Align(
                                 alignment: Alignment.center,
-                                child: Text(_currentText, style: widget.style),
+                                child: Text(_currentText, style: style),
                               ),
                             ),
                           ),

@@ -190,7 +190,12 @@ class _HabitTimerCardState extends ConsumerState<HabitTimerCard>
                                         .typography
                                         .emphasized
                                         .titleMedium
-                                        .copyWith(color: scheme.onSurface),
+                                        .copyWith(
+                                          color: scheme.onSurface,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                   ),
                                 ],
                               ),
