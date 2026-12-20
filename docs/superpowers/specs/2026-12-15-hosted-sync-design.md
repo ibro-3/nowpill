@@ -1,6 +1,7 @@
 # Hosted sync design note (v0.55+)
 
-Status: **design only** — nothing here ships in v0.50.
+Status: **design only** — nothing here ships in v0.50. The full spec is
+`2026-12-17-hosted-sync-spec.md` (v0.60); this note stays as the decision record.
 
 ## Why this note exists
 
