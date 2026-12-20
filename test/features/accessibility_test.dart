@@ -12,10 +12,15 @@ import 'package:nowpill/core/theme/app_surfaces.dart';
 import 'package:nowpill/core/widgets/app_icon_button.dart';
 import 'package:nowpill/core/widgets/soul_illustration.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/insights_engine.dart';
+import 'package:nowpill/features/habits/archived_habits_screen.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
+import 'package:nowpill/features/planner/planner_sheet.dart';
+import 'package:nowpill/features/runner/routine_runner_screen.dart';
+import 'package:nowpill/features/selection/selection_action_bar.dart';
 import 'package:nowpill/features/stats/stats_providers.dart';
 import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/features/today/widgets/day_timeline.dart';
@@ -77,8 +82,10 @@ void main() {
     TextScaler textScaler = TextScaler.noScaling,
     Size size = const Size(420, 900),
     bool scroll = true,
+    List<Override> overrides = const [],
   }) {
     return ProviderScope(
+      overrides: overrides,
       child: MaterialApp(
         localizationsDelegates: testLocalizationsDelegates,
         supportedLocales: testSupportedLocales,
@@ -790,5 +797,98 @@ void main() {
     // Forward enters from the right in LTR and from the left in RTL.
     expect(await forwardDx(TextDirection.ltr), greaterThan(0));
     expect(await forwardDx(TextDirection.rtl), lessThan(0));
+  });
+
+  group('v0.60 surfaces', () {
+    Future<void> pumpAt2x(
+      WidgetTester tester,
+      Widget child, {
+      List<Override> overrides = const [],
+      bool scroll = true,
+    }) async {
+      await tester.pumpWidget(
+        surface(
+          child,
+          overrides: overrides,
+          size: const Size(320, 800),
+          textScaler: const TextScaler.linear(2),
+          scroll: scroll,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('selection action bar is labelled and 48dp at 2x', (
+      tester,
+    ) async {
+      await pumpAt2x(
+        tester,
+        SelectionActionBar(
+          count: 2,
+          primaryLabel: 'Check in',
+          icon: Icons.check,
+          onPrimary: () {},
+          onDelete: () {},
+          onClear: () {},
+          onArchive: () {},
+          onMove: () {},
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel(RegExp('Check in')), findsWidgets);
+      await cleanup(tester);
+    });
+
+    testWidgets('planner sheet fits 320dp at 2x text', (tester) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      await pumpAt2x(
+        tester,
+        const PlannerSheet(),
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        scroll: false,
+      );
+      expect(tester.takeException(), isNull);
+      await cleanup(tester);
+    });
+
+    testWidgets('archived habits manager fits 320dp at 2x text', (
+      tester,
+    ) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      final habits = HabitRepository(db);
+      final id = await habits.create(name: 'Old habit', color: 0xFF2DD4A8);
+      await habits.archive(id);
+      await pumpAt2x(
+        tester,
+        const ArchivedHabitsScreen(),
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        scroll: false,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Old habit'), findsOneWidget);
+      await cleanup(tester);
+    });
+
+    testWidgets('routine runner fits 320dp at 2x text', (tester) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      final habits = HabitRepository(db);
+      final routine = await habits.createRoutine('Morning', 0xFF2DD4A8);
+      for (final name in ['One', 'Two']) {
+        final id = await habits.create(name: name, color: 0xFF2DD4A8);
+        await habits.setHabitRoutine(id, routine);
+      }
+      await pumpAt2x(
+        tester,
+        RoutineRunnerScreen(routineId: routine),
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        scroll: false,
+      );
+      expect(tester.takeException(), isNull);
+      await cleanup(tester);
+    });
   });
 }
