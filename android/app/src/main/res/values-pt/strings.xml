@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget, shortcut and tile strings (the ARB pipeline does not cover
+         native resources). app_name stays NowPill. -->
+    <string name="widget_description">O progresso dos seus hábitos de hoje num relance.</string>
+    <string name="widget_clear_day">Um dia tranquilo pela frente</string>
+    <string name="widget_all_done">Tudo feito — aproveite o dia!</string>
+    <string name="widget_remaining">Faltam %1$d</string>
+    <string name="widget_streak">🔥 %1$d · %2$s</string>
+    <string name="widget_no_streak">Crie sua primeira sequência</string>
+    <string name="widget_check">Marcar</string>
+    <string name="widget_done">Feito ✓</string>
+    <string name="widget_score_today">hoje</string>
+    <string name="widget_score_strength">Pontuação %1$d · %2$s</string>
+    <string name="widget_score_description">Percentual concluído hoje e a maior pontuação de hábito.</string>
+    <string name="widget_heatmap_title">Últimas 5 semanas</string>
+    <string name="widget_heatmap_description">Suas últimas cinco semanas como mapa de calor de conclusão.</string>
+    <string name="widget_habits_title">Hábitos de hoje</string>
+    <string name="widget_habits_description">Marque seus hábitos de hoje sem abrir o app.</string>
+    <string name="widget_routine_title">Rotinas</string>
+    <string name="widget_routine_description">Inicie uma rotina direto da tela inicial.</string>
+    <string name="widget_routine_left">%1$d de %2$d restantes</string>
+    <string name="widget_routine_empty">Ainda não há rotinas</string>
+    <string name="widget_stale_caption">Atualizado às %1$s</string>
+    <string name="widget_stale_unknown">Abra o NowPill para atualizar</string>
+    <string name="widget_config_title">Opções do widget</string>
+    <string name="widget_config_theme">Tema</string>
+    <string name="widget_config_theme_brand">Marca NowPill</string>
+    <string name="widget_config_theme_dynamic">Cores do sistema</string>
+    <string name="widget_config_background">Fundo</string>
+    <string name="widget_config_opacity_solid">Sólido</string>
+    <string name="widget_config_opacity_translucent">Translúcido</string>
+    <string name="widget_config_opacity_transparent">Transparente</string>
+    <string name="widget_config_habits">Hábitos exibidos</string>
+    <string name="widget_config_all_habits">Todos os hábitos</string>
+    <string name="widget_config_save">Salvar</string>
+    <string name="widget_config_cancel">Cancelar</string>
+    <string name="shortcut_new_habit">Novo hábito</string>
+    <string name="shortcut_today">Hoje</string>
+    <string name="shortcut_runner">Executar rotina</string>
+    <string name="tile_check">Marcar %1$s</string>
+    <string name="tile_open">Abrir NowPill</string>
+</resources>

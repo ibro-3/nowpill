@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget, shortcut and tile strings (the ARB pipeline does not cover
+         native resources). app_name stays NowPill. -->
+    <string name="widget_description">تقدّم عاداتك لليوم في لمحة.</string>
+    <string name="widget_clear_day">يوم خالٍ أمامك</string>
+    <string name="widget_all_done">أنجزت كل شيء — استمتع بيومك!</string>
+    <string name="widget_remaining">بقي %1$d</string>
+    <string name="widget_streak">🔥 %1$d · %2$s</string>
+    <string name="widget_no_streak">ابدأ سلسلتك الأولى</string>
+    <string name="widget_check">إتمام</string>
+    <string name="widget_done">تم ✓</string>
+    <string name="widget_score_today">اليوم</string>
+    <string name="widget_score_strength">نتيجة العادة %1$d · %2$s</string>
+    <string name="widget_score_description">نسبة الإنجاز اليوم وأقوى نتيجة عادة.</string>
+    <string name="widget_heatmap_title">آخر 5 أسابيع</string>
+    <string name="widget_heatmap_description">آخر خمسة أسابيع في خريطة حرارية للإنجاز.</string>
+    <string name="widget_habits_title">عادات اليوم</string>
+    <string name="widget_habits_description">أنجز عادات اليوم دون فتح التطبيق.</string>
+    <string name="widget_routine_title">الروتينات</string>
+    <string name="widget_routine_description">ابدأ روتينًا من الشاشة الرئيسية.</string>
+    <string name="widget_routine_left">بقي %1$d من %2$d</string>
+    <string name="widget_routine_empty">لا توجد روتينات بعد</string>
+    <string name="widget_stale_caption">محدَّث حتى %1$s</string>
+    <string name="widget_stale_unknown">افتح NowPill للتحديث</string>
+    <string name="widget_config_title">خيارات الودجت</string>
+    <string name="widget_config_theme">المظهر</string>
+    <string name="widget_config_theme_brand">هوية NowPill</string>
+    <string name="widget_config_theme_dynamic">ألوان النظام</string>
+    <string name="widget_config_background">الخلفية</string>
+    <string name="widget_config_opacity_solid">معتمة</string>
+    <string name="widget_config_opacity_translucent">شبه شفافة</string>
+    <string name="widget_config_opacity_transparent">شفافة</string>
+    <string name="widget_config_habits">العادات المعروضة</string>
+    <string name="widget_config_all_habits">كل العادات</string>
+    <string name="widget_config_save">حفظ</string>
+    <string name="widget_config_cancel">إلغاء</string>
+    <string name="shortcut_new_habit">عادة جديدة</string>
+    <string name="shortcut_today">اليوم</string>
+    <string name="shortcut_runner">تشغيل الروتين</string>
+    <string name="tile_check">إتمام %1$s</string>
+    <string name="tile_open">فتح NowPill</string>
+</resources>
