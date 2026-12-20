@@ -1,7 +1,6 @@
 package app.nowpill
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.widget.RemoteViews
 
@@ -12,7 +11,7 @@ import android.widget.RemoteViews
  * Data comes from the same JSON snapshot as the other widgets (pushed by the
  * Flutter [WidgetSnapshotController]); this provider only renders.
  */
-class NowPillScoreWidgetProvider : AppWidgetProvider() {
+class NowPillScoreWidgetProvider : NowPillWidgetProviderBase() {
 
     override fun onUpdate(
         context: Context,
@@ -53,6 +52,16 @@ class NowPillScoreWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(
                 R.id.widget_root, NowPillWidgetProvider.openAppPendingIntent(context)
+            )
+            NowPillWidgetProvider.applyStaleState(
+                views, context, s,
+                intArrayOf(
+                    R.id.widget_score_progress,
+                    R.id.widget_score_percent,
+                    R.id.widget_score_label,
+                    R.id.widget_score_strength,
+                    R.id.widget_score_streak
+                )
             )
             return views
         }

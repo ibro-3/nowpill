@@ -158,6 +158,23 @@
                 <action android:name="app.nowpill.widget.CHECK"/>
             </intent-filter>
         </receiver>
+        <!-- Widget freshness (v0.60): re-renders widgets after midnight, on
+             date/time/zone changes, after reboot and after app updates. The
+             alarm is the dependable trigger; the broadcasts are best-effort.
+             Not exported: the system delivers its own broadcasts to manifest
+             receivers regardless. -->
+        <receiver
+            android:exported="false"
+            android:name=".WidgetRefreshReceiver">
+            <intent-filter>
+                <action android:name="app.nowpill.widget.REFRESH"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- Quick Settings tile (v0.50): checks the next undone habit through
              the widget action path; no database access from Kotlin. -->
         <service

@@ -10,6 +10,7 @@ class WidgetHabit {
     required this.color,
     this.amount,
     this.target,
+    this.routineId,
   });
 
   /// Local database id — device-private, only used to dispatch check-ins on
@@ -29,6 +30,9 @@ class WidgetHabit {
   /// The numeric daily goal (measurable habits only).
   final double? target;
 
+  /// Local routine id the habit belongs to (v4; null when ungrouped).
+  final int? routineId;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
@@ -36,6 +40,7 @@ class WidgetHabit {
     'color': color,
     'amount': amount,
     'target': target,
+    'routineId': routineId,
   };
 
   @override
@@ -46,10 +51,58 @@ class WidgetHabit {
       other.done == done &&
       other.color == color &&
       other.amount == amount &&
-      other.target == target;
+      other.target == target &&
+      other.routineId == routineId;
 
   @override
-  int get hashCode => Object.hash(id, name, done, color, amount, target);
+  int get hashCode =>
+      Object.hash(id, name, done, color, amount, target, routineId);
+}
+
+/// One routine row in the widget snapshot (v4): enough for the routine
+/// launcher widget to render a row and decide between the runner and the
+/// filtered habit list.
+class WidgetRoutine {
+  const WidgetRoutine({
+    required this.id,
+    required this.name,
+    required this.color,
+    required this.remaining,
+    required this.total,
+  });
+
+  /// Local routine id (device-private, never synced).
+  final int id;
+  final String name;
+
+  /// ARGB routine color.
+  final int color;
+
+  /// Due-today habits in this routine that are not done yet.
+  final int remaining;
+
+  /// Due-today habits in this routine.
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'color': color,
+    'remaining': remaining,
+    'total': total,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetRoutine &&
+      other.id == id &&
+      other.name == name &&
+      other.color == color &&
+      other.remaining == remaining &&
+      other.total == total;
+
+  @override
+  int get hashCode => Object.hash(id, name, color, remaining, total);
 }
 
 /// One day of the trailing heatmap window (v3 widget data): how many due
@@ -100,6 +153,7 @@ class WidgetSnapshot {
     required this.updatedAtMillis,
     this.habits = const [],
     this.recentDays = const [],
+    this.routines = const [],
     this.topScore = 0,
     this.topScoreHabitName = '',
   });
@@ -133,6 +187,9 @@ class WidgetSnapshot {
 
   /// Trailing 35 days (oldest first, today last) for the heatmap widget.
   final List<WidgetDay> recentDays;
+
+  /// Routine rows for the routine launcher widget (v4).
+  final List<WidgetRoutine> routines;
 
   /// Highest Habit Score (0–100) across active habits (score widget).
   final int topScore;
@@ -171,6 +228,7 @@ class WidgetSnapshot {
     'updatedAtMillis': updatedAtMillis,
     'habits': [for (final h in habits) h.toJson()],
     'recentDays': [for (final d in recentDays) d.toJson()],
+    'routines': [for (final r in routines) r.toJson()],
     'topScore': topScore,
     'topScoreHabitName': topScoreHabitName,
   };
@@ -185,10 +243,12 @@ class WidgetSnapshot {
       other.topStreak == topStreak &&
       other.topHabitName == topHabitName &&
       other.dateKey == dateKey &&
+      other.updatedAtMillis == updatedAtMillis &&
       other.topScore == topScore &&
       other.topScoreHabitName == topScoreHabitName &&
       _habitsEqual(other.habits) &&
-      _daysEqual(other.recentDays);
+      _daysEqual(other.recentDays) &&
+      _routinesEqual(other.routines);
 
   bool _daysEqual(List<WidgetDay> other) {
     if (recentDays.length != other.length) return false;
@@ -206,6 +266,14 @@ class WidgetSnapshot {
     return true;
   }
 
+  bool _routinesEqual(List<WidgetRoutine> other) {
+    if (routines.length != other.length) return false;
+    for (var i = 0; i < routines.length; i++) {
+      if (routines[i] != other[i]) return false;
+    }
+    return true;
+  }
+
   @override
   int get hashCode => Object.hash(
     done,
@@ -215,8 +283,10 @@ class WidgetSnapshot {
     topStreak,
     topHabitName,
     dateKey,
+    updatedAtMillis,
     Object.hashAll(habits),
     Object.hashAll(recentDays),
+    Object.hashAll(routines),
     topScore,
     topScoreHabitName,
   );
@@ -231,6 +301,7 @@ WidgetSnapshot buildWidgetSnapshot({
   required String dateKey,
   required DateTime now,
   List<WidgetDay> recentDays = const [],
+  List<WidgetRoutine> routines = const [],
   int topScore = 0,
   String topScoreHabitName = '',
 }) {
@@ -260,9 +331,11 @@ WidgetSnapshot buildWidgetSnapshot({
           color: h.habit.color,
           amount: h.amountToday,
           target: h.targetAmount,
+          routineId: h.habit.routineId,
         ),
     ],
     recentDays: recentDays,
+    routines: routines,
     topScore: topScore,
     topScoreHabitName: topScoreHabitName,
   );

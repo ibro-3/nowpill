@@ -1,7 +1,6 @@
 package app.nowpill
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.graphics.Color
 import android.widget.RemoteViews
@@ -14,7 +13,7 @@ import android.widget.RemoteViews
  * dynamic grids without a collection service); ids are cell_0…cell_34 in
  * reading order, matching the snapshot's oldest-first day list.
  */
-class NowPillHeatmapWidgetProvider : AppWidgetProvider() {
+class NowPillHeatmapWidgetProvider : NowPillWidgetProviderBase() {
 
     override fun onUpdate(
         context: Context,
@@ -59,12 +58,14 @@ class NowPillHeatmapWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.nowpill_heatmap_widget)
             val days = s.recentDays
+            val stale = NowPillWidgetProvider.isStale(s)
             for (i in CELL_IDS.indices) {
                 val day = days.getOrNull(i)
+                val color = if (day == null) EMPTY else colorFor(day.done, day.total)
                 views.setInt(
                     CELL_IDS[i],
                     "setBackgroundColor",
-                    if (day == null) EMPTY else colorFor(day.done, day.total)
+                    if (stale) NowPillWidgetProvider.dim(color) else color
                 )
                 if (day != null) {
                     views.setCharSequence(
@@ -77,6 +78,7 @@ class NowPillHeatmapWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(
                 R.id.widget_root, NowPillWidgetProvider.openAppPendingIntent(context)
             )
+            NowPillWidgetProvider.applyStaleState(views, context, s, intArrayOf())
             return views
         }
     }

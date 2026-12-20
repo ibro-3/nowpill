@@ -66,6 +66,7 @@ class WidgetSnapshotController {
     final checkins = await _habits.getAllCheckins();
     final periods = await _habits.getAllVacationPeriods();
     final scopes = await _habits.getVacationScopes();
+    final routines = await _habits.getAllRoutines();
     final domainPeriods = periods.map((p) => p.domainPeriod).toList();
     final domainScopes = scopes.map((s) => s.domainScope).toList();
 
@@ -177,12 +178,37 @@ class WidgetSnapshotController {
       recentDays.add(WidgetDay(dateKey: key, done: done, total: total));
     }
 
+    // Routine rows for the launcher widget (v4): every routine, ordered by
+    // its own sort order, with today's due/undone counts.
+    final orderedRoutines = [...routines]
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final routineRows = <WidgetRoutine>[];
+    for (final routine in orderedRoutines) {
+      var total = 0;
+      var remaining = 0;
+      for (final item in vm.habits) {
+        if (item.habit.routineId != routine.id) continue;
+        total++;
+        if (!item.checkedToday) remaining++;
+      }
+      routineRows.add(
+        WidgetRoutine(
+          id: routine.id,
+          name: routine.name,
+          color: routine.color,
+          remaining: remaining,
+          total: total,
+        ),
+      );
+    }
+
     return buildWidgetSnapshot(
       vm: vm,
       streaksByHabitName: streaks,
       dateKey: formatDate(now),
       now: now,
       recentDays: recentDays,
+      routines: routineRows,
       topScore: topScore,
       topScoreHabitName: topScoreName,
     );

@@ -6,8 +6,15 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.json.JSONObject
 
 /**
@@ -18,9 +25,13 @@ import org.json.JSONObject
  * The Flutter side pushes a JSON snapshot via the `app.nowpill/widget`
  * MethodChannel (see MainActivity); widget check-in taps come back through
  * [WidgetActionReceiver]. Both paths persist the snapshot and re-render
- * every instance of both widget providers.
+ * every instance of all widget providers.
+ *
+ * A snapshot describes one calendar day (`dateKey`). After midnight, or when
+ * a pre-v4 snapshot arrives without a day, the widget keeps the last numbers
+ * but dims them and shows an "as of" caption instead of pretending to be live.
  */
-class NowPillWidgetProvider : AppWidgetProvider() {
+class NowPillWidgetProvider : NowPillWidgetProviderBase() {
 
     override fun onUpdate(
         context: Context,
@@ -46,36 +57,33 @@ class NowPillWidgetProvider : AppWidgetProvider() {
             refreshAll(context)
         }
 
-        /** Re-renders every instance of both widget providers from prefs. */
+        /** Re-renders every instance of every widget provider from prefs. */
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val snapshot = readSnapshot(context)
 
-            val summary = ComponentName(context, NowPillWidgetProvider::class.java)
-            for (id in manager.getAppWidgetIds(summary)) {
-                manager.updateAppWidget(id, buildViews(context, snapshot))
-            }
-
-            val habits = ComponentName(context, NowPillHabitsWidgetProvider::class.java)
-            val habitIds = manager.getAppWidgetIds(habits)
-            if (habitIds.isNotEmpty()) {
-                // List rows are rebuilt by the RemoteViewsFactory from prefs.
-                manager.notifyAppWidgetViewDataChanged(habitIds, R.id.habits_list)
-                for (id in habitIds) {
-                    manager.updateAppWidget(
-                        id, NowPillHabitsWidgetProvider.buildViews(context, snapshot)
-                    )
+            fun refreshOf(clazz: Class<out AppWidgetProvider>, build: () -> RemoteViews) {
+                for (id in manager.getAppWidgetIds(ComponentName(context, clazz))) {
+                    manager.updateAppWidget(id, build())
                 }
             }
 
-            val score = ComponentName(context, NowPillScoreWidgetProvider::class.java)
-            for (id in manager.getAppWidgetIds(score)) {
-                manager.updateAppWidget(id, NowPillScoreWidgetProvider.buildViews(context, snapshot))
+            refreshOf(NowPillWidgetProvider::class.java) { buildViews(context, snapshot) }
+            refreshOf(NowPillScoreWidgetProvider::class.java) {
+                NowPillScoreWidgetProvider.buildViews(context, snapshot)
+            }
+            refreshOf(NowPillHeatmapWidgetProvider::class.java) {
+                NowPillHeatmapWidgetProvider.buildViews(context, snapshot)
+            }
+            refreshOf(NowPillHabitsWidgetProvider::class.java) {
+                NowPillHabitsWidgetProvider.buildViews(context, snapshot)
             }
 
-            val heatmap = ComponentName(context, NowPillHeatmapWidgetProvider::class.java)
-            for (id in manager.getAppWidgetIds(heatmap)) {
-                manager.updateAppWidget(id, NowPillHeatmapWidgetProvider.buildViews(context, snapshot))
+            val habitIds = manager.getAppWidgetIds(
+                ComponentName(context, NowPillHabitsWidgetProvider::class.java)
+            )
+            if (habitIds.isNotEmpty()) {
+                manager.notifyAppWidgetViewDataChanged(habitIds, R.id.habits_list)
             }
         }
 
@@ -132,6 +140,21 @@ class NowPillWidgetProvider : AppWidgetProvider() {
                         )
                     }
                 }
+                val routines = mutableListOf<RoutineRow>()
+                o.optJSONArray("routines")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val r = arr.optJSONObject(i) ?: continue
+                        routines.add(
+                            RoutineRow(
+                                id = r.optInt("id", -1),
+                                name = r.optString("name", ""),
+                                color = r.optInt("color", 0xFF2DD4A8.toInt()),
+                                remaining = r.optInt("remaining", 0),
+                                total = r.optInt("total", 0)
+                            )
+                        )
+                    }
+                }
                 Snapshot(
                     done = o.optInt("done", 0),
                     total = o.optInt("total", 0),
@@ -142,7 +165,10 @@ class NowPillWidgetProvider : AppWidgetProvider() {
                     habits = habits,
                     recentDays = recentDays,
                     topScore = o.optInt("topScore", 0),
-                    topScoreHabitName = o.optString("topScoreHabitName", "")
+                    topScoreHabitName = o.optString("topScoreHabitName", ""),
+                    dateKey = o.optString("dateKey", ""),
+                    updatedAtMillis = o.optLong("updatedAtMillis", 0),
+                    routines = routines
                 )
             } catch (e: Exception) {
                 Snapshot()
@@ -183,11 +209,67 @@ class NowPillWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(
                 R.id.widget_root, openAppPendingIntent(context)
             )
+            applyStaleState(
+                views, context, s,
+                intArrayOf(
+                    R.id.widget_progress,
+                    R.id.widget_subtitle,
+                    R.id.widget_streak,
+                    R.id.widget_check_name
+                )
+            )
             return views
         }
 
         private fun percent(s: Snapshot): Int =
             if (s.total <= 0) 0 else (s.done * 100 / s.total)
+
+        /** 60%-alpha version of [color]: stale data must not look live. */
+        fun dim(color: Int): Int = Color.argb(
+            (Color.alpha(color) * 0.6f).toInt(),
+            Color.red(color),
+            Color.green(color),
+            Color.blue(color)
+        )
+
+        /** True when the snapshot describes a day before today. */
+        fun isStale(s: Snapshot): Boolean =
+            s.dateKey.isNotEmpty() && s.dateKey != LocalDate.now().toString()
+
+        private fun timeOf(millis: Long): String = Instant.ofEpochMilli(millis)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
+
+        /**
+         * Dims the data-bearing text of a widget and fills the shared
+         * `widget_stale` caption (every layout uses the same caption id).
+         * A missing day (pre-v4 snapshot) gets an honest "open to refresh"
+         * caption without dimming, and never an epoch timestamp.
+         */
+        fun applyStaleState(
+            views: RemoteViews,
+            context: Context,
+            s: Snapshot,
+            dimIds: IntArray
+        ) {
+            val stale = isStale(s)
+            val unknown = s.dateKey.isEmpty()
+            if (!stale && !unknown) {
+                views.setViewVisibility(R.id.widget_stale, View.GONE)
+                return
+            }
+            views.setViewVisibility(R.id.widget_stale, View.VISIBLE)
+            val caption = if (unknown || s.updatedAtMillis <= 0) {
+                context.getString(R.string.widget_stale_unknown)
+            } else {
+                context.getString(R.string.widget_stale_caption, timeOf(s.updatedAtMillis))
+            }
+            views.setTextViewText(R.id.widget_stale, caption)
+            val staleColor = ContextCompat.getColor(context, R.color.widget_stale_text)
+            views.setTextColor(R.id.widget_stale, staleColor)
+            if (!stale) return
+            for (id in dimIds) views.setTextColor(id, staleColor)
+        }
     }
 
     /** Parsed snapshot with safe defaults. */
@@ -201,7 +283,13 @@ class NowPillWidgetProvider : AppWidgetProvider() {
         val habits: List<HabitRow> = emptyList(),
         val recentDays: List<DayRow> = emptyList(),
         val topScore: Int = 0,
-        val topScoreHabitName: String = ""
+        val topScoreHabitName: String = "",
+        /** Local `yyyy-MM-dd` day this snapshot describes (v4). */
+        val dateKey: String = "",
+        /** When the snapshot was computed, UTC millis (v4). */
+        val updatedAtMillis: Long = 0,
+        /** Routine rows for the launcher widget (v4). */
+        val routines: List<RoutineRow> = emptyList()
     )
 
     /** One day of the trailing heatmap window (v3). */
@@ -219,5 +307,14 @@ class NowPillWidgetProvider : AppWidgetProvider() {
         val color: Int,
         val amount: Double?,
         val target: Double?
+    )
+
+    /** One routine row in the snapshot (v4). */
+    data class RoutineRow(
+        val id: Int,
+        val name: String,
+        val color: Int,
+        val remaining: Int,
+        val total: Int
     )
 }

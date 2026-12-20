@@ -4,4 +4,6 @@
     <color name="widget_check_text">#FF0E7A5F</color>
     <!-- White on the solid mint done-pill. -->
     <color name="widget_done_text">#FFFFFFFF</color>
+    <!-- Dimmed data text when the snapshot is from a previous day. -->
+    <color name="widget_stale_text">#995F5F66</color>
 </resources>

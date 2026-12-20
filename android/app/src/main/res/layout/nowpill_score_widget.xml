@@ -67,4 +67,13 @@
         android:textColor="#FFFF6B5E"
         android:textSize="12sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_stale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/widget_stale_text"
+        android:textSize="10sp"
+        android:visibility="gone" />
 </LinearLayout>

@@ -2,7 +2,6 @@ package app.nowpill
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
@@ -19,7 +18,7 @@ import androidx.core.content.ContextCompat
  * fill in `check:<id>`, label taps fill in `open` (the receiver launches the
  * app). Same apply path as the summary widget's check button.
  */
-class NowPillHabitsWidgetProvider : AppWidgetProvider() {
+class NowPillHabitsWidgetProvider : NowPillWidgetProviderBase() {
 
     override fun onUpdate(
         context: Context,
@@ -57,6 +56,10 @@ class NowPillHabitsWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             views.setPendingIntentTemplate(R.id.habits_list, templatePending)
+            NowPillWidgetProvider.applyStaleState(
+                views, context, s,
+                intArrayOf(R.id.habits_progress, R.id.habits_empty)
+            )
             return views
         }
     }
@@ -72,11 +75,14 @@ class HabitsRemoteViewsFactory(private val context: Context) :
     RemoteViewsService.RemoteViewsFactory {
 
     private var rows: List<NowPillWidgetProvider.HabitRow> = emptyList()
+    private var stale = false
 
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
-        rows = NowPillWidgetProvider.readSnapshot(context).habits
+        val snapshot = NowPillWidgetProvider.readSnapshot(context)
+        rows = snapshot.habits
+        stale = NowPillWidgetProvider.isStale(snapshot)
     }
 
     override fun onDestroy() {
@@ -90,6 +96,14 @@ class HabitsRemoteViewsFactory(private val context: Context) :
         val views = RemoteViews(context.packageName, R.layout.nowpill_habit_row)
         views.setTextViewText(R.id.habit_row_name, row.name)
         views.setTextColor(R.id.habit_row_dot, row.color)
+        if (stale) {
+            // Rows are separate RemoteViews: dimming the host alone would leave
+            // them looking live.
+            val staleColor = ContextCompat.getColor(context, R.color.widget_stale_text)
+            views.setTextColor(R.id.habit_row_name, staleColor)
+            views.setTextColor(R.id.habit_row_dot, NowPillWidgetProvider.dim(row.color))
+            views.setTextColor(R.id.habit_row_pill, staleColor)
+        }
 
         // Label tap opens the app.
         views.setOnClickFillInIntent(
