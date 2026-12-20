@@ -717,3 +717,49 @@ bulk action overflow, backup health card) plus a tree-wide token grep.
 
 `flutter analyze` clean; full `flutter test` green; new 2× text / 320dp
 regression for the sort menu and the bulk bar (`habits_screen_test.dart`).
+
+---
+
+# v0.60 sweep (2026-12-17)
+
+Same method as v0.50: grep the feature tree for ad-hoc motion, check every
+finding against the M3E references, and record what was changed versus what was
+deliberately left.
+
+## Inventory
+
+- No `AnimationController` with literal durations in `lib/features`.
+- No ad-hoc animation `Duration(...)` in feature code.
+- Every `BorderRadius.circular(...)` in feature code passes an `AppShape`
+  token (verified by grep).
+- Two ad-hoc `Curves.easeOutCubic` uses in `chat_screen.dart` scroll calls
+  (the v0.50 audit had accepted them as a framework-API exception).
+
+## Changed
+
+- **Chat scroll motion is now token-driven.** `_scrollToBottom` and the
+  quote-jump `Scrollable.ensureVisible` use `M3EMotion.medium1` (250ms, the
+  same duration as before) and `M3EMotion.standard` instead of
+  `Curves.easeOutCubic`. Both branches stay reduced-motion aware
+  (`jumpTo` / `Duration.zero`). This supersedes the v0.50 "accepted exception"
+  for these two call sites; `Dismissible` and the carousel remain accepted
+  framework exceptions.
+
+## Reviewed and intentionally left
+
+- M3E spring usage, reduce-motion wiring and the hero-moment budget are
+  unchanged; no new animation was added in v0.60.
+- The native Android widgets have no Flutter motion; their freshness state is
+  static styling (dim + caption), not an animation.
+
+## My design decision (not in M3)
+
+- A stale widget dims by color rather than animating: `View.setAlpha` is not
+  remotable at minSdk 26 (`RemoteViews.setFloat` is API 31+), so an animated
+  fade would fake support it does not have.
+
+## Verification
+
+`flutter analyze` clean; `chat_screen_test.dart` and
+`motion_interrupt_test.dart` green (42 tests); full suite green in the release
+task.

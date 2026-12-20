@@ -172,8 +172,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (animate && !_reduceMotion) {
       _scroll.animateTo(
         target,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
+        duration: M3EMotion.medium1,
+        curve: M3EMotion.standard,
       );
     } else {
       _scroll.jumpTo(target);
@@ -598,10 +598,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     Scrollable.ensureVisible(
       target,
       alignment: 0.5,
-      duration: _reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
+      duration: _reduceMotion ? Duration.zero : M3EMotion.medium1,
+      curve: M3EMotion.standard,
     );
     _flashBubble(parent.uuid);
   }
