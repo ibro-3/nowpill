@@ -77,6 +77,17 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Per-widget configuration (v0.60): launched by the widget host when
+             a widget is placed; every provider info points at it. Native views
+             only, no Flutter engine, no database access. -->
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/NormalTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
         <!-- flutter_local_notifications: fire scheduled reminders and restore
              them after a device reboot / app update (Phase 9). -->
         <receiver

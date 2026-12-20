@@ -29,3 +29,13 @@ Task 6 is the dedicated harness and owns the interactive matrix.
 | Routine tap with app closed → runner at 2+, list below | DEFERRED to Task 6 |
 | Foreground deep link starts the runner (`didUpdateWidget`) | Covered by widget tests; on-device tap DEFERRED to Task 6 |
 
+## Task 3 — per-widget configuration
+
+| Check | Result |
+| --- | --- |
+| APK builds with the config activity and themed providers | PASS |
+| Dart gates (`flutter analyze`, `flutter test test/data`) | PASS |
+| Configure theme/opacity/filter, reboot, two instances | DEFERRED to Task 6 |
+| Cancel discards the instance / delete clears config | DEFERRED to Task 6 |
+
+

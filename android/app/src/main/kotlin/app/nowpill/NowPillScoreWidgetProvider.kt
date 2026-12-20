@@ -20,16 +20,30 @@ class NowPillScoreWidgetProvider : NowPillWidgetProviderBase() {
     ) {
         val snapshot = NowPillWidgetProvider.readSnapshot(context)
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot))
+            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot, id))
         }
     }
 
     companion object {
         fun buildViews(
             context: Context,
-            s: NowPillWidgetProvider.Snapshot
+            s: NowPillWidgetProvider.Snapshot,
+            appWidgetId: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.nowpill_score_widget)
+            val config = WidgetConfigStore.get(context, appWidgetId)
+            val palette = WidgetConfigStore.palette(context, config)
+            views.setInt(
+                R.id.widget_root,
+                "setBackgroundResource",
+                WidgetConfigStore.backgroundRes(config.opacity)
+            )
+            views.setTextColor(R.id.widget_score_title, palette.accent)
+            views.setTextColor(R.id.widget_score_progress, palette.subtext)
+            views.setTextColor(R.id.widget_score_percent, palette.text)
+            views.setTextColor(R.id.widget_score_label, palette.subtext)
+            views.setTextColor(R.id.widget_score_strength, palette.subtext)
+            views.setTextColor(R.id.widget_score_streak, palette.streak)
             val percent = if (s.total <= 0) 0 else s.done * 100 / s.total
             views.setTextViewText(R.id.widget_score_percent, "$percent%")
             views.setTextViewText(

@@ -22,16 +22,11 @@ class NowPillHeatmapWidgetProvider : NowPillWidgetProviderBase() {
     ) {
         val snapshot = NowPillWidgetProvider.readSnapshot(context)
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot))
+            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot, id))
         }
     }
 
     companion object {
-        /** Mint brand color used for completed cells. */
-        private const val BASE_R = 0x2D
-        private const val BASE_G = 0xD4
-        private const val BASE_B = 0xA8
-
         /** Neutral cell when nothing was due. */
         private const val EMPTY = 0x22808080
 
@@ -45,23 +40,38 @@ class NowPillHeatmapWidgetProvider : NowPillWidgetProviderBase() {
             R.id.cell_30, R.id.cell_31, R.id.cell_32, R.id.cell_33, R.id.cell_34
         )
 
-        fun colorFor(done: Int, total: Int): Int {
+        fun colorFor(done: Int, total: Int, accent: Int): Int {
             if (total <= 0) return EMPTY
             val fraction = done.toDouble() / total.toDouble()
             val alpha = (0.25 + 0.75 * fraction) * 255
-            return Color.argb(alpha.toInt(), BASE_R, BASE_G, BASE_B)
+            return Color.argb(
+                alpha.toInt(), Color.red(accent), Color.green(accent), Color.blue(accent)
+            )
         }
 
         fun buildViews(
             context: Context,
-            s: NowPillWidgetProvider.Snapshot
+            s: NowPillWidgetProvider.Snapshot,
+            appWidgetId: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.nowpill_heatmap_widget)
+            val config = WidgetConfigStore.get(context, appWidgetId)
+            val palette = WidgetConfigStore.palette(context, config)
+            views.setInt(
+                R.id.widget_root,
+                "setBackgroundResource",
+                WidgetConfigStore.backgroundRes(config.opacity)
+            )
+            views.setTextColor(R.id.heatmap_title, palette.accent)
             val days = s.recentDays
             val stale = NowPillWidgetProvider.isStale(s)
             for (i in CELL_IDS.indices) {
                 val day = days.getOrNull(i)
-                val color = if (day == null) EMPTY else colorFor(day.done, day.total)
+                val color = if (day == null) {
+                    EMPTY
+                } else {
+                    colorFor(day.done, day.total, palette.accent)
+                }
                 views.setInt(
                     CELL_IDS[i],
                     "setBackgroundColor",

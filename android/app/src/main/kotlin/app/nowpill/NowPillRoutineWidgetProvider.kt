@@ -27,18 +27,28 @@ class NowPillRoutineWidgetProvider : NowPillWidgetProviderBase() {
     ) {
         val snapshot = NowPillWidgetProvider.readSnapshot(context)
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot))
+            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot, id))
         }
     }
 
     companion object {
         fun buildViews(
             context: Context,
-            s: NowPillWidgetProvider.Snapshot
+            s: NowPillWidgetProvider.Snapshot,
+            appWidgetId: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.nowpill_routine_widget)
+            val config = WidgetConfigStore.get(context, appWidgetId)
+            val palette = WidgetConfigStore.palette(context, config)
+            views.setInt(
+                R.id.routine_root,
+                "setBackgroundResource",
+                WidgetConfigStore.backgroundRes(config.opacity)
+            )
+            views.setTextColor(R.id.routine_title, palette.accent)
 
             val serviceIntent = Intent(context, NowPillRoutineWidgetService::class.java)
+            serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             views.setRemoteAdapter(R.id.routine_list, serviceIntent)
             views.setEmptyView(R.id.routine_list, R.id.routine_empty)
 
@@ -69,19 +79,35 @@ class NowPillRoutineWidgetProvider : NowPillWidgetProviderBase() {
 /** Supplies routine rows to the launcher widget from the persisted snapshot. */
 class NowPillRoutineWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        RoutineRemoteViewsFactory(applicationContext)
+        RoutineRemoteViewsFactory(
+            applicationContext,
+            intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+            )
+        )
 }
 
-class RoutineRemoteViewsFactory(private val context: Context) :
-    RemoteViewsService.RemoteViewsFactory {
+class RoutineRemoteViewsFactory(
+    private val context: Context,
+    private val appWidgetId: Int
+) : RemoteViewsService.RemoteViewsFactory {
 
     private var rows: List<NowPillWidgetProvider.RoutineRow> = emptyList()
     private var stale = false
+    private var palette = WidgetConfigStore.palette(
+        context,
+        WidgetConfigStore.get(context, appWidgetId)
+    )
 
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
         val snapshot = NowPillWidgetProvider.readSnapshot(context)
+        palette = WidgetConfigStore.palette(
+            context,
+            WidgetConfigStore.get(context, appWidgetId)
+        )
         rows = snapshot.routines
         stale = NowPillWidgetProvider.isStale(snapshot)
     }
@@ -106,6 +132,8 @@ class RoutineRemoteViewsFactory(private val context: Context) :
             views.setTextColor(R.id.routine_row_count, staleColor)
             views.setTextColor(R.id.routine_row_dot, NowPillWidgetProvider.dim(row.color))
         } else {
+            views.setTextColor(R.id.routine_row_name, palette.text)
+            views.setTextColor(R.id.routine_row_count, palette.subtext)
             views.setTextColor(R.id.routine_row_dot, row.color)
         }
         views.setOnClickFillInIntent(

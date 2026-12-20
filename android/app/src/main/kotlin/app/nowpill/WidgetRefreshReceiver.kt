@@ -72,6 +72,20 @@ abstract class NowPillWidgetProviderBase : AppWidgetProvider() {
         super.onDisabled(context)
         WidgetRefresh.cancel(context)
     }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        for (id in appWidgetIds) WidgetConfigStore.delete(context, id)
+    }
+
+    override fun onRestored(
+        context: Context,
+        oldWidgetIds: IntArray,
+        newWidgetIds: IntArray
+    ) {
+        super.onRestored(context, oldWidgetIds, newWidgetIds)
+        WidgetConfigStore.remap(context, oldWidgetIds, newWidgetIds)
+    }
 }
 
 /** Fires at midnight (and on date/time/boot changes) and re-renders widgets. */

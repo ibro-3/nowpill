@@ -27,7 +27,7 @@ class NowPillHabitsWidgetProvider : NowPillWidgetProviderBase() {
     ) {
         val snapshot = NowPillWidgetProvider.readSnapshot(context)
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot))
+            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot, id))
         }
     }
 
@@ -36,12 +36,25 @@ class NowPillHabitsWidgetProvider : NowPillWidgetProviderBase() {
 
         fun buildViews(
             context: Context,
-            s: NowPillWidgetProvider.Snapshot
+            s: NowPillWidgetProvider.Snapshot,
+            appWidgetId: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.nowpill_habits_widget)
+            val config = WidgetConfigStore.get(context, appWidgetId)
+            val palette = WidgetConfigStore.palette(context, config)
+            views.setInt(
+                R.id.habits_widget_root,
+                "setBackgroundResource",
+                WidgetConfigStore.backgroundRes(config.opacity)
+            )
+            views.setTextColor(R.id.habits_title, palette.accent)
+            views.setTextColor(R.id.habits_progress, palette.text)
+            views.setTextColor(R.id.habits_empty, palette.subtext)
             views.setTextViewText(R.id.habits_progress, "${s.done}/${s.total}")
 
             val serviceIntent = Intent(context, NowPillHabitsWidgetService::class.java)
+            // The factory filters by this instance's routine config.
+            serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             views.setRemoteAdapter(R.id.habits_list, serviceIntent)
             views.setEmptyView(R.id.habits_list, R.id.habits_empty)
 
@@ -68,20 +81,38 @@ class NowPillHabitsWidgetProvider : NowPillWidgetProviderBase() {
 /** Supplies habit rows to the list widget from the persisted snapshot. */
 class NowPillHabitsWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        HabitsRemoteViewsFactory(applicationContext)
+        HabitsRemoteViewsFactory(
+            applicationContext,
+            intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+            )
+        )
 }
 
-class HabitsRemoteViewsFactory(private val context: Context) :
-    RemoteViewsService.RemoteViewsFactory {
+class HabitsRemoteViewsFactory(
+    private val context: Context,
+    private val appWidgetId: Int
+) : RemoteViewsService.RemoteViewsFactory {
 
     private var rows: List<NowPillWidgetProvider.HabitRow> = emptyList()
     private var stale = false
+    private var palette = WidgetConfigStore.palette(
+        context,
+        WidgetConfigStore.get(context, appWidgetId)
+    )
 
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
         val snapshot = NowPillWidgetProvider.readSnapshot(context)
-        rows = snapshot.habits
+        val config = WidgetConfigStore.get(context, appWidgetId)
+        palette = WidgetConfigStore.palette(context, config)
+        // The widget only shows habits due today; the routine filter narrows
+        // that set (a subset of the Habits tab's list by design).
+        rows = snapshot.habits.filter {
+            config.routineId == null || it.routineId == config.routineId
+        }
         stale = NowPillWidgetProvider.isStale(snapshot)
     }
 
@@ -94,16 +125,18 @@ class HabitsRemoteViewsFactory(private val context: Context) :
     override fun getViewAt(position: Int): RemoteViews {
         val row = rows[position]
         val views = RemoteViews(context.packageName, R.layout.nowpill_habit_row)
+        // Rows are separate RemoteViews: dimming the host alone would leave
+        // them looking live.
+        val staleColor = ContextCompat.getColor(context, R.color.widget_stale_text)
         views.setTextViewText(R.id.habit_row_name, row.name)
-        views.setTextColor(R.id.habit_row_dot, row.color)
-        if (stale) {
-            // Rows are separate RemoteViews: dimming the host alone would leave
-            // them looking live.
-            val staleColor = ContextCompat.getColor(context, R.color.widget_stale_text)
-            views.setTextColor(R.id.habit_row_name, staleColor)
-            views.setTextColor(R.id.habit_row_dot, NowPillWidgetProvider.dim(row.color))
-            views.setTextColor(R.id.habit_row_pill, staleColor)
-        }
+        views.setTextColor(
+            R.id.habit_row_name,
+            if (stale) staleColor else palette.text
+        )
+        views.setTextColor(
+            R.id.habit_row_dot,
+            if (stale) NowPillWidgetProvider.dim(row.color) else row.color
+        )
 
         // Label tap opens the app.
         views.setOnClickFillInIntent(
@@ -137,7 +170,7 @@ class HabitsRemoteViewsFactory(private val context: Context) :
             views.setInt(R.id.habit_row_pill, "setBackgroundResource", R.drawable.widget_pill_open)
             views.setTextColor(
                 R.id.habit_row_pill,
-                ContextCompat.getColor(context, R.color.widget_check_text)
+                if (stale) staleColor else palette.checkText
             )
             views.setOnClickFillInIntent(
                 R.id.habit_row_pill,

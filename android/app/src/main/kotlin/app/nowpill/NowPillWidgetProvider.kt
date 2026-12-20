@@ -40,7 +40,7 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
     ) {
         val snapshot = readSnapshot(context)
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot))
+            appWidgetManager.updateAppWidget(id, buildViews(context, snapshot, id))
         }
     }
 
@@ -62,24 +62,26 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
             val manager = AppWidgetManager.getInstance(context)
             val snapshot = readSnapshot(context)
 
-            fun refreshOf(clazz: Class<out AppWidgetProvider>, build: () -> RemoteViews) {
+            fun refreshOf(clazz: Class<out AppWidgetProvider>, build: (Int) -> RemoteViews) {
                 for (id in manager.getAppWidgetIds(ComponentName(context, clazz))) {
-                    manager.updateAppWidget(id, build())
+                    manager.updateAppWidget(id, build(id))
                 }
             }
 
-            refreshOf(NowPillWidgetProvider::class.java) { buildViews(context, snapshot) }
-            refreshOf(NowPillScoreWidgetProvider::class.java) {
-                NowPillScoreWidgetProvider.buildViews(context, snapshot)
+            refreshOf(NowPillWidgetProvider::class.java) { id ->
+                buildViews(context, snapshot, id)
             }
-            refreshOf(NowPillHeatmapWidgetProvider::class.java) {
-                NowPillHeatmapWidgetProvider.buildViews(context, snapshot)
+            refreshOf(NowPillScoreWidgetProvider::class.java) { id ->
+                NowPillScoreWidgetProvider.buildViews(context, snapshot, id)
             }
-            refreshOf(NowPillHabitsWidgetProvider::class.java) {
-                NowPillHabitsWidgetProvider.buildViews(context, snapshot)
+            refreshOf(NowPillHeatmapWidgetProvider::class.java) { id ->
+                NowPillHeatmapWidgetProvider.buildViews(context, snapshot, id)
             }
-            refreshOf(NowPillRoutineWidgetProvider::class.java) {
-                NowPillRoutineWidgetProvider.buildViews(context, snapshot)
+            refreshOf(NowPillHabitsWidgetProvider::class.java) { id ->
+                NowPillHabitsWidgetProvider.buildViews(context, snapshot, id)
+            }
+            refreshOf(NowPillRoutineWidgetProvider::class.java) { id ->
+                NowPillRoutineWidgetProvider.buildViews(context, snapshot, id)
             }
 
             val habitIds = manager.getAppWidgetIds(
@@ -131,7 +133,8 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
                                 done = h.optBoolean("done", false),
                                 color = h.optInt("color", 0xFF2DD4A8.toInt()),
                                 amount = if (h.isNull("amount")) null else h.optDouble("amount"),
-                                target = if (h.isNull("target")) null else h.optDouble("target")
+                                target = if (h.isNull("target")) null else h.optDouble("target"),
+                                routineId = if (h.isNull("routineId")) null else h.optInt("routineId")
                             )
                         )
                     }
@@ -184,8 +187,20 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
             }
         }
 
-        fun buildViews(context: Context, s: Snapshot): RemoteViews {
+        fun buildViews(context: Context, s: Snapshot, appWidgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.nowpill_widget)
+            val config = WidgetConfigStore.get(context, appWidgetId)
+            val palette = WidgetConfigStore.palette(context, config)
+            views.setInt(
+                R.id.widget_root,
+                "setBackgroundResource",
+                WidgetConfigStore.backgroundRes(config.opacity)
+            )
+            views.setTextColor(R.id.widget_title, palette.accent)
+            views.setTextColor(R.id.widget_progress, palette.text)
+            views.setTextColor(R.id.widget_subtitle, palette.subtext)
+            views.setTextColor(R.id.widget_streak, palette.streak)
+            views.setTextColor(R.id.widget_check_button, palette.checkText)
             views.setTextViewText(R.id.widget_progress, "${s.done}/${s.total}")
             val subtitle = when {
                 s.total == 0 -> context.getString(R.string.widget_clear_day)
@@ -308,14 +323,15 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
         val total: Int
     )
 
-    /** One habit row in the snapshot (v2). */
+    /** One habit row in the snapshot (v2; routineId since v4). */
     data class HabitRow(
         val id: Int,
         val name: String,
         val done: Boolean,
         val color: Int,
         val amount: Double?,
-        val target: Double?
+        val target: Double?,
+        val routineId: Int? = null
     )
 
     /** One routine row in the snapshot (v4). */
