@@ -38,4 +38,23 @@ Task 6 is the dedicated harness and owns the interactive matrix.
 | Configure theme/opacity/filter, reboot, two instances | DEFERRED to Task 6 |
 | Cancel discards the instance / delete clears config | DEFERRED to Task 6 |
 
+## Task 4 — polish, responsive layouts, lock-screen readiness
+
+Static audit (code-level, no emulator):
+
+| Finding | Fix |
+| --- | --- |
+| Score percent could clip at 2× text | `autoSizeTextType=uniform` (18–32sp) + `maxLines=1` |
+| Titles/subtitles could overflow at 2× | `maxLines=1` + `ellipsize=end` on every label; pill `maxLines=1` |
+| Short widget heights | `onAppWidgetOptionsChanged` hides the streak/check row (summary) and title (heatmap) below 130dp |
+| Widgets might not reach the lock-screen page on older launchers | `widgetCategory="home_screen|keyguard"` on all five info XMLs (never `not_keyguard`) |
+| Double check-in from rapid pill taps | Confirmed already guarded: `unique(habitId, date)` + idempotent check-in, covered by `widget_action_test.dart` "classic check-in is idempotent" |
+| End-date habits still due | New regression: a habit past its end date is not in the snapshot |
+
+| Emulator check | Result |
+| --- | --- |
+| Resize min–max, 2× font, vacation, archived/deleted, empty snapshot | DEFERRED to Task 6 |
+| Lock-screen glanceable page | DEFERRED to Task 6 |
+
+
 

@@ -8,6 +8,6 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/nowpill_heatmap_widget"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
+    android:widgetCategory="home_screen|keyguard"
     android:description="@string/widget_heatmap_description"
     android:previewLayout="@layout/nowpill_heatmap_widget" />

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/widget/widget_bridge_service.dart';
@@ -246,6 +247,22 @@ void main() {
         'First',
         'Second',
       ]);
+    });
+
+    test('habits past their end date are not due', () async {
+      final habits = HabitRepository(db);
+      final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);
+      await habits.update(
+        (await habits.getById(id))!.copyWith(
+          createdAt: now.subtract(const Duration(days: 12)).toUtc(),
+          endDate: Value(formatDate(now.subtract(const Duration(days: 1)))),
+        ),
+      );
+
+      await controller.refresh();
+
+      expect(bridge.pushed.single.total, 0);
+      expect(bridge.pushed.single.habits, isEmpty);
     });
   });
 }

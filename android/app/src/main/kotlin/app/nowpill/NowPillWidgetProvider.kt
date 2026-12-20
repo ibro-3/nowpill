@@ -44,6 +44,22 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
         }
     }
 
+    /** Short widget: drop the streak line and the check row. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val views = buildViews(context, readSnapshot(context), appWidgetId)
+        if (minHeight in 1 until 130) {
+            views.setViewVisibility(R.id.widget_streak, View.GONE)
+            views.setViewVisibility(R.id.widget_check_row, View.GONE)
+        }
+        appWidgetManager.updateAppWidget(appWidgetId, views)
+    }
+
     companion object {
         private const val PREFS = "nowpill_widget"
         private const val KEY_SNAPSHOT = "snapshot"

@@ -8,6 +8,6 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/nowpill_habits_widget"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
+    android:widgetCategory="home_screen|keyguard"
     android:description="@string/widget_habits_description"
     android:previewLayout="@layout/nowpill_habits_widget" />

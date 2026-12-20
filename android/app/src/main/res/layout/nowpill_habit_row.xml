@@ -26,13 +26,13 @@
         android:text=""
         android:textColor="#FF1B1B1F"
         android:textSize="13sp" />
-
     <TextView
         android:id="@+id/habit_row_pill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:background="@drawable/widget_pill_open"
+        android:maxLines="1"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
         android:paddingTop="4dp"

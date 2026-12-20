@@ -26,6 +26,21 @@ class NowPillHeatmapWidgetProvider : NowPillWidgetProviderBase() {
         }
     }
 
+    /** Short widget: the grid speaks for itself, drop the title. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val views = buildViews(context, NowPillWidgetProvider.readSnapshot(context), appWidgetId)
+        if (minHeight in 1 until 130) {
+            views.setViewVisibility(R.id.heatmap_title, android.view.View.GONE)
+        }
+        appWidgetManager.updateAppWidget(appWidgetId, views)
+    }
+
     companion object {
         /** Neutral cell when nothing was due. */
         private const val EMPTY = 0x22808080
