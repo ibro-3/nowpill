@@ -204,6 +204,21 @@ void main() {
       await expectRejected(jsonEncode(envelope));
     });
 
+    test('wrong field type in a routine field', () async {
+      final envelope = decoded(await seededExport());
+      dataOf(envelope)['routines'] = [
+        {
+          'id': 1,
+          'uuid': 'routine-1',
+          'updatedAt': 1,
+          'name': 'Morning',
+          'color': 'not-a-color',
+          'sortOrder': 0,
+        },
+      ];
+      await expectRejected(jsonEncode(envelope));
+    });
+
     test('row that is not an object', () async {
       final envelope = decoded(await seededExport());
       dataOf(envelope)['habits'] = ['not-a-row'];
