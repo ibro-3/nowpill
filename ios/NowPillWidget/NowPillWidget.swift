@@ -161,12 +161,13 @@ struct NowPillWidgetEntryView: View {
     }
 
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            if #available(iOS 16.0, *) { circular } else { home }
-        case .accessoryRectangular:
-            if #available(iOS 16.0, *) { rectangular } else { home }
-        default:
+        if #available(iOS 16.0, *) {
+            switch family {
+            case .accessoryCircular: circular
+            case .accessoryRectangular: rectangular
+            default: home
+            }
+        } else {
             home
         }
     }

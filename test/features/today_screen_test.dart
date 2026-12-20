@@ -222,6 +222,130 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('a foreground runner link retargets to the new routine', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final first = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    for (final name in ['A1', 'A2']) {
+      final id = await repo.create(name: name, color: 0xFF2DD4A8);
+      await repo.setHabitRoutine(id, first);
+    }
+    final second = await repo.createRoutine('Evening', 0xFF5B8DEF);
+    for (final name in ['B1', 'B2']) {
+      final id = await repo.create(name: name, color: 0xFF5B8DEF);
+      await repo.setHabitRoutine(id, second);
+    }
+    final router = GoRouter(
+      initialLocation: '/today?runner=1&routine=$first',
+      routes: [
+        GoRoute(
+          path: AppRoutes.today,
+          builder: (context, state) => TodayScreen(
+            initialRunner: state.uri.queryParameters['runner'] == '1',
+            initialRoutineId: int.tryParse(
+              state.uri.queryParameters['routine'] ?? '',
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.routineRunner,
+          name: AppRouteNames.routineRunner,
+          builder: (context, state) => Scaffold(
+            body: Text('RUNNER ${state.pathParameters['routineId']}'),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: ThemeData(useMaterial3: true),
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          builder: (context, child) =>
+              M3ETheme(data: M3EThemeData.light(), child: child!),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('RUNNER $first'), findsOneWidget);
+
+    // The same link while the app is already open: the shell keeps the page
+    // state, so only didUpdateWidget can start the new routine.
+    router.go('/today?runner=1&routine=$second');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('RUNNER $second'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('a foreground runner link with <2 left opens the habit list', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final routine = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    final id = await repo.create(name: 'Meditate', color: 0xFF2DD4A8);
+    await repo.setHabitRoutine(id, routine);
+    final router = GoRouter(
+      initialLocation: AppRoutes.today,
+      routes: [
+        GoRoute(
+          path: AppRoutes.today,
+          builder: (context, state) => TodayScreen(
+            initialRunner: state.uri.queryParameters['runner'] == '1',
+            initialRoutineId: int.tryParse(
+              state.uri.queryParameters['routine'] ?? '',
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.routineRunner,
+          name: AppRouteNames.routineRunner,
+          builder: (context, state) => Scaffold(
+            body: Text('RUNNER ${state.pathParameters['routineId']}'),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.habits,
+          builder: (context, state) =>
+              Text('HABITS ${state.uri.queryParameters['routine']}'),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: ThemeData(useMaterial3: true),
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          builder: (context, child) =>
+              M3ETheme(data: M3EThemeData.light(), child: child!),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    router.go('/today?runner=1&routine=$routine');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('HABITS $routine'), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('empty state shows floating pills and ring at zero', (
     tester,
   ) async {

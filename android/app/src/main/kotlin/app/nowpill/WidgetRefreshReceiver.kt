@@ -26,6 +26,27 @@ object WidgetRefresh {
     const val ACTION_REFRESH = "app.nowpill.widget.REFRESH"
     private const val REQUEST_CODE = 77
 
+    private val providerClasses = listOf(
+        NowPillWidgetProvider::class.java,
+        NowPillHabitsWidgetProvider::class.java,
+        NowPillScoreWidgetProvider::class.java,
+        NowPillHeatmapWidgetProvider::class.java,
+        NowPillRoutineWidgetProvider::class.java
+    )
+
+    /**
+     * Whether any NowPill widget instance exists. The midnight alarm is one
+     * shared PendingIntent, so cancelling it from one provider's onDisabled
+     * must not kill it for the others.
+     */
+    fun hasAnyWidget(context: Context): Boolean {
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        return providerClasses.any { clazz ->
+            manager.getAppWidgetIds(android.content.ComponentName(context, clazz))
+                .isNotEmpty()
+        }
+    }
+
     private fun pending(context: Context) = android.app.PendingIntent.getBroadcast(
         context,
         REQUEST_CODE,
@@ -36,6 +57,11 @@ object WidgetRefresh {
 
     /** Schedules the next post-midnight refresh. Idempotent. */
     fun schedule(context: Context) {
+        if (!hasAnyWidget(context)) {
+            // Nothing to refresh: do not keep waking the app once a day.
+            cancel(context)
+            return
+        }
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val zone = ZoneId.systemDefault()
         val next = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusMinutes(1)
@@ -70,7 +96,8 @@ abstract class NowPillWidgetProviderBase : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        WidgetRefresh.cancel(context)
+        // Shared alarm: only drop it when no widget of any provider remains.
+        if (!WidgetRefresh.hasAnyWidget(context)) WidgetRefresh.cancel(context)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

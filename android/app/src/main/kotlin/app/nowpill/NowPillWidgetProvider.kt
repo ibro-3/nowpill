@@ -240,7 +240,10 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
                 views.setTextColor(R.id.widget_check_name, next.color)
                 views.setOnClickPendingIntent(
                     R.id.widget_check_button,
-                    WidgetActionReceiver.checkPendingIntent(context, next.id)
+                    // A stale snapshot must not write a check-in for a habit
+                    // that may not even be due today: open the app instead.
+                    if (isStale(s)) openAppPendingIntent(context)
+                    else WidgetActionReceiver.checkPendingIntent(context, next.id)
                 )
             } else {
                 views.setViewVisibility(R.id.widget_check_row, View.GONE)

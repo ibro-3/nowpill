@@ -174,10 +174,21 @@ class HabitsRemoteViewsFactory(
             )
             views.setOnClickFillInIntent(
                 R.id.habit_row_pill,
-                Intent().putExtra(
-                    WidgetActionReceiver.EXTRA_PAYLOAD,
-                    "check:${row.id}"
-                )
+                if (stale) {
+                    // Stale rows may list habits that are no longer due: open
+                    // the app rather than writing an off-schedule check-in.
+                    Intent()
+                        .putExtra(
+                            WidgetActionReceiver.EXTRA_PAYLOAD,
+                            NowPillHabitsWidgetProvider.PAYLOAD_OPEN
+                        )
+                        .putExtra(WidgetActionReceiver.EXTRA_HABIT_ID, row.id)
+                } else {
+                    Intent().putExtra(
+                        WidgetActionReceiver.EXTRA_PAYLOAD,
+                        "check:${row.id}"
+                    )
+                }
             )
         }
         return views
