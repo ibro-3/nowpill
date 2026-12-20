@@ -120,6 +120,108 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('initialRoutineId starts that routine, not the next one', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final evening = await repo.createRoutine('Evening', 0xFF5B8DEF);
+    for (final name in ['TV', 'Journal']) {
+      final id = await repo.create(name: name, color: 0xFF5B8DEF);
+      await repo.setHabitRoutine(id, evening);
+    }
+    final morning = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    for (final name in ['Meditate', 'Stretch']) {
+      final id = await repo.create(name: name, color: 0xFF2DD4A8);
+      await repo.setHabitRoutine(id, morning);
+    }
+    final router = GoRouter(
+      initialLocation: AppRoutes.today,
+      routes: [
+        GoRoute(
+          path: AppRoutes.today,
+          builder: (context, state) =>
+              TodayScreen(initialRunner: true, initialRoutineId: morning),
+        ),
+        GoRoute(
+          path: AppRoutes.routineRunner,
+          name: AppRouteNames.routineRunner,
+          builder: (context, state) => Scaffold(
+            body: Text('RUNNER ${state.pathParameters['routineId']}'),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: ThemeData(useMaterial3: true),
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          builder: (context, child) =>
+              M3ETheme(data: M3EThemeData.light(), child: child!),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('RUNNER $morning'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('a routine with <2 left opens its filtered habit list', (
+    tester,
+  ) async {
+    final repo = HabitRepository(db);
+    final routine = await repo.createRoutine('Morning', 0xFF2DD4A8);
+    final id = await repo.create(name: 'Meditate', color: 0xFF2DD4A8);
+    await repo.setHabitRoutine(id, routine);
+    final router = GoRouter(
+      initialLocation: AppRoutes.today,
+      routes: [
+        GoRoute(
+          path: AppRoutes.today,
+          builder: (context, state) =>
+              TodayScreen(initialRunner: true, initialRoutineId: routine),
+        ),
+        GoRoute(
+          path: AppRoutes.routineRunner,
+          name: AppRouteNames.routineRunner,
+          builder: (context, state) => Scaffold(
+            body: Text('RUNNER ${state.pathParameters['routineId']}'),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.habits,
+          builder: (context, state) =>
+              Text('HABITS ${state.uri.queryParameters['routine']}'),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: ThemeData(useMaterial3: true),
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          builder: (context, child) =>
+              M3ETheme(data: M3EThemeData.light(), child: child!),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('HABITS $routine'), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('empty state shows floating pills and ring at zero', (
     tester,
   ) async {

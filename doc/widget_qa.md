@@ -19,3 +19,13 @@ marked `[ENV]` with the reason.
 
 Deferred because headless uiautomator widget placement crashed the emulator twice;
 Task 6 is the dedicated harness and owns the interactive matrix.
+
+## Task 2 — routine launcher widget
+
+| Check | Result |
+| --- | --- |
+| APK builds with the routine provider (assembleGithubDebug) | PASS |
+| Dart navigation tests (parser + Today handoff + snapshot v4) | PASS — 37 tests |
+| Routine tap with app closed → runner at 2+, list below | DEFERRED to Task 6 |
+| Foreground deep link starts the runner (`didUpdateWidget`) | Covered by widget tests; on-device tap DEFERRED to Task 6 |
+

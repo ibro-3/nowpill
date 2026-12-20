@@ -26,6 +26,25 @@ void main() {
       expect(AppDeepLinks.toRoute('nowpill://open/runner'), '/today?runner=1');
     });
 
+    test('preserves the routine query on runner and habits links', () {
+      expect(
+        AppDeepLinks.toRoute('nowpill://open/runner?routine=3'),
+        '/today?runner=1&routine=3',
+      );
+      expect(
+        AppDeepLinks.toRoute('nowpill://open/habits?routine=3'),
+        '/habits?routine=3',
+      );
+      expect(
+        AppDeepLinks.toRoute('nowpill://open/runner?routine=abc'),
+        '/today?runner=1',
+      );
+      expect(
+        AppDeepLinks.toRoute('nowpill://open/habits?routine=abc'),
+        '/habits',
+      );
+    });
+
     test('supports the legacy iOS widget link', () {
       expect(AppDeepLinks.toRoute('nowpill://today'), '/today');
     });

@@ -16,6 +16,10 @@
     <string name="widget_heatmap_description">Your last five weeks as a completion heatmap.</string>
     <string name="widget_habits_title">Today\'s habits</string>
     <string name="widget_habits_description">Check off today\'s habits without opening the app.</string>
+    <string name="widget_routine_title">Routines</string>
+    <string name="widget_routine_description">Start a routine right from the home screen.</string>
+    <string name="widget_routine_left">%1$d of %2$d left</string>
+    <string name="widget_routine_empty">No routines yet</string>
     <string name="widget_stale_caption">As of %1$s</string>
     <string name="widget_stale_unknown">Open NowPill to refresh</string>
     <string name="shortcut_new_habit">New habit</string>

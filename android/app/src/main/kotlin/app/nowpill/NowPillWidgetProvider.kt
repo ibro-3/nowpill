@@ -78,12 +78,21 @@ class NowPillWidgetProvider : NowPillWidgetProviderBase() {
             refreshOf(NowPillHabitsWidgetProvider::class.java) {
                 NowPillHabitsWidgetProvider.buildViews(context, snapshot)
             }
+            refreshOf(NowPillRoutineWidgetProvider::class.java) {
+                NowPillRoutineWidgetProvider.buildViews(context, snapshot)
+            }
 
             val habitIds = manager.getAppWidgetIds(
                 ComponentName(context, NowPillHabitsWidgetProvider::class.java)
             )
             if (habitIds.isNotEmpty()) {
                 manager.notifyAppWidgetViewDataChanged(habitIds, R.id.habits_list)
+            }
+            val routineIds = manager.getAppWidgetIds(
+                ComponentName(context, NowPillRoutineWidgetProvider::class.java)
+            )
+            if (routineIds.isNotEmpty()) {
+                manager.notifyAppWidgetViewDataChanged(routineIds, R.id.routine_list)
             }
         }
 

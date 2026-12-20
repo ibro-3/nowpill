@@ -45,6 +45,29 @@ class WidgetActionReceiver : BroadcastReceiver() {
             )
             return
         }
+        // Routine launcher taps: run the routine when it has work left,
+        // otherwise open its filtered habit list. Uses the same snapshot the
+        // row was rendered from, so a tap never runs a routine the user did
+        // not see.
+        if (payload.startsWith("routine:")) {
+            val routineId = payload.removePrefix("routine:").toIntOrNull()
+            val routine = routineId?.let { id ->
+                NowPillWidgetProvider.readSnapshot(appContext)
+                    .routines.firstOrNull { it.id == id }
+            }
+            val uri = when {
+                routine == null -> "nowpill://today"
+                routine.remaining >= 2 -> "nowpill://open/runner?routine=$routineId"
+                else -> "nowpill://open/habits?routine=$routineId"
+            }
+            appContext.startActivity(
+                Intent(appContext, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    data = android.net.Uri.parse(uri)
+                }
+            )
+            return
+        }
         val pendingResult = goAsync()
 
         val live = NowPillEngineHolder.engine

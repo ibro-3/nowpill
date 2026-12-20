@@ -49,14 +49,23 @@ import 'widgets/up_next_card.dart';
 /// habits → done-today, with an all-done celebration. Creation lives on the
 /// Habits tab's FAB.
 class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({this.clock, this.initialRunner = false, super.key});
+  const TodayScreen({
+    this.clock,
+    this.initialRunner = false,
+    this.initialRoutineId,
+    super.key,
+  });
 
   /// Optional clock override for tests; defaults to [DateTime.now].
   final DateTime Function()? clock;
 
-  /// Set by `?runner=1` (launcher shortcut / deep link): start the routine
-  /// runner for the next habit's routine as soon as the dashboard is ready.
+  /// Set by `?runner=1` (launcher shortcut / deep link / routine widget):
+  /// start the routine runner as soon as the dashboard is ready.
   final bool initialRunner;
+
+  /// Set by `?routine=<id>` next to `runner=1`: run that routine instead of
+  /// the next habit's routine.
+  final int? initialRoutineId;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -88,13 +97,29 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant TodayScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The shell keeps page state, so a foreground deep link updates the URL
+    // and rebuilds this widget instead of recreating it.
+    if (widget.initialRunner &&
+        (!oldWidget.initialRunner ||
+            oldWidget.initialRoutineId != widget.initialRoutineId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _startRunnerFromQuery();
+      });
+    }
+  }
+
   /// Handles `?runner=1` from the launcher shortcut or a deep link: start the
-  /// runner for the next habit's routine when there is one, otherwise stay on
-  /// Today with a hint.
+  /// runner for the requested routine (or the next habit's routine) when there
+  /// is one, otherwise route to that routine's habit list.
   void _startRunnerFromQuery() {
+    final routineId = widget.initialRoutineId;
     // Clear the one-shot query first: RouteQuery.replace replaces the top
     // page, so running it after a push would discard the runner itself.
-    RouteQuery.replace(context, updates: {'runner': null});
+    RouteQuery.replace(context, updates: {'runner': null, 'routine': null});
     final vm = ref.read(todayViewModelProvider);
     if (vm.habits.isEmpty) {
       // Cold start: the database stream may not have delivered yet. Wait for
@@ -103,14 +128,30 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       sub = ref.listenManual(todayViewModelProvider, (previous, next) {
         if (next.habits.isEmpty) return;
         sub.close();
-        if (mounted) _openRunner(next);
+        if (mounted) _openRunner(next, routineId: routineId);
       });
       return;
     }
-    _openRunner(vm);
+    _openRunner(vm, routineId: routineId);
   }
 
-  void _openRunner(TodayViewModel vm) {
+  void _openRunner(TodayViewModel vm, {int? routineId}) {
+    if (routineId != null) {
+      final remaining = vm.habits
+          .where((h) => !h.checkedToday && h.habit.routineId == routineId)
+          .length;
+      if (remaining >= 2) {
+        context.pushNamed(
+          AppRouteNames.routineRunner,
+          pathParameters: {'routineId': '$routineId'},
+        );
+      } else {
+        // Stale widget snapshot or a nearly finished routine: honor the
+        // launched routine instead of silently running a different one.
+        context.go('/habits?routine=$routineId');
+      }
+      return;
+    }
     final entry = _runnerEntry(vm);
     if (entry != null) {
       context.pushNamed(

@@ -145,8 +145,23 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/nowpill_heatmap_widget_info"/>
         </receiver>
+        <!-- Routine launcher widget (v0.60): start a routine from the launcher. -->
+        <receiver
+            android:exported="false"
+            android:name=".NowPillRoutineWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nowpill_routine_widget_info"/>
+        </receiver>
         <service
             android:name=".NowPillHabitsWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <service
+            android:name=".NowPillRoutineWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
         <!-- Widget check-in taps (Phase 27): routes to the live engine when

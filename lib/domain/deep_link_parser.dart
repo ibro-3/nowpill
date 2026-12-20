@@ -26,6 +26,16 @@ abstract final class AppDeepLinks {
     queryParameters: {'q': query},
   ).toString();
 
+  /// Runner handoff, optionally scoped to one routine.
+  static String runner({int? routineId}) => routineId == null
+      ? '$scheme://$host/runner'
+      : '$scheme://$host/runner?routine=$routineId';
+
+  /// Habit list, optionally filtered to one routine.
+  static String habits({int? routineId}) => routineId == null
+      ? '$scheme://$host/habits'
+      : '$scheme://$host/habits?routine=$routineId';
+
   /// Maps an incoming URI (custom scheme or plain in-app path) to a route.
   /// Unknown or malformed values return null and are ignored by the bridge.
   static String? toRoute(String? input) {
@@ -63,13 +73,19 @@ abstract final class AppDeepLinks {
           route = '/habits/archived';
         } else if (parts.length > 1 && parts[1] == 'new') {
           route = '/habits?new=1';
+        } else if (parts.length > 1) {
+          route = '/habits/${parts[1]}';
         } else {
-          route = parts.length > 1 ? '/habits/${parts[1]}' : '/habits';
+          final routine = _routineQuery(query);
+          route = routine == null ? '/habits' : '/habits?routine=$routine';
         }
       case 'runner':
         // Runner is started from Today's Up Next card; the query asks Today
-        // to start the next routine immediately.
-        route = '/today?runner=1';
+        // to start the next routine immediately, or one specific routine.
+        final routine = _routineQuery(query);
+        route = routine == null
+            ? '/today?runner=1'
+            : '/today?runner=1&routine=$routine';
       case 'planner':
         // The planner is now a modal sheet on Today; deep links land there.
         route = '/today';
@@ -89,6 +105,10 @@ abstract final class AppDeepLinks {
     }
     return route;
   }
+
+  /// A routine id from the query, or null when absent/malformed.
+  static int? _routineQuery(Map<String, String> query) =>
+      int.tryParse(query['routine'] ?? '');
 
   /// Maps a reminder payload (`habit:<id>:…`) to the entity's
   /// detail route. Done/Snooze actions are data-only and never call this.

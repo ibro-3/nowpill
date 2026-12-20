@@ -89,6 +89,10 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
                 pageBuilder: (context, state) => NoTransitionPage(
                   child: TodayScreen(
                     initialRunner: state.uri.queryParameters['runner'] == '1',
+                    initialRoutineId: RouteQuery.intValue(
+                      state.uri.queryParameters,
+                      'routine',
+                    ),
                   ),
                 ),
               ),
