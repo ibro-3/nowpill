@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import WidgetKit
 // Required so notification Done/Snooze actions can run in a background
 // isolate (Phase 22): the action engine needs the plugin registrant callback.
 import flutter_local_notifications
@@ -7,6 +8,7 @@ import flutter_local_notifications
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var deepLinkChannel: FlutterMethodChannel?
+  private var widgetChannel: FlutterMethodChannel?
   private var pendingDeepLink: String?
 
   override func application(
@@ -42,6 +44,26 @@ import flutter_local_notifications
       }
     }
     deepLinkChannel = channel
+
+    // Home-screen widget bridge: persist the snapshot into the shared App
+    // Group and reload WidgetKit timelines. The extension target reads the
+    // same key (see ios/NowPillWidget). Guarded: unsigned/dev builds without
+    // the App Group entitlement simply get no widget, never a crash.
+    let widgetChannel = FlutterMethodChannel(
+      name: "app.nowpill/widget",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    widgetChannel.setMethodCallHandler { call, result in
+      if call.method == "updateSnapshot", let json = call.arguments as? String {
+        UserDefaults(suiteName: "group.app.nowpill")?
+          .set(json, forKey: "nowpill_widget_snapshot")
+        WidgetCenter.shared.reloadTimelines(ofKind: "app.nowpill.today")
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    self.widgetChannel = widgetChannel
   }
 
   override func application(

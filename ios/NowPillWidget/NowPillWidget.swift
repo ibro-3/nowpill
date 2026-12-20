@@ -17,7 +17,7 @@ enum NowPillWidgetConfig {
     static let kind = "app.nowpill.today"
 }
 
-/// Decoded today-summary snapshot (mirrors WidgetSnapshot.toJson in Dart).
+/// Decoded today-summary snapshot (mirrors WidgetSnapshot.toJson in Dart, v4).
 struct TodaySnapshot {
     var done: Int = 0
     var total: Int = 0
@@ -26,14 +26,38 @@ struct TodaySnapshot {
     var topStreak: Int = 0
     var topHabitName: String = ""
     var dateKey: String = ""
+    var updatedAtMillis: Int = 0
+    var topScore: Int = 0
+    var topScoreHabitName: String = ""
     var habits: [HabitRow] = []
+    var recentDays: [DayRow] = []
+    var routines: [RoutineRow] = []
 
-    /// One habit row (v2, Phase 27) — enough for an interactive check button.
+    /// One habit row (v2; routineId since v4).
     struct HabitRow {
         var id: Int
         var name: String
         var done: Bool
         var color: Int
+        var amount: Double?
+        var target: Double?
+        var routineId: Int?
+    }
+
+    /// One day of the trailing heatmap window (v3).
+    struct DayRow {
+        var date: String
+        var done: Int
+        var total: Int
+    }
+
+    /// One routine row (v4).
+    struct RoutineRow {
+        var id: Int
+        var name: String
+        var color: Int
+        var remaining: Int
+        var total: Int
     }
 
     static func load() -> TodaySnapshot {
@@ -53,6 +77,9 @@ struct TodaySnapshot {
         s.topStreak = obj["topStreak"] as? Int ?? 0
         s.topHabitName = obj["topHabitName"] as? String ?? ""
         s.dateKey = obj["dateKey"] as? String ?? ""
+        s.updatedAtMillis = obj["updatedAtMillis"] as? Int ?? 0
+        s.topScore = obj["topScore"] as? Int ?? 0
+        s.topScoreHabitName = obj["topScoreHabitName"] as? String ?? ""
         if let arr = obj["habits"] as? [[String: Any]] {
             s.habits = arr.compactMap { h in
                 guard let id = h["id"] as? Int else { return nil }
@@ -60,7 +87,31 @@ struct TodaySnapshot {
                     id: id,
                     name: h["name"] as? String ?? "",
                     done: h["done"] as? Bool ?? false,
-                    color: h["color"] as? Int ?? 0xFF2DD4A8
+                    color: h["color"] as? Int ?? 0xFF2DD4A8,
+                    amount: h["amount"] as? Double,
+                    target: h["target"] as? Double,
+                    routineId: h["routineId"] as? Int
+                )
+            }
+        }
+        if let arr = obj["recentDays"] as? [[String: Any]] {
+            s.recentDays = arr.map { d in
+                DayRow(
+                    date: d["date"] as? String ?? "",
+                    done: d["done"] as? Int ?? 0,
+                    total: d["total"] as? Int ?? 0
+                )
+            }
+        }
+        if let arr = obj["routines"] as? [[String: Any]] {
+            s.routines = arr.compactMap { r in
+                guard let id = r["id"] as? Int else { return nil }
+                return RoutineRow(
+                    id: id,
+                    name: r["name"] as? String ?? "",
+                    color: r["color"] as? Int ?? 0xFF2DD4A8,
+                    remaining: r["remaining"] as? Int ?? 0,
+                    total: r["total"] as? Int ?? 0
                 )
             }
         }
@@ -110,6 +161,17 @@ struct NowPillWidgetEntryView: View {
     }
 
     var body: some View {
+        switch family {
+        case .accessoryCircular:
+            if #available(iOS 16.0, *) { circular } else { home }
+        case .accessoryRectangular:
+            if #available(iOS 16.0, *) { rectangular } else { home }
+        default:
+            home
+        }
+    }
+
+    private var home: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("NowPill")
@@ -155,6 +217,47 @@ struct NowPillWidgetEntryView: View {
         .padding(14)
         .widgetURL(URL(string: "nowpill://today"))
     }
+
+    /// Lock-screen circular slot: today's completion as a capacity gauge.
+    @available(iOS 16.0, *)
+    @ViewBuilder
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            Gauge(value: entry.snapshot.percent) {
+                EmptyView()
+            } currentValueLabel: {
+                Text("\(entry.snapshot.done)")
+                    .font(.headline)
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .tint(Color(red: 0.18, green: 0.83, blue: 0.66))
+        }
+        .widgetURL(URL(string: "nowpill://today"))
+    }
+
+    /// Lock-screen rectangular slot: next habit and the headline streak.
+    @available(iOS 16.0, *)
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("NowPill")
+                .font(.caption2.bold())
+            if let next = entry.snapshot.nextUndone {
+                Text(next.name)
+                    .font(.headline)
+                    .lineLimit(1)
+            } else {
+                Text(entry.snapshot.total == 0 ? "A clear day" : "All done")
+                    .font(.headline)
+            }
+            if entry.snapshot.topStreak > 0 {
+                Text("🔥 \(entry.snapshot.topStreak) · \(entry.snapshot.topHabitName)")
+                    .font(.caption)
+                    .lineLimit(1)
+            }
+        }
+        .widgetURL(URL(string: "nowpill://today"))
+    }
 }
 
 @main
@@ -168,6 +271,14 @@ struct NowPillWidget: Widget {
         }
         .configurationDisplayName("NowPill Today")
         .description("Today's habit progress at a glance.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies(supportedFamilies)
+    }
+
+    /// Accessory families are iOS 16+; the Runner deployment target is 15.
+    private var supportedFamilies: [WidgetFamily] {
+        if #available(iOS 16.0, *) {
+            return [.systemMedium, .accessoryCircular, .accessoryRectangular]
+        }
+        return [.systemMedium]
     }
 }
