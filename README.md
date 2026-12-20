@@ -231,8 +231,10 @@ past day automatically refunds any freeze it would have consumed.
   step through a folder you choose — no server. A hosted sync service is not
   offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
-  Play data-safety answers, phone screenshots); the README/store images are
-  from the 0.20–0.30 era and need a recapture before the next upload.
+  Play data-safety answers, phone screenshots); the README images for Today,
+  Habits and Stats are recaptured as of v0.60, while Chat/Settings and the
+  store screenshots still predate v0.50 and need a device recapture before the
+  next upload.
 - The translator backlog is in `doc/translations/`; regenerate it with
   `python3 tool/translation_report.py` after editing an ARB.
 - The iOS home-screen widget ships as WidgetKit sources + integration steps in
