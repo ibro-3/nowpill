@@ -1,5 +1,80 @@
 # Changelog
 
+## v0.60.0 — 2026-12-17
+
+NowPill 0.60 is the widget release: widgets stop lying after midnight, every
+widget instance gets its own theme, opacity and (for the habit list) routine
+filter, a routine launcher joins the family, all widgets are ready for the
+lock-screen page and 2× text, and the iOS WidgetKit sources follow the v4
+snapshot. The same cycle translates the native widget strings, recaptures the
+Today/Habits/Stats screenshots, expands the hosted-sync spec, and extends the
+accessibility and data-hardening suites. Still local-first and offline.
+
+### Features
+- **Widget freshness** — a native midnight alarm re-renders widgets from the
+  cached snapshot, which then dims its numbers and shows an "as of HH:mm"
+  caption (or "Open NowPill to refresh" for a pre-v4 snapshot) instead of
+  showing yesterday's data as live. The alarm reschedules itself and is
+  revived on reboot, date/time/zone changes and app updates; it needs no
+  exact-alarm permission. The habits-list rows dim with the host.
+- **Per-widget options** — a native config activity on placement lets each
+  instance choose theme (NowPill brand or system colors), background opacity
+  (solid/translucent/transparent) and, for the habit list, a routine filter.
+  Options are per instance, survive reboot and launcher restore, and are
+  dropped when the widget is deleted.
+- **Routine launcher widget** — one row per routine with remaining/total for
+  today. Tapping starts that routine's runner when two or more habits are
+  left, otherwise opens that routine's filtered habit list; an unknown routine
+  opens Today.
+- **Lock-screen readiness** — every widget declares the keyguard category
+  (and never opts out), and layouts hold at the glanceable page's ~4×3 size.
+  On iOS the WidgetKit sources add accessory circular (progress ring) and
+  rectangular (next habit + streak) families.
+
+### Changed
+- **Widget snapshot v4** — routine rows and per-habit routine ids; timestamp
+  is part of change detection so a freshness-only push is not skipped. Older
+  snapshots keep parsing with defaults.
+- **iOS sources (unverified)** — the Runner now handles the widget channel
+  (App Group write + timeline reload) and the widget decodes the full v4
+  contract. Building the extension still needs macOS.
+- **M3E sweep** — the two remaining ad-hoc chat scroll curves are tokenized
+  (`M3EMotion.medium1` / `M3EMotion.standard`, same 250ms); the v0.60 section
+  is recorded in `doc/motion_audit.md`.
+- **Translations** — the ARB backlog is at zero real pending (the remaining
+  rows are intentional English-identical values); the native widget,
+  shortcut and tile strings are now translated into Spanish, Portuguese and
+  Arabic.
+- **Screenshots** — Today, Habits and Stats are recaptured from the current
+  UI. Chat/Settings and the store screenshots still predate v0.50.
+- **Hosted sync** — `docs/superpowers/specs/2026-12-17-hosted-sync-spec.md`
+  expands the design note into a full spec (key hierarchy, API contract,
+  threat model, retention). No code.
+
+### Under the hood
+- The widget QA harness is `doc/widget_qa.md`: the interactive matrix is
+  marked `[ENV]` because the launcher pin flow cannot be driven headlessly;
+  build, provider registration, snapshot writing and the receiver/activity
+  registration are verified.
+- Accessibility coverage now includes the runner, planner, archived manager
+  and the selection action bar at 320dp / 2× text; no overflow fixes were
+  needed.
+- Data hardening: the existing v1–v15 matrix and corrupt-input suite were
+  audited; one missing case was added (a wrong-typed routine field is
+  rejected without touching the database).
+
+### Release
+- Version 0.60.0+31 (versionCode 31).
+- Verified locally: `flutter analyze` (no issues), the full test suite (1002
+  tests), a debug Android APK build, and the integration perf suite on an
+  Android 17 emulator (all scenarios within the 32ms p90 budget: shared-axis
+  p90 6.6ms, container transform p90 10.8ms, chart draw-on p90 8.5ms). The
+  widget providers, config activity and refresh receiver are registered on
+  the emulator.
+- Not verified here: the interactive widget matrix on a device (the headless
+  launcher pin flow cannot bind a widget instance), iOS builds (no macOS), and
+  the store screenshot recapture.
+
 ## v0.55.0 — 2026-12-16
 
 NowPill 0.55 is a cleanup release: the chat stream loads lazily from a paged

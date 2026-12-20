@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.55.0** (see `CHANGELOG.md`).
+Current release: **v0.60.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -58,11 +58,16 @@ Current release: **v0.55.0** (see `CHANGELOG.md`).
   survive reboot via a boot receiver. **Done / Snooze actions** on the
   notification itself (Android background handler; iOS category sources ship).
 - **Home-screen widgets** — today's progress + top streak on the launcher, a
-  score widget (completion % + strongest habit score) and a five-week
-  completion heatmap, a
-  one-tap Check pill for the next undone habit, and a “Today's habits” list with
-  per-habit check pills (Android AppWidget; check-ins work with the app closed;
-  iOS WidgetKit/AppIntents sources included, build needs macOS).
+  score widget (completion % + strongest habit score), a five-week
+  completion heatmap, a one-tap Check pill for the next undone habit, a
+  "Today's habits" list with per-habit check pills, and a **routine launcher**
+  (start a routine's runner or open its filtered list). Each instance is
+  configurable (brand or system theme, background opacity, and a routine
+  filter for the habit list) through a native config activity. After midnight
+  a widget keeps its last numbers but dims them and shows an "as of" caption
+  until the app refreshes it, and all widgets are ready for the lock-screen
+  page and 2× text. Android AppWidget; iOS WidgetKit sources (home + accessory
+  families) included, build needs macOS.
 - **Quick actions (Android)** — long-press launcher shortcuts for New habit,
   Today and Routine runner, and a Quick Settings tile that checks the next
   undone habit (or opens the app when everything is done).
