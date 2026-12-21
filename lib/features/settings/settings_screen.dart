@@ -18,6 +18,7 @@ import '../../core/settings/app_settings.dart';
 import '../../core/settings/app_settings_provider.dart';
 import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
+import '../../core/widgets/app_option_picker.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../data/backup/auto_backup_service.dart';
 import '../../data/db/app_database.dart';
@@ -504,58 +505,64 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 8),
               SettingsCard(
                 theme: theme,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.settingsTheme,
-                      style: theme.typography.baseline.titleMedium,
+                child: M3EList(
+                  itemCount: 3,
+                  // Inside M3EList taps are mediated by the list, not the row.
+                  onTap: (index) async {
+                    switch (index) {
+                      case 0:
+                        final picked = await showAppOptionPicker<AppThemeMode>(
+                          context,
+                          title: l10n.settingsTheme,
+                          options: AppThemeMode.values,
+                          selected: settings.themeMode,
+                          labelOf: (mode) => _themeLabel(l10n, mode),
+                        );
+                        if (picked != null) {
+                          notifier.setThemeMode(picked);
+                        }
+                      case 1:
+                        notifier.setDynamicColor(!settings.dynamicColor);
+                      default:
+                        final picked = await showAppOptionPicker<String>(
+                          context,
+                          title: l10n.settingsLanguage,
+                          options: const ['system', 'en', 'es', 'pt', 'ar'],
+                          selected: settings.localeCode ?? 'system',
+                          labelOf: (code) => code == 'system'
+                              ? l10n.languageSystem
+                              : _languageLabel(l10n, code),
+                        );
+                        if (picked != null) {
+                          notifier.setLocaleCode(
+                            picked == 'system' ? null : picked,
+                          );
+                        }
+                    }
+                  },
+                  itemBuilder: (context, index) => switch (index) {
+                    0 => M3EListItem(
+                      headline: l10n.settingsTheme,
+                      trailingText: _themeLabel(l10n, settings.themeMode),
+                      trailing: const Icon(M3EIcons.chevron_right),
                     ),
-                    const SizedBox(height: 12),
-                    ConnectedChoiceGroup<AppThemeMode>(
-                      values: AppThemeMode.values,
-                      labels: [
-                        l10n.themeSystem,
-                        l10n.themeLight,
-                        l10n.themeDark,
-                      ],
-                      icons: const [
-                        M3EIcons.brightness_auto,
-                        M3EIcons.light_mode,
-                        M3EIcons.dark_mode,
-                      ],
-                      selected: settings.themeMode,
-                      onChanged: notifier.setThemeMode,
-                    ),
-                    const SizedBox(height: 20),
-                    SettingsSwitchRow(
-                      theme: theme,
-                      title: l10n.dynamicColor,
-                      subtitle: l10n.dynamicColorDesc,
-                      value: settings.dynamicColor,
-                      onChanged: notifier.setDynamicColor,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.settingsLanguage,
-                      style: theme.typography.baseline.titleMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    ConnectedChoiceGroup<String>(
-                      values: const ['system', 'en', 'es', 'pt', 'ar'],
-                      labels: [
-                        l10n.languageSystem,
-                        l10n.languageEnglish,
-                        l10n.languageSpanish,
-                        l10n.languagePortuguese,
-                        l10n.languageArabic,
-                      ],
-                      selected: settings.localeCode ?? 'system',
-                      onChanged: (code) => notifier.setLocaleCode(
-                        code == 'system' ? null : code,
+                    1 => M3EListItem(
+                      headline: l10n.dynamicColor,
+                      supportingText: l10n.dynamicColorDesc,
+                      trailing: Semantics(
+                        label: l10n.dynamicColor,
+                        child: M3ESwitch(
+                          value: settings.dynamicColor,
+                          onChanged: notifier.setDynamicColor,
+                        ),
                       ),
                     ),
-                  ],
+                    _ => M3EListItem(
+                      headline: l10n.settingsLanguage,
+                      trailingText: _languageLabel(l10n, settings.localeCode),
+                      trailing: const Icon(M3EIcons.chevron_right),
+                    ),
+                  },
                 ),
               ),
               const SizedBox(height: 24),
@@ -1673,3 +1680,17 @@ class _SyncCard extends ConsumerWidget {
     );
   }
 }
+
+String _themeLabel(AppLocalizations l10n, AppThemeMode mode) => switch (mode) {
+  AppThemeMode.system => l10n.themeSystem,
+  AppThemeMode.light => l10n.themeLight,
+  AppThemeMode.dark => l10n.themeDark,
+};
+
+String _languageLabel(AppLocalizations l10n, String? code) => switch (code) {
+  'en' => l10n.languageEnglish,
+  'es' => l10n.languageSpanish,
+  'pt' => l10n.languagePortuguese,
+  'ar' => l10n.languageArabic,
+  _ => l10n.languageSystem,
+};

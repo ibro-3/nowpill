@@ -198,4 +198,30 @@ void main() {
     expectOverflowMenuGroups(tester);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the theme row opens the picker and applies a choice', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await boot(tester);
+    await openSettings(tester, 'Settings');
+
+    // The switch keeps its adjacent title in its spoken label.
+    expect(find.bySemanticsLabel(RegExp('Dynamic color')), findsWidgets);
+
+    await tester.tap(find.text('Theme'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(M3EFullScreenDialog), findsOneWidget);
+    await tester.tap(find.text('Dark'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings.themeMode'), 'dark');
+  });
 }
