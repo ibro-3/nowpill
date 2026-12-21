@@ -68,7 +68,7 @@ class UpNextCard extends ConsumerWidget {
       child: Container(
         key: const Key('up-next-card'),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: AppSurfaces.tint(theme.colorScheme, color, alpha: 0.1),
           border: Border.all(color: AppSurfaces.accentBorder(color)),
@@ -92,16 +92,16 @@ class UpNextCard extends ConsumerWidget {
                           from: M3EShapeKind.cookie6Sided,
                           to: M3EShapeKind.cookie9Sided,
                           active: false,
-                          size: 56,
+                          size: 40,
                           color: color.withValues(alpha: 0.2),
                           activeColor: color.withValues(alpha: 0.3),
                           childBuilder: (t) => Icon(
                             habitIconForKey(habit.iconKey),
-                            size: 28,
+                            size: 20,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,17 +113,17 @@ class UpNextCard extends ConsumerWidget {
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 2),
                               Text(
                                 habit.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: theme.typography.emphasized.titleLarge
+                                style: theme.typography.emphasized.titleMedium
                                     .copyWith(
                                       color: theme.colorScheme.onSurface,
                                     ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 2),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -187,7 +187,7 @@ class UpNextCard extends ConsumerWidget {
                 const SizedBox(width: 12),
                 CheckPill(
                   checked: false,
-                  size: 40,
+                  size: 32,
                   activeColor: color,
                   onChanged: (_) => onToggle(),
                   semanticLabel: l10n.checkInHabit(habit.name),
@@ -195,7 +195,7 @@ class UpNextCard extends ConsumerWidget {
               ],
             ),
             if (onRunRoutine != null && runRoutineLabel != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: M3EButton.tonal(

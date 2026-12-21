@@ -23,6 +23,9 @@ class TodayProgressRing extends StatefulWidget {
     required this.total,
     required this.celebrate,
     this.size = 132,
+    this.center,
+    this.semanticsLabel,
+    this.showCenterLabel = true,
     super.key,
   });
 
@@ -35,6 +38,16 @@ class TodayProgressRing extends StatefulWidget {
   final bool celebrate;
 
   final double size;
+
+  /// Overrides the ring's centre content (defaults to the done/total tally).
+  final Widget? center;
+
+  /// Overrides the default "done of total" screen-reader label.
+  final String? semanticsLabel;
+
+  /// Whether the small caption under the count is drawn. The count itself
+  /// always is (and always animates).
+  final bool showCenterLabel;
 
   @override
   State<TodayProgressRing> createState() => _TodayProgressRingState();
@@ -136,8 +149,10 @@ class _TodayProgressRingState extends State<TodayProgressRing>
       height: widget.size,
       child: Semantics(
         container: true,
-        label: AppLocalizations.of(context)
-            .a11yRingProgress(widget.done, widget.total),
+        label:
+            widget.semanticsLabel ??
+            AppLocalizations.of(context)
+                .a11yRingProgress(widget.done, widget.total),
         child: AnimatedBuilder(
           animation: Listenable.merge([
             _sweep,
@@ -178,29 +193,34 @@ class _TodayProgressRingState extends State<TodayProgressRing>
                 ringColor: ringColor,
               ),
               child: Center(
-                // The label must never overflow the ring at large system text
-                // (or when the hero card narrows the available width).
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '$shownDone/${widget.total}',
-                        style: theme.typography.emphasized.headlineSmall
-                            .copyWith(color: theme.colorScheme.onSurface),
+                child:
+                    widget.center ??
+                    // The label must never overflow the ring at large system
+                    // text (or when the hero card narrows the available
+                    // width).
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$shownDone/${widget.total}',
+                            style: theme.typography.emphasized.headlineSmall
+                                .copyWith(color: theme.colorScheme.onSurface),
+                          ),
+                          if (widget.celebrate || widget.showCenterLabel)
+                            Text(
+                              widget.celebrate
+                                  ? AppLocalizations.of(context).statsAllDone
+                                  : AppLocalizations.of(context).ringDoneToday,
+                              style: theme.typography.baseline.labelSmall
+                                  .copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                        ],
                       ),
-                      Text(
-                        widget.celebrate
-                            ? AppLocalizations.of(context).statsAllDone
-                            : AppLocalizations.of(context).ringDoneToday,
-                        style: theme.typography.baseline.labelSmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
               ),
             );
           },

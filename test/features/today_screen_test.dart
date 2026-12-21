@@ -6,12 +6,14 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/core/format/app_format.dart';
 import 'package:nowpill/core/router/app_router.dart';
+import 'package:nowpill/core/time/now_provider.dart';
 import 'package:nowpill/core/widgets/check_pill.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/features/habits/widgets/habit_week_strip.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
 import 'package:nowpill/features/today/selected_day.dart';
 import 'package:nowpill/features/today/today_screen.dart';
@@ -42,11 +44,14 @@ void main() {
     );
   }
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(wrap(const TodayScreen()));
+    await tester.pumpWidget(wrap(const TodayScreen(), overrides: overrides));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -71,6 +76,35 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Nothing to run right now.'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('the Today row carries a week strip that backfills a past day', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'settings.weekStartsOnMonday': true,
+    });
+    final repo = HabitRepository(db);
+    final id = await repo.create(
+      name: 'Read',
+      color: 0xFF2DD4A8,
+      createdAt: DateTime(2026, 1, 1),
+    );
+
+    await pumpScreen(
+      tester,
+      overrides: [nowProvider.overrideWithValue(DateTime(2026, 12, 16, 9))],
+    );
+
+    expect(find.byType(HabitWeekStrip), findsWidgets);
+    final monday = find.byKey(const ValueKey('week-day-2026-12-14')).first;
+    await tester.ensureVisible(monday);
+    await tester.tap(monday);
+    await settle(tester);
+
+    final checkins = await repo.getCheckins(id);
+    expect(checkins.map((c) => c.date), contains('2026-12-14'));
     await cleanup(tester);
   });
 
@@ -707,6 +741,52 @@ void main() {
       ),
       findsOneWidget,
     );
+    await cleanup(tester);
+  });
+
+  testWidgets('the header ring is compact and shows the fraction only', (
+    tester,
+  ) async {
+    await HabitRepository(db).create(name: 'Read', color: 0xFF2DD4A8);
+    await pumpScreen(tester);
+
+    final ring = find.byType(TodayProgressRing);
+    expect(tester.widget<TodayProgressRing>(ring).size, 96);
+    expect(
+      find.descendant(of: ring, matching: find.text('0/1')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: ring, matching: find.text('done today')),
+      findsNothing,
+    );
+    await cleanup(tester);
+  });
+
+  testWidgets('the header date only shows when the app bar cannot', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    final locale = Localizations.localeOf(
+      tester.element(find.byType(TodayScreen)),
+    ).toLanguageTag();
+    final fullDate = AppFormat.fullDate(DateTime.now(), locale);
+    expect(find.text(fullDate), findsNothing);
+
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpScreen(tester);
+    expect(find.text(fullDate), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('the Up Next card is compact', (tester) async {
+    await HabitRepository(db).create(name: 'Meditate', color: 0xFF2DD4A8);
+    await pumpScreen(tester);
+
+    final card = find.byKey(const Key('up-next-card'));
+    expect(card, findsOneWidget);
+    expect(tester.getSize(card).height, lessThan(100));
     await cleanup(tester);
   });
 }

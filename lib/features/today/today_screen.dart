@@ -32,6 +32,7 @@ import '../habits/habit_providers.dart';
 import '../habits/mood_sheet.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
+import '../habits/widgets/habit_week_strip.dart';
 import '../habits/widgets/milestone_ceremony.dart';
 import '../shell/feature_placeholders.dart';
 import 'selected_day.dart';
@@ -235,6 +236,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       await repo.checkIn(item.habit.id, today);
       await _celebrateIfMilestone(item);
     }
+  }
+
+  /// Week-strip tap on a past day: toggles a full check-in, like the heatmap's
+  /// auto mode. Only while viewing today; browsing another day stays read-only.
+  Future<void> _backfillDay(TodayHabit item, DateTime day) async {
+    if (!ref.read(isViewingTodayProvider)) return;
+    final repo = ref.read(habitRepositoryProvider);
+    final key = formatDate(day);
+    final checkins =
+        ref.read(checkinsByHabitProvider)[item.habit.id] ?? const [];
+    if (checkins.any((c) => c.date == key)) {
+      await repo.removeCheckIn(item.habit.id, key);
+      return;
+    }
+    await repo.checkIn(item.habit.id, key, amount: item.targetAmount);
   }
 
   /// Fires the one-shot milestone ceremony when a check-in completes a
@@ -481,6 +497,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         key: ValueKey('today-habit-${item.habit.id}'),
         item: item,
         interactive: interactive,
+        anchor: ref.watch(selectedDayValueProvider),
+        onSelectDay: (day) => _backfillDay(item, day),
         onToggle: toggle,
         onAddAmount: () => _addAmount(item),
         onRemoveAmount: () => _removeAmount(item),
@@ -882,7 +900,7 @@ class _Header extends StatelessWidget {
             240.0,
             constraints.maxWidth * (stacked ? 0.5 : 0.45),
           );
-          final ringSize = math.max(96.0, math.min(132 * textScale, maxRing));
+          final ringSize = math.max(96.0, math.min(96 * textScale, maxRing));
           final copy = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -918,6 +936,8 @@ class _Header extends StatelessWidget {
             total: vm.total,
             celebrate: vm.allDone,
             size: ringSize,
+            // The progress line beside the ring already says it in words.
+            showCenterLabel: false,
           );
           return Row(
             children: [
@@ -1088,7 +1108,9 @@ class _TodayHabitTile extends StatelessWidget {
   const _TodayHabitTile({
     required this.item,
     required this.interactive,
+    required this.anchor,
     required this.onToggle,
+    required this.onSelectDay,
     required this.onAddAmount,
     required this.onRemoveAmount,
     required this.onCompleteGoal,
@@ -1101,7 +1123,11 @@ class _TodayHabitTile extends StatelessWidget {
 
   /// False while browsing another day: state is shown, never changed.
   final bool interactive;
+
+  /// The day the screen is showing; the week strip follows it.
+  final DateTime anchor;
   final VoidCallback onToggle;
+  final ValueChanged<DateTime> onSelectDay;
   final VoidCallback onAddAmount;
   final VoidCallback onRemoveAmount;
   final VoidCallback onCompleteGoal;
@@ -1195,67 +1221,89 @@ class _TodayHabitTile extends StatelessWidget {
           ? null
           : BorderSide(color: AppSurfaces.accentBorder(color)),
       // M3 card left/right padding is 16dp.
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      // M3: a card holds actions or is an action, never both. The content
-      // region handles the long-press (multi-select); the trailing control
-      // stays its own action.
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onLongPress: onLongPress,
+      padding: EdgeInsets.zero,
+      // M3: a card holds actions or is an action, never both. The card-level
+      // long press (mood/multi-select) spans the whole tile, week strip
+      // included; taps stay with the controls inside.
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: onLongPress,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
                 children: [
-                  SlowSpin(
-                    active: item.checkedToday,
-                    child: MorphingShape(
-                      from: M3EShapeKind.cookie6Sided,
-                      to: M3EShapeKind.cookie9Sided,
-                      active: item.checkedToday,
-                      size: 38,
-                      color: color.withValues(alpha: 0.18),
-                      activeColor: color.withValues(alpha: 0.28),
-                      childBuilder: (t) => Icon(
-                        habitIconForKey(habit.iconKey),
-                        size: 19 * (0.96 + 0.04 * t),
-                        color: theme.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          SlowSpin(
+                            active: item.checkedToday,
+                            child: MorphingShape(
+                              from: M3EShapeKind.cookie6Sided,
+                              to: M3EShapeKind.cookie9Sided,
+                              active: item.checkedToday,
+                              size: 38,
+                              color: color.withValues(alpha: 0.18),
+                              activeColor: color.withValues(alpha: 0.28),
+                              childBuilder: (t) => Icon(
+                                habitIconForKey(habit.iconKey),
+                                size: 19 * (0.96 + 0.04 * t),
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  habit.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.typography.baseline.titleMedium
+                                      .copyWith(
+                                        decoration: item.checkedToday
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                        color: item.checkedToday
+                                            ? theme.colorScheme.onSurfaceVariant
+                                            : theme.colorScheme.onSurface,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _HabitStreakBadge(
+                            habitId: habit.id,
+                            active: item.checkedToday,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          habit.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.typography.baseline.titleMedium.copyWith(
-                            decoration: item.checkedToday
-                                ? TextDecoration.lineThrough
-                                : null,
-                            color: item.checkedToday
-                                ? theme.colorScheme.onSurfaceVariant
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _HabitStreakBadge(
-                    habitId: habit.id,
-                    active: item.checkedToday,
-                  ),
+                  trailing,
                 ],
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          trailing,
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: HabitWeekStrip(
+                habit: habit,
+                anchor: anchor,
+                onToggleToday: interactive ? onToggle : null,
+                onSelectDay: interactive ? onSelectDay : null,
+                interactive: interactive,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
