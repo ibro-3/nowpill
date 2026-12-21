@@ -123,3 +123,66 @@ List<LeaderboardEntry> rankLeaderboard(List<LeaderboardEntry> entries) {
   });
   return sorted;
 }
+
+/// One day's completion across habits for the year activity map.
+class ActivityDay {
+  const ActivityDay({required this.day, required this.done, required this.due});
+
+  final DateTime day;
+  final int done;
+  final int due;
+
+  bool get hasDue => due > 0;
+
+  /// Completed share of due habits, clamped (check-ins on non-due days count).
+  double? get rate => due == 0 ? null : (done / due).clamp(0.0, 1.0);
+}
+
+/// One Monday-start week column of the year activity map.
+class YearActivityWeek {
+  const YearActivityWeek({required this.monday, required this.days});
+
+  final DateTime monday;
+
+  /// Monday…Sunday, in order.
+  final List<ActivityDay> days;
+}
+
+/// Aggregates a trailing year of per-day done/due counts into [weeks]
+/// Monday-start weeks ending with the week containing [today].
+///
+/// Pure: the caller resolves schedules, vacations and check-ins into plain
+/// maps; the widget only renders the result.
+List<YearActivityWeek> yearActivityWeeks({
+  required DateTime today,
+  required Map<String, int> doneByDay,
+  required Map<String, int> dueByDay,
+  int weeks = 53,
+}) {
+  final t = DateTime(today.year, today.month, today.day);
+  final lastMonday = startOfWeek(t);
+  final firstMonday = DateTime(
+    lastMonday.year,
+    lastMonday.month,
+    lastMonday.day - (weeks - 1) * 7,
+  );
+  return List.generate(weeks, (i) {
+    final monday = DateTime(
+      firstMonday.year,
+      firstMonday.month,
+      firstMonday.day + i * 7,
+    );
+    return YearActivityWeek(
+      monday: monday,
+      days: List.generate(7, (d) {
+        final day = DateTime(monday.year, monday.month, monday.day + d);
+        final key = formatDate(day);
+        return ActivityDay(
+          day: day,
+          done: doneByDay[key] ?? 0,
+          due: dueByDay[key] ?? 0,
+        );
+      }),
+    );
+  });
+}

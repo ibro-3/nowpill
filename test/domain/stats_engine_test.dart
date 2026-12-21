@@ -119,4 +119,60 @@ void main() {
       expect(input.first.name, 'B');
     });
   });
+
+  group('yearActivityWeeks', () {
+    test('builds 53 Monday-start weeks ending with the current week', () {
+      final wednesday = DateTime(2026, 12, 16);
+      final weeks = yearActivityWeeks(
+        today: wednesday,
+        doneByDay: const {},
+        dueByDay: const {},
+      );
+
+      expect(weeks, hasLength(53));
+      expect(weeks.last.monday, DateTime(2026, 12, 14));
+      expect(weeks.last.days, hasLength(7));
+      expect(weeks.last.days[2].day, DateTime(2026, 12, 16));
+      expect(weeks.first.monday.weekday, DateTime.monday);
+    });
+
+    test('aggregates done/due and clamps the rate', () {
+      final today = DateTime(2026, 12, 16);
+      final key = formatDate(DateTime(2026, 12, 15));
+
+      ActivityDay dayOf(List<YearActivityWeek> weeks) => weeks
+          .expand((w) => w.days)
+          .firstWhere((d) => formatDate(d.day) == key);
+
+      final half = dayOf(
+        yearActivityWeeks(
+          today: today,
+          doneByDay: {key: 3},
+          dueByDay: {key: 6},
+        ),
+      );
+      expect(half.done, 3);
+      expect(half.due, 6);
+      expect(half.rate, 0.5);
+
+      final over = dayOf(
+        yearActivityWeeks(
+          today: today,
+          doneByDay: {key: 9},
+          dueByDay: {key: 6},
+        ),
+      );
+      expect(over.rate, 1.0);
+    });
+
+    test('a day without due habits has no rate', () {
+      final weeks = yearActivityWeeks(
+        today: DateTime(2026, 12, 16),
+        doneByDay: const {},
+        dueByDay: const {},
+      );
+      expect(weeks.first.days.first.rate, isNull);
+      expect(weeks.first.days.first.hasDue, isFalse);
+    });
+  });
 }

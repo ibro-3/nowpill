@@ -263,3 +263,51 @@ final statsViewModelProvider = Provider<StatsViewModel>((ref) {
     review: review,
   );
 });
+
+/// Cross-habit activity for the year heatmap: check-ins over the habits due
+/// that day, honoring schedules and vacations.
+///
+/// Due days are resolved per habit from its schedule and neutral days, quit
+/// habits are left out (they have no check-ins), and only active habits count
+/// toward the day's total.
+final yearActivityProvider = Provider<List<YearActivityWeek>>((ref) {
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
+  final checkins =
+      ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[];
+  final now = ref.watch(nowProvider);
+  final activeIds = {for (final habit in habits) habit.id};
+
+  final doneByDay = <String, int>{};
+  for (final checkin in checkins) {
+    if (!activeIds.contains(checkin.habitId)) continue;
+    doneByDay[checkin.date] = (doneByDay[checkin.date] ?? 0) + 1;
+  }
+
+  final dueByDay = <String, int>{};
+  final firstDay = DateTime(now.year, now.month, now.day - 53 * 7);
+  for (final habit in habits) {
+    if (habit.kind == HabitKind.quit) continue;
+    final schedule = habit.schedule;
+    final paused = ref.watch(
+      neutralDaysProvider((
+        start: habit.createdAt.toLocal(),
+        habitUuid: habit.uuid,
+        routineUuid: habit.routineUuid,
+      )),
+    );
+    var day = dateOnly(habit.createdAt.toLocal());
+    if (day.isBefore(firstDay)) day = firstDay;
+    for (; !day.isAfter(now); day = nextDay(day)) {
+      if (!schedule.isDueOn(day)) continue;
+      final key = formatDate(day);
+      if (paused.contains(key)) continue;
+      dueByDay[key] = (dueByDay[key] ?? 0) + 1;
+    }
+  }
+
+  return yearActivityWeeks(
+    today: now,
+    doneByDay: doneByDay,
+    dueByDay: dueByDay,
+  );
+});

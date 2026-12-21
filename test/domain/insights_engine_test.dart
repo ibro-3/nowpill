@@ -278,4 +278,41 @@ void main() {
       expect(groups.first.rate, isNull);
     });
   });
+
+  group('weekday aggregation', () {
+    test('a day-based insight exposes tracked/completed per weekday', () {
+      // Nov 25 2026 is a Wednesday; the last 10 days are Nov 16 … 25.
+      final insight = daily(ageDays: 10, checkins: {day(0), day(7)});
+      expect(insight.weekdayTracked[DateTime.wednesday], 2);
+      expect(insight.weekdayCompleted[DateTime.wednesday], 2);
+      expect(insight.weekdayTracked[DateTime.monday], 2);
+      expect(insight.weekdayCompleted[DateTime.monday], 0);
+    });
+
+    test('aggregateWeekdays sums across habits', () {
+      final a = daily(ageDays: 10, checkins: lastDays(2));
+      final b = daily(ageDays: 10, checkins: lastDays(5));
+      final stats = aggregateWeekdays([a, b]);
+
+      expect(stats, hasLength(7));
+      expect(stats.first.weekday, DateTime.monday);
+      expect(
+        stats.fold<int>(0, (sum, s) => sum + s.tracked),
+        a.tracked + b.tracked,
+      );
+      for (final stat in stats) {
+        if (stat.rate != null) {
+          expect(stat.rate, inInclusiveRange(0, 1));
+        }
+      }
+    });
+
+    test('overallConsistency weights by tracked days, not by habit', () {
+      final perfect = daily(ageDays: 10, checkins: lastDays(10));
+      final none = daily(ageDays: 10, checkins: {});
+      expect(overallConsistency([perfect, none]), 0.5);
+      expect(overallConsistency([perfect]), 1);
+      expect(overallConsistency([HabitInsight.empty]), isNull);
+    });
+  });
 }

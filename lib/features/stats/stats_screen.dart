@@ -7,6 +7,7 @@ import '../../core/layout/two_pane.dart';
 import '../../core/motion/spring_entrance.dart';
 import '../../core/motion/spring_switcher.dart';
 import '../../core/router/route_query.dart';
+import '../../core/widgets/analytics_card.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/app_overflow_menu.dart';
 import '../../core/widgets/connected_choice_group.dart';
@@ -14,6 +15,7 @@ import '../../core/widgets/soul_illustration.dart';
 import '../../domain/insights_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shell/feature_placeholders.dart';
+import '../today/widgets/today_progress_ring.dart';
 import 'stats_providers.dart';
 import 'widgets/habit_completion_list.dart';
 import 'widgets/routine_comparison.dart';
@@ -21,8 +23,10 @@ import 'widgets/streak_leaderboard.dart';
 import 'widgets/streak_risk_card.dart';
 import 'widgets/trend_chart.dart';
 import 'widgets/trophy_shelf_card.dart';
+import 'widgets/weekday_breakdown_card.dart';
 import 'widgets/weekly_bars.dart';
 import 'widgets/weekly_review_card.dart';
+import 'widgets/year_activity_heatmap.dart';
 import 'widgets/year_share_card.dart';
 
 /// The Stats tab: 30-day trend, weekly summary, and streak leaderboard —
@@ -84,6 +88,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final l10n = AppLocalizations.of(context);
     final vm = ref.watch(statsViewModelProvider);
     final risks = ref.watch(streakRisksProvider);
+    final habitInsights = vm.habitCompletion.map((entry) => entry.insight);
+    final consistency = overallConsistency(habitInsights);
+    final weekdayStats = aggregateWeekdays(habitInsights);
 
     final range = <Widget>[
       ConnectedChoiceGroup<InsightRange>(
@@ -114,8 +121,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
         )
       else ...[
-        _SummaryRow(
+        _ConsistencyHero(
           theme: theme,
+          consistency: consistency,
           checkins: vm.totalCheckins,
           bestStreak: vm.bestStreakOverall,
         ),
@@ -131,9 +139,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         SpringEntrance(
           key: const ValueKey('stats-entrance-0'),
           index: 0,
-          child: _StatsCard(
-            theme: theme,
+          child: AnalyticsCard(
             title: l10n.statsLastNDays(vm.range.days),
+            icon: M3EIcons.trending_up,
             child: TrendChart(trend: vm.trend),
           ),
         ),
@@ -141,9 +149,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         SpringEntrance(
           key: const ValueKey('stats-entrance-1'),
           index: 1,
-          child: _StatsCard(
-            theme: theme,
+          child: AnalyticsCard(
             title: l10n.statsWeeklySummary,
+            icon: M3EIcons.bar_chart,
             child: WeeklyBars(
               weeks: vm.weeks,
               thisWeekTotal: vm.thisWeekTotal,
@@ -151,15 +159,27 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        SpringEntrance(
+          key: const ValueKey('stats-entrance-weekday'),
+          index: 2,
+          child: WeekdayBreakdownCard(stats: weekdayStats),
+        ),
       ],
     ];
     final supporting = <Widget>[
       SpringEntrance(
+        key: const ValueKey('stats-entrance-year-activity'),
+        index: 2,
+        child: YearActivityHeatmap(weeks: ref.watch(yearActivityProvider)),
+      ),
+      const SizedBox(height: 16),
+      SpringEntrance(
         key: const ValueKey('stats-entrance-2'),
         index: 2,
-        child: _StatsCard(
-          theme: theme,
+        child: AnalyticsCard(
           title: l10n.statsStreakLeaderboard,
+          icon: M3EIcons.leaderboard,
           child: StreakLeaderboard(entries: vm.leaderboard),
         ),
       ),
@@ -177,9 +197,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       SpringEntrance(
         key: const ValueKey('stats-entrance-3'),
         index: 3,
-        child: _StatsCard(
-          theme: theme,
+        child: AnalyticsCard(
           title: l10n.statsWeeklyReview,
+          icon: M3EIcons.rate_review,
           child: WeeklyReviewCard(review: vm.review),
         ),
       ),
@@ -187,9 +207,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       SpringEntrance(
         key: const ValueKey('stats-entrance-4'),
         index: 4,
-        child: _StatsCard(
-          theme: theme,
+        child: AnalyticsCard(
           title: l10n.statsHabitCompletion,
+          icon: M3EIcons.task_alt,
           child: HabitCompletionList(entries: vm.habitCompletion),
         ),
       ),
@@ -198,9 +218,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         SpringEntrance(
           key: const ValueKey('stats-entrance-5'),
           index: 5,
-          child: _StatsCard(
-            theme: theme,
+          child: AnalyticsCard(
             title: l10n.statsRoutineComparison,
+            icon: M3EIcons.donut_large,
             child: RoutineComparison(entries: vm.routineCompletion),
           ),
         ),
@@ -264,15 +284,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 }
 
-/// Two headline numbers: total check-ins and best streak.
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
+/// Consistency ring plus the two headline numbers: check-ins and best streak.
+class _ConsistencyHero extends StatelessWidget {
+  const _ConsistencyHero({
     required this.theme,
+    required this.consistency,
     required this.checkins,
     required this.bestStreak,
   });
 
   final M3EThemeData theme;
+
+  /// Overall completed / tracked across habits, or null without history.
+  final double? consistency;
   final int checkins;
   final int bestStreak;
 
@@ -280,9 +304,39 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = theme.colorScheme;
+    final percent = ((consistency ?? 0) * 100).round();
+
+    final ring = TodayProgressRing(
+      progress: consistency ?? 0,
+      done: percent,
+      total: 100,
+      celebrate: false,
+      size: 120,
+      semanticsLabel: '${l10n.statsConsistency}: $percent%',
+      center: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$percent%',
+              style: theme.typography.emphasized.headlineMedium.copyWith(
+                color: scheme.onSurface,
+              ),
+            ),
+            Text(
+              l10n.statsConsistency,
+              style: theme.typography.baseline.labelSmall.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     // M3 role pairs: a container fill always uses its matching `on *` role.
     final tiles = <Widget>[
-      _SummaryTile(
+      _HeroPill(
         theme: theme,
         value: '$checkins',
         label: l10n.statsCheckIns,
@@ -290,7 +344,7 @@ class _SummaryRow extends StatelessWidget {
         color: scheme.primaryContainer,
         onColor: scheme.onPrimaryContainer,
       ),
-      _SummaryTile(
+      _HeroPill(
         theme: theme,
         value: '$bestStreak',
         label: l10n.statsBestStreak,
@@ -299,39 +353,47 @@ class _SummaryRow extends StatelessWidget {
         onColor: scheme.onSecondaryContainer,
       ),
     ];
-    // Two equal columns get cramped with large text or in a narrow pane;
-    // measure the pane, not the app window (Stats uses a supporting pane).
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final showAsColumn =
-            MediaQuery.textScalerOf(context).scale(1.0) > 1.3 ||
-            constraints.maxWidth < 360;
-        if (showAsColumn) {
-          return Column(
+
+    return M3ECard(
+      variant: M3ECardVariant.filled,
+      padding: const EdgeInsets.all(16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Narrow panes and large text stack instead of squeezing the ring.
+          if (constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(1.0) > 1.3) {
+            return Column(
+              children: [
+                Center(child: ring),
+                const SizedBox(height: 12),
+                for (final tile in tiles)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: tile,
+                  ),
+              ],
+            );
+          }
+          return Row(
             children: [
-              for (final tile in tiles)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: tile,
+              ring,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  children: [tiles[0], const SizedBox(height: 8), tiles[1]],
                 ),
+              ),
             ],
           );
-        }
-        return Row(
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(child: tiles[i]),
-            ],
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
 
-class _SummaryTile extends StatelessWidget {
-  const _SummaryTile({
+/// A compact role-colored stat: icon, value and label in one rounded row.
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({
     required this.theme,
     required this.value,
     required this.label,
@@ -349,60 +411,38 @@ class _SummaryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return M3ECard(
-      variant: M3ECardVariant.filled,
-      color: color,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
         children: [
           Icon(icon, size: 18, color: onColor),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: theme.typography.emphasized.headlineSmall.copyWith(
-              color: onColor,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  style: theme.typography.emphasized.titleMedium.copyWith(
+                    color: onColor,
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.typography.baseline.labelSmall.copyWith(
+                    color: onColor,
+                  ),
+                ),
+              ],
             ),
           ),
-          Text(
-            label,
-            style: theme.typography.emphasized.labelSmall.copyWith(
-              color: onColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatsCard extends StatelessWidget {
-  const _StatsCard({
-    required this.theme,
-    required this.title,
-    required this.child,
-  });
-
-  final M3EThemeData theme;
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return M3ECard(
-      variant: M3ECardVariant.filled,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.typography.emphasized.titleMedium.copyWith(
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 16),
-          child,
         ],
       ),
     );

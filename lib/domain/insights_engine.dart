@@ -32,7 +32,11 @@ class HabitInsight {
     required this.relapses,
     required this.scheduleType,
     required this.kind,
+    this.weekdayCompleted = _noWeekdays,
+    this.weekdayTracked = _noWeekdays,
   });
+
+  static const List<int> _noWeekdays = [0, 0, 0, 0, 0, 0, 0, 0];
 
   static const HabitInsight empty = HabitInsight(
     completed: 0,
@@ -63,6 +67,13 @@ class HabitInsight {
 
   final HabitScheduleType scheduleType;
   final HabitKind kind;
+
+  /// Completed days per ISO weekday (index 1 = Monday … 7 = Sunday).
+  /// Only day-based habits fill these; other insights keep zeros.
+  final List<int> weekdayCompleted;
+
+  /// Tracked days per ISO weekday (index 1 = Monday … 7 = Sunday).
+  final List<int> weekdayTracked;
 
   double? get rate => tracked == 0 ? null : completed / tracked;
 
@@ -196,6 +207,8 @@ HabitInsight _dayInsight({
     relapses: 0,
     scheduleType: schedule.type,
     kind: kind,
+    weekdayCompleted: completedByWeekday,
+    weekdayTracked: trackedByWeekday,
   );
 }
 
@@ -486,4 +499,56 @@ PartnerLift? completionPartnerLift({
   final pOwnGivenPartner =
       ownDue.intersection(partnerDue).length / partnerDue.length;
   return PartnerLift(lift: pOwnGivenPartner - pOwn);
+}
+
+/// One weekday's aggregated completion across habits.
+class WeekdayCompletion {
+  const WeekdayCompletion({
+    required this.weekday,
+    required this.completed,
+    required this.tracked,
+  });
+
+  /// ISO weekday, 1 = Monday … 7 = Sunday.
+  final int weekday;
+  final int completed;
+  final int tracked;
+
+  double? get rate => tracked == 0 ? null : completed / tracked;
+}
+
+/// Sums per-weekday tracked/completed days across [insights], Monday first.
+List<WeekdayCompletion> aggregateWeekdays(Iterable<HabitInsight> insights) {
+  final completed = List<int>.filled(8, 0);
+  final tracked = List<int>.filled(8, 0);
+  for (final insight in insights) {
+    for (var weekday = 1; weekday <= 7; weekday++) {
+      if (weekday < insight.weekdayCompleted.length) {
+        completed[weekday] += insight.weekdayCompleted[weekday];
+      }
+      if (weekday < insight.weekdayTracked.length) {
+        tracked[weekday] += insight.weekdayTracked[weekday];
+      }
+    }
+  }
+  return [
+    for (var weekday = 1; weekday <= 7; weekday++)
+      WeekdayCompletion(
+        weekday: weekday,
+        completed: completed[weekday],
+        tracked: tracked[weekday],
+      ),
+  ];
+}
+
+/// Overall completion across [insights], weighted by tracked days so a habit
+/// with a long history counts more than a brand-new one. Null without history.
+double? overallConsistency(Iterable<HabitInsight> insights) {
+  var completed = 0;
+  var tracked = 0;
+  for (final insight in insights) {
+    completed += insight.completed;
+    tracked += insight.tracked;
+  }
+  return tracked == 0 ? null : completed / tracked;
 }

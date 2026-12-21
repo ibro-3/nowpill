@@ -11,8 +11,10 @@ import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/features/stats/stats_screen.dart';
 import 'package:nowpill/features/stats/widgets/streak_leaderboard.dart';
 import 'package:nowpill/features/stats/widgets/trend_chart.dart';
+import 'package:nowpill/features/stats/widgets/weekday_breakdown_card.dart';
 import 'package:nowpill/features/stats/widgets/weekly_bars.dart';
 import 'package:nowpill/features/stats/widgets/weekly_review_card.dart';
+import 'package:nowpill/features/stats/widgets/year_activity_heatmap.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -224,6 +226,59 @@ void main() {
     expect(find.text('4 of 10 days'), findsOneWidget);
     expect(find.text('Habit: 1'), findsOneWidget);
     expect(find.text('Morning'), findsWidgets);
+    await cleanup(tester);
+  });
+
+  testWidgets('the hero shows overall consistency and the weekday breakdown', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final habitId = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    // Five tracked days (today-4 … today), two completed → 40%.
+    await backdateHabit(habitId, today.subtract(const Duration(days: 4)));
+    await habits.checkIn(habitId, formatDate(today));
+    await habits.checkIn(
+      habitId,
+      formatDate(today.subtract(const Duration(days: 2))),
+    );
+
+    await pumpScreen(tester);
+
+    expect(find.text('Consistency'), findsOneWidget);
+    expect(find.text('40%'), findsOneWidget);
+    expect(find.text('Weekday breakdown'), findsOneWidget);
+    expect(find.byType(WeekdayBreakdownCard), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('the year activity map aggregates across habits', (tester) async {
+    final habits = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    for (final name in ['Meditate', 'Read']) {
+      final id = await habits.create(
+        name: name,
+        color: 0xFF2DD4A8,
+        createdAt: today.subtract(const Duration(days: 30)).toUtc(),
+      );
+      await habits.checkIn(id, formatDate(today));
+    }
+
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(tester);
+    await tester.scrollUntilVisible(find.byType(YearActivityHeatmap), 300);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Year activity'), findsOneWidget);
+    expect(find.byType(YearActivityHeatmap), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Habit activity over the last year')),
+      findsOneWidget,
+    );
+
+    semantics.dispose();
     await cleanup(tester);
   });
 }
