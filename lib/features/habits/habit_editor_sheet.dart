@@ -5,10 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/app_format.dart';
 import '../../core/motion/shape_morph.dart';
-import '../../core/motion/spring_press.dart';
 import '../../core/platform/logged_async_value.dart';
-import '../../core/theme/app_surfaces.dart';
 import '../../core/widgets/app_icon_button.dart';
+import '../../core/widgets/app_option_picker.dart';
 import '../../core/widgets/chip_hit_area.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/section_label.dart';
@@ -434,36 +433,60 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
           ),
           const SizedBox(height: 20),
-          SectionLabel(l10n.icon, theme),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final h in kHabitIcons)
-                _IconChoice(
-                  icon: h.icon,
-                  label: habitIconLabel(l10n, h.key),
-                  selected: _iconKey == h.key,
-                  color: Color(_color),
-                  onTap: () => setState(() => _iconKey = h.key),
-                ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          SectionLabel(l10n.color, theme),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final c in kHabitColors)
-                _ColorChoice(
-                  color: Color(c),
-                  selected: _color == c,
-                  onTap: () => setState(() => _color = c),
-                ),
-            ],
+          M3EList(
+            itemCount: 2,
+            // Inside M3EList taps are mediated by the list, not the row.
+            onTap: (index) async {
+              if (index == 0) {
+                final picked = await showAppOptionPicker<String>(
+                  context,
+                  title: l10n.icon,
+                  options: [for (final choice in kHabitIcons) choice.key],
+                  selected: _iconKey,
+                  labelOf: (key) => habitIconLabel(l10n, key),
+                  previewOf: (key) => KeyedSubtree(
+                    key: const ValueKey('option-preview'),
+                    child: _previewBadge(key, _color),
+                  ),
+                );
+                if (picked != null) setState(() => _iconKey = picked);
+              } else {
+                final picked = await showAppOptionPicker<int>(
+                  context,
+                  title: l10n.color,
+                  options: kHabitColors,
+                  selected: _color,
+                  labelOf: (color) =>
+                      '#${color.toRadixString(16).substring(2).toUpperCase()}',
+                  previewOf: (color) => KeyedSubtree(
+                    key: const ValueKey('option-preview'),
+                    child: _previewBadge(_iconKey, color),
+                  ),
+                );
+                if (picked != null) setState(() => _color = picked);
+              }
+            },
+            itemBuilder: (context, index) => index == 0
+                ? M3EListItem(
+                    headline: l10n.icon,
+                    leading: Icon(
+                      habitIconForKey(_iconKey),
+                      color: Color(_color),
+                    ),
+                    trailing: const Icon(M3EIcons.chevron_right),
+                  )
+                : M3EListItem(
+                    headline: l10n.color,
+                    leading: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(_color),
+                      ),
+                    ),
+                    trailing: const Icon(M3EIcons.chevron_right),
+                  ),
           ),
           if (_kind == HabitKind.quit) ...[
             const SizedBox(height: 20),
@@ -696,109 +719,31 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     );
   }
 
+  /// The habit badge shown in the icon and colour pickers: the chosen icon on
+  /// a wash of the chosen colour.
+  Widget _previewBadge(String iconKey, int color) {
+    final theme = M3ETheme.of(context);
+    final habitColor = Color(color);
+    return Center(
+      child: MorphingShape(
+        from: M3EShapeKind.cookie6Sided,
+        to: M3EShapeKind.cookie9Sided,
+        active: true,
+        size: 64,
+        color: habitColor.withValues(alpha: 0.18),
+        activeColor: habitColor.withValues(alpha: 0.28),
+        childBuilder: (t) => Icon(
+          habitIconForKey(iconKey),
+          size: 30,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
   String _formatTime(DateTime d) {
     final l = d.toLocal();
     return AppFormat.timeOfDay(context, l.hour * 60 + l.minute);
-  }
-}
-
-class _IconChoice extends StatelessWidget {
-  const _IconChoice({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = M3ETheme.of(context);
-    return Tooltip(
-      message: label,
-      child: SpringPress(
-        child: GestureDetector(
-          onTap: onTap,
-          // 48dp hit box around the 44dp visual.
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: MorphingShape(
-                from: M3EShapeKind.circle,
-                to: M3EShapeKind.cookie6Sided,
-                active: selected,
-                size: 44,
-                color: theme.colorScheme.surfaceContainerHigh,
-                activeColor: color.withValues(alpha: 0.2),
-                childBuilder: (t) => Icon(
-                  icon,
-                  size: 22 * (0.96 + 0.04 * t),
-                  // The wash is a fill; the foreground stays a role color.
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ColorChoice extends StatelessWidget {
-  const _ColorChoice({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = M3ETheme.of(context);
-    return SpringPress(
-      child: GestureDetector(
-        onTap: onTap,
-        // 48dp hit box around the 36dp swatch.
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color,
-                border: Border.all(
-                  color: selected
-                      ? theme.colorScheme.onSurface
-                      : Colors.transparent,
-                  width: 2.5,
-                ),
-              ),
-              child: selected
-                  ? Icon(
-                      M3EIcons.check,
-                      size: 18,
-                      color: AppSurfaces.onAccent(theme.colorScheme, color),
-                    )
-                  : null,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

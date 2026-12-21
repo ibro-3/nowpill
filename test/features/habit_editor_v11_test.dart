@@ -7,6 +7,7 @@ import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/features/habits/habit_editor_sheet.dart';
+import 'package:nowpill/features/habits/habit_icons.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
@@ -156,6 +157,51 @@ void main() {
       ),
       isTrue,
       reason: 'saving must not reset the quit anchor to today',
+    );
+    await cleanup(tester);
+  });
+
+  testWidgets('the icon row opens a previewing picker', (tester) async {
+    await pumpForm(tester);
+
+    await tester.ensureVisible(find.text('Icon'));
+    await tester.tap(find.text('Icon'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(M3EFullScreenDialog), findsOneWidget);
+    Finder rows() => find.descendant(
+      of: find.byType(M3EFullScreenDialog),
+      matching: find.byType(M3EListItem),
+    );
+    expect(rows(), findsNWidgets(kHabitIcons.length));
+    expect(find.byKey(const ValueKey('option-preview')), findsOneWidget);
+
+    await tester.tap(rows().at(1), warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(tester.widget<M3EListItem>(rows().at(1)).selected, isTrue);
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
+  testWidgets('the colour row opens a picker with all brand colours', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+
+    await tester.ensureVisible(find.text('Color'));
+    await tester.tap(find.text('Color'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      find.descendant(
+        of: find.byType(M3EFullScreenDialog),
+        matching: find.byType(M3EListItem),
+      ),
+      findsNWidgets(kHabitColors.length),
     );
     await cleanup(tester);
   });
