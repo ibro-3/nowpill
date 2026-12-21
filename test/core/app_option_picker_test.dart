@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,31 +118,14 @@ void main() {
 
     await tester.tap(find.text('Open'));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 10));
-    debugPrint(
-      'ROW RECT: ${tester.getRect(find.widgetWithText(M3EListItem, 'dark'))}',
-    );
-    debugPrint('VIEW: ${tester.view.physicalSize}');
-    final hit = tester.hitTestOnBinding(const Offset(400, 240));
-    debugPrint(
-      'HIT: ${hit.path.map((entry) => entry.target.runtimeType).toList()}',
-    );
-    for (final entry in hit.path) {
-      final target = entry.target;
-      if (target is RenderIgnorePointer) {
-        debugPrint('IGNORING: ${target.ignoring}');
-      }
-      if (target is RenderAbsorbPointer) {
-        debugPrint('ABSORBING: ${target.absorbing}');
-      }
-    }
+    await tester.pump(const Duration(milliseconds: 400));
     // The hit lands on the card's ink, not the M3EListItem render box.
     await tester.tap(
       find.widgetWithText(M3EListItem, 'dark'),
       warnIfMissed: false,
     );
     await tester.pump();
-    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(rowWithText(tester, 'dark').selected, isTrue);
     expect(find.text('preview-dark'), findsOneWidget);
