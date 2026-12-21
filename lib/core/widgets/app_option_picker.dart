@@ -84,6 +84,15 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
       children: [
         M3EList(
           itemCount: widget.options.length,
+          // M3EListItem exposes no selected/checked semantics outside the
+          // list's selection mode, so the state goes in the spoken label.
+          semanticLabelBuilder: (index) {
+            final option = widget.options[index];
+            final label = widget.labelOf(option);
+            return option == _current
+                ? '$label, ${AppLocalizations.of(context).a11ySelected}'
+                : label;
+          },
           // Inside an M3EList the row's own onTap is not consulted: the list
           // mediates taps by index (M3EListTapBinder).
           onTap: (index) {

@@ -507,6 +507,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 theme: theme,
                 child: M3EList(
                   itemCount: 3,
+                  // The row is the only semantics node: M3EListItem excludes
+                  // its children, so the switch's state has to live here.
+                  semanticLabelBuilder: (index) => switch (index) {
+                    0 =>
+                      '${l10n.settingsTheme}, '
+                          '${_themeLabel(l10n, settings.themeMode)}',
+                    1 =>
+                      '${l10n.dynamicColor}, '
+                          '${settings.dynamicColor ? l10n.a11yOn : l10n.a11yOff}',
+                    _ =>
+                      '${l10n.settingsLanguage}, '
+                          '${_languageLabel(l10n, settings.localeCode)}',
+                  },
                   // Inside M3EList taps are mediated by the list, not the row.
                   onTap: (index) async {
                     switch (index) {
@@ -549,12 +562,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     1 => M3EListItem(
                       headline: l10n.dynamicColor,
                       supportingText: l10n.dynamicColorDesc,
-                      trailing: Semantics(
-                        label: l10n.dynamicColor,
-                        child: M3ESwitch(
-                          value: settings.dynamicColor,
-                          onChanged: notifier.setDynamicColor,
-                        ),
+                      trailing: M3ESwitch(
+                        value: settings.dynamicColor,
+                        onChanged: notifier.setDynamicColor,
                       ),
                     ),
                     _ => M3EListItem(

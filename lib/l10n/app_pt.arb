@@ -324,7 +324,10 @@
   "freeze": "Proteger",
   "backfill": "Registrar",
   "statsEmpty": "Ainda sem atividade. Conclua um hábito e suas estatísticas aparecerão aqui.",
-  "statsWeeklySummary": "Resumo semanal",
+  "statsConsistency": "Constância",
+  "statsWeekdayBreakdown": "Por dia da semana",
+  "statsYearActivity": "Atividade do ano",
+  "a11yYearActivity": "Atividade dos hábitos no último ano",  "statsWeeklySummary": "Resumo semanal",
   "statsStreakLeaderboard": "Ranking de sequências",
   "statsSameAsLastWeek": "igual à semana passada",
   "statsDeltaVs": "{delta} em relação à semana passada",
@@ -622,6 +625,11 @@
   "a11yHeatmapFrozen": "Protegido",
   "a11yHeatmapMissed": "Perdido",
   "a11yHeatmapPending": "Ainda não feito",
+  "a11yStripFuture": "Dia futuro",
+  "a11yStripNotScheduled": "Não agendado",
+  "a11ySelected": "Selecionado",
+  "a11yOn": "Ativado",
+  "a11yOff": "Desativado",
   "a11yRingProgress": "{done} de {total} feitos hoje",
   "@a11yRingProgress": {
     "placeholders": {

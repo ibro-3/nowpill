@@ -871,6 +871,22 @@
   "freeze": "Freeze",
   "backfill": "Backfill",
   "statsEmpty": "No activity yet. Check off a habit and your stats will grow here.",
+  "statsConsistency": "Consistency",
+  "@statsConsistency": {
+    "description": "Hero ring label on Stats: overall share of due days completed"
+  },
+  "statsWeekdayBreakdown": "Weekday breakdown",
+  "@statsWeekdayBreakdown": {
+    "description": "Stats chart title: completion grouped by day of week"
+  },
+  "statsYearActivity": "Year activity",
+  "@statsYearActivity": {
+    "description": "Stats card title: cross-habit activity heatmap for the last year"
+  },
+  "a11yYearActivity": "Habit activity over the last year",
+  "@a11yYearActivity": {
+    "description": "Screen-reader summary of the cross-habit year heatmap"
+  },
   "statsWeeklySummary": "Weekly summary",
   "statsStreakLeaderboard": "Streak leaderboard",
   "statsSameAsLastWeek": "same as last week",
@@ -1241,6 +1257,26 @@
   "a11yHeatmapFrozen": "Frozen",
   "a11yHeatmapMissed": "Missed",
   "a11yHeatmapPending": "Not done yet",
+  "a11yStripFuture": "Future day",
+  "@a11yStripFuture": {
+    "description": "Screen-reader state for a day after today in the habit week strip"
+  },
+  "a11yStripNotScheduled": "Not scheduled",
+  "@a11yStripNotScheduled": {
+    "description": "Screen-reader state for a day the habit is not scheduled on"
+  },
+  "a11ySelected": "Selected",
+  "@a11ySelected": {
+    "description": "Announced after the currently chosen option in a picker"
+  },
+  "a11yOn": "On",
+  "@a11yOn": {
+    "description": "Switch state: the setting is enabled"
+  },
+  "a11yOff": "Off",
+  "@a11yOff": {
+    "description": "Switch state: the setting is disabled"
+  },
   "a11yRingProgress": "{done} of {total} done today",
   "@a11yRingProgress": {
     "placeholders": {

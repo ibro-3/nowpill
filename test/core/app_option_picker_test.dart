@@ -194,6 +194,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('announces the selected option', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      host(
+        (context) => unawaited(
+          showAppOptionPicker<String>(
+            context,
+            title: 'Theme',
+            options: const ['system', 'light', 'dark'],
+            selected: 'light',
+            labelOf: (option) => option,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.bySemanticsLabel(RegExp('light.*Selected')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp(r'^dark$')), findsWidgets);
+
+    semantics.dispose();
+  });
+
   testWidgets('survives 2x text, RTL and a long label', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

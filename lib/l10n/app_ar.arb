@@ -324,6 +324,10 @@
   "freeze": "حماية",
   "backfill": "تسجيل سابق",
   "statsEmpty": "لا يوجد نشاط بعد. أكمل عادة وستظهر إحصائياتك هنا.",
+  "statsConsistency": "الانتظام",
+  "statsWeekdayBreakdown": "حسب يوم الأسبوع",
+  "statsYearActivity": "نشاط السنة",
+  "a11yYearActivity": "نشاط العادات خلال السنة الماضية",
   "statsWeeklySummary": "ملخص أسبوعي",
   "statsStreakLeaderboard": "ترتيب السلاسل",
   "statsSameAsLastWeek": "مثل الأسبوع الماضي",
@@ -622,6 +626,11 @@
   "a11yHeatmapFrozen": "محمي",
   "a11yHeatmapMissed": "فائت",
   "a11yHeatmapPending": "لم يُنجز بعد",
+  "a11yStripFuture": "يوم قادم",
+  "a11yStripNotScheduled": "غير مجدول",
+  "a11ySelected": "محدد",
+  "a11yOn": "مفعّل",
+  "a11yOff": "غير مفعّل",
   "a11yRingProgress": "{done} من {total} أُنجز اليوم",
   "@a11yRingProgress": {
     "placeholders": {

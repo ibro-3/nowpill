@@ -209,8 +209,9 @@ void main() {
     await boot(tester);
     await openSettings(tester, 'Settings');
 
-    // The switch keeps its adjacent title in its spoken label.
-    expect(find.bySemanticsLabel(RegExp('Dynamic color')), findsWidgets);
+    // The switch row's state is part of its spoken label (the switch itself
+    // sits in an excluded subtree).
+    expect(find.bySemanticsLabel(RegExp('Dynamic color.*On')), findsWidgets);
 
     await tester.tap(find.text('Theme'));
     await tester.pump();
