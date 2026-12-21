@@ -73,4 +73,15 @@ void main() {
 
     await cleanup(tester);
   });
+
+  testWidgets('the greeting is an emphasized headline', (tester) async {
+    await pumpAt(tester, DateTime(2026, 6, 1, 9));
+    final theme = M3ETheme.of(tester.element(find.byType(TodayScreen)));
+    final greeting = tester.widget<Text>(find.text('Good morning'));
+    expect(
+      greeting.style!.fontSize,
+      theme.typography.emphasized.headlineSmall.fontSize,
+    );
+    await cleanup(tester);
+  });
 }

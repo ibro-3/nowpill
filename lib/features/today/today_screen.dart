@@ -559,11 +559,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     _wasAllDone = vm.allDone;
 
     final now = (widget.clock ?? DateTime.now)();
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    // The flexible app bar's collapsed title block has a fixed height; at
-    // large system text the subtitle would overflow it. Keep the date on the
-    // dashboard instead when scaling is high.
-    final showBarSubtitle = MediaQuery.textScalerOf(context).scale(1.0) <= 1.3;
     return Scaffold(
       // The shell paints the shared ambient backdrop behind the branch.
       backgroundColor: Colors.transparent,
@@ -579,18 +574,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   Expanded(
                     child: CustomScrollView(
                       slivers: [
-                        // M3 large flexible app bar: the date is the page subtitle,
-                        // and the bar compresses to a small one while scrolling.
+                        // One line of chrome: the date lives in the header
+                        // card with the greeting, not in the app bar.
                         M3EAppBar.sliver(
                           titleText: l10n.navToday,
-                          // A compact skeleton keeps the collapsed app bar block
-                          // stable in locales whose full date is much longer.
-                          subtitleText: showBarSubtitle
-                              ? AppFormat.weekdayDay(selectedDay, locale)
-                              : null,
-                          variant: showBarSubtitle
-                              ? M3EAppBarVariant.largeFlexible
-                              : M3EAppBarVariant.small,
+                          variant: M3EAppBarVariant.small,
                           actions: const [SearchAction(), SettingsAction()],
                         ),
                         // M3 layout-grid margins: 16dp compact, 24dp from the
@@ -608,7 +596,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 theme: theme,
                                 now: now,
                                 date: selectedDay,
-                                showDate: !showBarSubtitle,
                               ),
                               const SizedBox(height: 20),
                               if (interactive && vm.upNext != null) ...[
@@ -840,10 +827,6 @@ Widget _entrancedSection(int index, String name, List<Widget> children) {
 }
 
 /// Date label used as the large flexible app bar's subtitle. An intl skeleton
-/// keeps month/day order and punctuation correct in every locale.
-String _dateLabel(DateTime now, String locale) =>
-    AppFormat.fullDate(now, locale);
-
 /// The time-of-day greeting for [hour] (0–23), in NowPill's voice.
 ///
 /// Pure so the widget test can pin any hour through [TodayScreen.clock].
@@ -855,16 +838,14 @@ String _greetingForHour(AppLocalizations l10n, int hour) {
   return l10n.greetingWindingDown;
 }
 
-/// The dashboard hero: greeting, progress copy, and the spring ring. The date
-/// moved into the app bar subtitle, so this block stays compact while the bar
-/// collapses on scroll.
+/// The dashboard hero: greeting with the date, progress copy, and the spring
+/// ring. The app bar carries only the page title, so this block owns the day.
 class _Header extends StatelessWidget {
   const _Header({
     required this.vm,
     required this.theme,
     required this.now,
     required this.date,
-    this.showDate = false,
   });
 
   final TodayViewModel vm;
@@ -875,7 +856,6 @@ class _Header extends StatelessWidget {
 
   /// The selected day, used for the date label.
   final DateTime date;
-  final bool showDate;
 
   @override
   Widget build(BuildContext context) {
@@ -904,19 +884,27 @@ class _Header extends StatelessWidget {
           final copy = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                greeting,
-                style: theme.typography.emphasized.titleMedium.copyWith(
-                  color: theme.colorScheme.onSurface,
-                ),
+              // Greeting is the hero line; the date rides beside it and wraps
+              // under it at large text scales.
+              Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    greeting,
+                    style: theme.typography.emphasized.headlineSmall.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    AppFormat.weekdayDay(date, locale),
+                    style: theme.typography.baseline.titleSmall.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-              if (showDate) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _dateLabel(date, locale),
-                  style: theme.typography.emphasized.titleMedium,
-                ),
-              ],
               const SizedBox(height: 6),
               Text(
                 vm.total == 0

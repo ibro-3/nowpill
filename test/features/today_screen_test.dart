@@ -552,7 +552,7 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('app bar date follows the selected day', (tester) async {
+  testWidgets('header date follows the selected day', (tester) async {
     await tester.pumpWidget(
       wrap(
         const TodayScreen(),
@@ -763,20 +763,21 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('the header date only shows when the app bar cannot', (
+  testWidgets('the date sits in the header at every text scale', (
     tester,
   ) async {
     await pumpScreen(tester);
-    final locale = Localizations.localeOf(
-      tester.element(find.byType(TodayScreen)),
-    ).toLanguageTag();
-    final fullDate = AppFormat.fullDate(DateTime.now(), locale);
-    expect(find.text(fullDate), findsNothing);
+    final context = tester.element(find.byType(TodayScreen));
+    final label = AppFormat.weekdayDay(
+      DateTime.now(),
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    expect(find.text(label), findsOneWidget);
 
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpScreen(tester);
-    expect(find.text(fullDate), findsOneWidget);
+    expect(find.text(label), findsOneWidget);
     await cleanup(tester);
   });
 
