@@ -21,7 +21,7 @@ class SpringSwitcher extends StatefulWidget {
   });
 
   /// Changing this value replays the entrance.
-  final Object switchKey;
+  final Object? switchKey;
   final Widget child;
   final double rise;
 
