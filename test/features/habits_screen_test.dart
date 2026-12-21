@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/time/now_provider.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -12,6 +14,7 @@ import 'package:nowpill/domain/streak_engine.dart';
 import 'package:nowpill/features/habits/habit_detail_screen.dart';
 import 'package:nowpill/features/habits/habits_screen.dart';
 import 'package:nowpill/features/habits/widgets/habit_heatmap.dart';
+import 'package:nowpill/features/habits/widgets/habit_week_strip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
@@ -24,9 +27,9 @@ void main() {
     db = createTestDatabase();
   });
 
-  Widget wrap(Widget child) {
+  Widget wrap(Widget child, {List<Override> overrides = const []}) {
     return ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
       child: MaterialApp(
         theme: ThemeData(useMaterial3: true),
         localizationsDelegates: testLocalizationsDelegates,
@@ -36,11 +39,15 @@ void main() {
     );
   }
 
-  Future<void> pumpScreen(WidgetTester tester, Widget child) async {
+  Future<void> pumpScreen(
+    WidgetTester tester,
+    Widget child, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(wrap(child));
+    await tester.pumpWidget(wrap(child, overrides: overrides));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -163,6 +170,45 @@ void main() {
     expect(find.text('Best streak'), findsOneWidget);
     expect(find.text('Freeze tokens'), findsOneWidget);
     expect(find.byType(HabitHeatmap), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('the habit row carries a week strip that backfills past days', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'settings.weekStartsOnMonday': true,
+    });
+    final repo = HabitRepository(db);
+    final id = await repo.create(
+      name: 'Read',
+      color: 0xFF5B8DEF,
+      createdAt: DateTime(2026, 1, 1),
+    );
+
+    await pumpScreen(
+      tester,
+      const HabitsScreen(),
+      overrides: [nowProvider.overrideWithValue(DateTime(2026, 12, 16))],
+    );
+
+    expect(find.byType(HabitWeekStrip), findsOneWidget);
+    final monday = find.byKey(const ValueKey('week-day-2026-12-14'));
+    await tester.ensureVisible(monday);
+    await tester.tap(monday);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    var checkins = await repo.getCheckins(id);
+    expect(checkins.map((c) => c.date), contains('2026-12-14'));
+
+    // A second tap clears the backfill.
+    await tester.tap(monday);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    checkins = await repo.getCheckins(id);
+    expect(checkins.map((c) => c.date), isNot(contains('2026-12-14')));
+
     await cleanup(tester);
   });
 

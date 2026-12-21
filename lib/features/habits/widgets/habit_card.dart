@@ -13,6 +13,7 @@ import '../../../domain/enums.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../habit_icons.dart';
 import '../habit_providers.dart';
+import 'habit_week_strip.dart';
 
 /// A habit row: icon, name, schedule hint, streak odometer, token count, and
 /// the signature check-pill for today's check-in.
@@ -21,6 +22,7 @@ class HabitCard extends ConsumerWidget {
     required this.habit,
     required this.onTap,
     required this.onCheckIn,
+    this.onSelectDay,
     this.onLogRelapse,
     this.showAction = true,
     this.selected = false,
@@ -31,6 +33,9 @@ class HabitCard extends ConsumerWidget {
   final Habit habit;
   final VoidCallback onTap;
   final VoidCallback onCheckIn;
+
+  /// Backfills (or clears) a past day tapped in the week strip.
+  final ValueChanged<DateTime>? onSelectDay;
   final VoidCallback? onLogRelapse;
 
   /// Whether a quit habit's trailing relapse action is offered.
@@ -83,123 +88,151 @@ class HabitCard extends ConsumerWidget {
           : checkedToday
           ? null
           : BorderSide(color: AppSurfaces.accentBorder(color)),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsets.zero,
       // M3: a card is either actionable or a container of actions, never
       // both. The card is the container; the content region navigates and
       // the trailing controls remain their own actions.
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppShape.card),
-              onTap: () {
-                _publishBadgeSource(badgeContext, checkedToday);
-                onTap();
-              },
-              onLongPress: onLongPress,
-              child: Row(
-                children: [
-                  badge,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppShape.card),
+                    onTap: () {
+                      _publishBadgeSource(badgeContext, checkedToday);
+                      onTap();
+                    },
+                    onLongPress: onLongPress,
+                    child: Row(
                       children: [
-                        Text(
-                          habit.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.typography.baseline.titleMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isQuit
-                              ? AppLocalizations.of(context).habitCleanDays
-                              : _scheduleLabel(
-                                  AppLocalizations.of(context),
-                                  habit,
-                                ),
-                          style: theme.typography.baseline.labelSmall.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                        badge,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                habit.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.typography.baseline.titleMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isQuit
+                                    ? AppLocalizations.of(context)
+                                          .habitCleanDays
+                                    : _scheduleLabel(
+                                        AppLocalizations.of(context),
+                                        habit,
+                                      ),
+                                style: theme.typography.baseline.labelSmall
+                                    .copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  M3EIcons.local_fire_department,
+                                  size: 16,
+                                  color: streak.currentStreak > 0
+                                      ? theme.colorScheme.tertiary
+                                      : theme.colorScheme.outline,
+                                ),
+                                const SizedBox(width: 2),
+                                RollingNumber(
+                                  value: streak.currentStreak,
+                                  style:
+                                      theme.typography.emphasized.titleMedium,
+                                  semanticsLabel: l10n.a11yStreak(
+                                    streak.currentStreak,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (streak.tokens > 0)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    M3EIcons.ac_unit,
+                                    size: 12,
+                                    color: theme.colorScheme.tertiary,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '${streak.tokens}',
+                                    style: theme.typography.baseline.labelSmall
+                                        .copyWith(
+                                          color: theme.colorScheme.tertiary,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            M3EIcons.local_fire_department,
-                            size: 16,
-                            color: streak.currentStreak > 0
-                                ? theme.colorScheme.tertiary
-                                : theme.colorScheme.outline,
-                          ),
-                          const SizedBox(width: 2),
-                          RollingNumber(
-                            value: streak.currentStreak,
-                            style: theme.typography.emphasized.titleMedium,
-                            semanticsLabel: l10n.a11yStreak(
-                              streak.currentStreak,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (streak.tokens > 0)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              M3EIcons.ac_unit,
-                              size: 12,
-                              color: theme.colorScheme.tertiary,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${streak.tokens}',
-                              style: theme.typography.baseline.labelSmall
-                                  .copyWith(color: theme.colorScheme.tertiary),
-                            ),
-                          ],
+                ),
+                if (isQuit) ...[
+                  if (showAction) ...[
+                    const SizedBox(width: 12),
+                    Semantics(
+                      button: true,
+                      label: AppLocalizations.of(context)
+                          .logRelapseFor(habit.name),
+                      child: AppIconButton(
+                        variant: M3EIconButtonVariant.standard,
+                        // Relapse is an error state, not the habit's brand color:
+                        // light accents on a light surface fail graphic contrast.
+                        icon: Icon(
+                          M3EIcons.error,
+                          color: theme.colorScheme.error,
                         ),
-                    ],
+                        tooltip: AppLocalizations.of(context).logRelapse,
+                        onPressed: onLogRelapse ?? onCheckIn,
+                      ),
+                    ),
+                  ],
+                ] else ...[
+                  const SizedBox(width: 12),
+                  CheckPill(
+                    checked: checkedToday,
+                    activeColor: color,
+                    onChanged: (_) => onCheckIn(),
+                    semanticLabel: checkedToday
+                        ? AppLocalizations.of(context)
+                              .undoCheckInHabit(habit.name)
+                        : AppLocalizations.of(context).checkInHabit(habit.name),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
-          if (isQuit) ...[
-            if (showAction) ...[
-              const SizedBox(width: 12),
-              Semantics(
-                button: true,
-                label: AppLocalizations.of(context).logRelapseFor(habit.name),
-                child: AppIconButton(
-                  variant: M3EIconButtonVariant.standard,
-                  // Relapse is an error state, not the habit's brand color:
-                  // light accents on a light surface fail graphic contrast.
-                  icon: Icon(M3EIcons.error, color: theme.colorScheme.error),
-                  tooltip: AppLocalizations.of(context).logRelapse,
-                  onPressed: onLogRelapse ?? onCheckIn,
-                ),
+          if (!isQuit)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: HabitWeekStrip(
+                habit: habit,
+                onToggleToday: showAction ? onCheckIn : null,
+                onSelectDay: onSelectDay,
+                interactive: showAction,
               ),
-            ],
-          ] else ...[
-            const SizedBox(width: 12),
-            CheckPill(
-              checked: checkedToday,
-              activeColor: color,
-              onChanged: (_) => onCheckIn(),
-              semanticLabel: checkedToday
-                  ? AppLocalizations.of(context).undoCheckInHabit(habit.name)
-                  : AppLocalizations.of(context).checkInHabit(habit.name),
             ),
-          ],
         ],
       ),
     );

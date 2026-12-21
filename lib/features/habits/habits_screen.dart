@@ -648,6 +648,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             onCheckIn: _selecting
                 ? () => _toggleSelection(habit.id)
                 : () => _toggleToday(ref, habit.id),
+            onSelectDay: _selecting
+                ? null
+                : (day) => _backfillDay(ref, habit.id, day),
             onLogRelapse: () => _logRelapse(context, ref, habit.id),
           ),
         ),
@@ -738,6 +741,21 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       final target = ref.read(habitProvider(habitId)).value?.targetAmount;
       await repo.checkIn(habitId, today, amount: target);
     }
+  }
+
+  /// Week-strip tap on a past day: toggles a full check-in, like the heatmap's
+  /// auto mode. The freeze/skip choice stays in the habit detail screen.
+  Future<void> _backfillDay(WidgetRef ref, int habitId, DateTime day) async {
+    final repo = ref.read(habitRepositoryProvider);
+    final key = formatDate(day);
+    final checkins =
+        ref.read(checkinsByHabitProvider)[habitId] ?? const <HabitCheckin>[];
+    if (checkins.any((c) => c.date == key)) {
+      await repo.removeCheckIn(habitId, key);
+      return;
+    }
+    final target = ref.read(habitsByIdProvider)[habitId]?.targetAmount;
+    await repo.checkIn(habitId, key, amount: target);
   }
 }
 
