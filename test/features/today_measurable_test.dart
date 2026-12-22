@@ -339,13 +339,14 @@ void main() {
   });
 
   testWidgets(
-    'measurable tile at 320dp / 2x text / RTL does not overflow and keeps '
-    'the amount pill tappable at >=48dp',
+    'timed measurable tile at 320dp / 2x text / RTL does not overflow and '
+    'keeps the timer and amount pill tappable at >=48dp',
     (tester) async {
       final id = await habits.create(
         name: 'Water',
         color: 0xFF00B4D8,
         targetAmount: 8,
+        timed: true,
       );
       await habits.checkIn(id, formatDate(DateTime.now()), amount: 1);
       await pumpScreen(
@@ -362,6 +363,14 @@ void main() {
       final size = tester.getSize(pill);
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
+
+      // A timed habit adds the focus-timer affordance next to the pill: it
+      // must survive the same narrow / large-text / RTL layout at 48dp.
+      final timer = find.byKey(ValueKey('habit-timer-$id'));
+      expect(timer, findsOneWidget);
+      final timerSize = tester.getSize(timer);
+      expect(timerSize.width, greaterThanOrEqualTo(48));
+      expect(timerSize.height, greaterThanOrEqualTo(48));
 
       // The pill stays tappable in the narrow / large-text / RTL layout.
       await tester.ensureVisible(pill);

@@ -342,6 +342,42 @@ void main() {
       await cleanup(tester);
     });
 
+    testWidgets('the ticker does not pop the early-finish question', (
+      tester,
+    ) async {
+      final habit = await timedHabit(target: 1);
+      await openSheet(tester, habit);
+      await tester.tap(find.text('Start timer'));
+      await settle(tester);
+
+      now = now.add(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const ValueKey('timer-finish')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Finish early?'), findsOneWidget);
+
+      // The target passes while the question is open: the ticker must not
+      // finish underneath it (that would pop the dialog and wedge _busy with
+      // the sheet still open).
+      now = now.add(const Duration(minutes: 2));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text('Finish early?'), findsOneWidget);
+      expect(find.byType(HabitTimerSheet), findsOneWidget);
+
+      // Cancelling hands control back: the next tick sees the target and
+      // finishes for real, exactly once.
+      await tester.tap(find.byKey(const ValueKey('timer-cancel')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
+      expect(find.byType(HabitTimerSheet), findsNothing);
+      expect(await habits.getCheckins(habit.id), hasLength(1));
+      await cleanup(tester);
+    });
+
     testWidgets('320dp at 2x text does not overflow', (tester) async {
       final habit = await timedHabit();
       await openSheet(tester, habit, textScale: 2, size: const Size(320, 640));

@@ -181,6 +181,21 @@ void main() {
       expect(rank(long, short, now: 11 * 60 - 1), greaterThan(0));
     });
 
+    test('a reminder just before midnight is still due after it', () {
+      final lateEvening = facts(reminder: 23 * 60 + 30, sortOrder: 1);
+      final laterToday = facts(reminder: 13 * 60, sortOrder: 0);
+      // At 00:30 the 23:30 reminder is one hour overdue, while 13:00 today
+      // has not happened yet: only the first counts as due.
+      expect(rank(lateEvening, laterToday, now: 30), lessThan(0));
+      expect(rank(laterToday, lateEvening, now: 30), greaterThan(0));
+    });
+
+    test('a reminder earlier the same day stays due all day', () {
+      final morning = facts(reminder: 9 * 60);
+      final none = facts();
+      expect(rank(morning, none, now: 22 * 60), lessThan(0));
+    });
+
     test('the reminder time feeds the same at-risk threshold', () {
       final long = facts(streak: 30, reminder: 9 * 60, sortOrder: 1);
       final short = facts(streak: 3, reminder: 9 * 60, sortOrder: 0);

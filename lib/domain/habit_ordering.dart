@@ -87,6 +87,23 @@ class UpNextFacts {
 /// Minutes after a habit's expected time before its streak counts as at risk.
 const int upNextGraceMinutes = 120;
 
+/// How long a reminder from just before midnight keeps counting as due.
+///
+/// At 00:30 a 23:30 reminder is the most recent one, but by the morning it
+/// belongs to yesterday. Six hours keeps the early-morning case due without
+/// treating a reminder later today as overdue.
+const int reminderMidnightCarryMinutes = 6 * 60;
+
+/// Whether [reminderMinutes] has come by [nowMinutes], midnight included.
+///
+/// The plain comparison covers the same day; the carry covers a reminder that
+/// passed just before midnight (23:30 is still due at 00:30).
+bool _reminderDue(int? reminderMinutes, int nowMinutes) {
+  if (reminderMinutes == null) return false;
+  if (reminderMinutes <= nowMinutes) return true;
+  return nowMinutes + 24 * 60 - reminderMinutes <= reminderMidnightCarryMinutes;
+}
+
 /// Ranks two habits for the Today Up Next card.
 ///
 /// Lexicographic, most urgent key first:
@@ -109,10 +126,8 @@ int compareUpNext(
   if (a.checkedToday != b.checkedToday) return a.checkedToday ? 1 : -1;
 
   // A reminder whose time has come is the most concrete thing to do next.
-  final aReminderDue =
-      a.reminderMinutes != null && a.reminderMinutes! <= nowMinutes;
-  final bReminderDue =
-      b.reminderMinutes != null && b.reminderMinutes! <= nowMinutes;
+  final aReminderDue = _reminderDue(a.reminderMinutes, nowMinutes);
+  final bReminderDue = _reminderDue(b.reminderMinutes, nowMinutes);
   if (aReminderDue != bReminderDue) return aReminderDue ? -1 : 1;
 
   // The next step of a stack the user is already working through.

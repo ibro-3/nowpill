@@ -166,6 +166,36 @@ void main() {
         expect(alerts.shown.last.$1.running, isFalse);
       },
     );
+
+    test(
+      'pause drops a ghost entry another isolate already finished',
+      () async {
+        final h = await habit();
+        await notifier().start(h, start);
+        expect(container.read(habitTimerProvider)[h.id], isNotNull);
+        // The background isolate finished and cleared the platform store.
+        SharedPreferences.setMockInitialValues({});
+
+        await notifier().pause(h.id, start.add(const Duration(minutes: 4)));
+
+        expect(container.read(habitTimerProvider), isEmpty);
+      },
+    );
+
+    test(
+      'resume drops a ghost entry another isolate already finished',
+      () async {
+        final h = await habit();
+        await notifier().start(h, start);
+        await notifier().pause(h.id, start.add(const Duration(minutes: 4)));
+        expect(container.read(habitTimerProvider)[h.id], isNotNull);
+        SharedPreferences.setMockInitialValues({});
+
+        await notifier().resume(h.id, start.add(const Duration(minutes: 5)));
+
+        expect(container.read(habitTimerProvider), isEmpty);
+      },
+    );
   });
 
   group('finish', () {

@@ -973,7 +973,7 @@
   "@statsMoodCaption": {
     "description": "Caption under the mood card clarifying that unchecked days are not represented"
   },
-  "statsMoodDays": "{days} mood days",
+  "statsMoodDays": "{days, plural, =1{1 mood day} other{{days} mood days}}",
   "@statsMoodDays": {
     "description": "Count of days with a recorded mood in the current range",
     "placeholders": {
@@ -1075,7 +1075,7 @@
   "testReminderBody": "This is a test reminder. Your notifications are working!",
   "settingsData": "Data",
   "backupRestore": "Backup & restore",
-  "backupDesc": "Export everything to a JSON file, or restore from a backup. Restoring replaces all current data.",
+  "backupDesc": "Export everything to a zip file, or restore from a backup. Restoring replaces all current data.",
   "export": "Export",
   "import": "Import",
   "backupExported": "Backup exported.",

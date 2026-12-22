@@ -90,12 +90,10 @@ class PluginHealthService implements HealthService {
   final Health _health;
   bool _configured = false;
 
-  static const List<HealthDataType> _types = [
-    HealthDataType.STEPS,
-    HealthDataType.ACTIVE_ENERGY_BURNED,
-    HealthDataType.SLEEP_ASLEEP,
-    HealthDataType.WORKOUT,
-    HealthDataType.DISTANCE_DELTA,
+  /// Every plugin type the app reads, derived from the one [healthTypeFor]
+  /// mapping so a new metric cannot be added to the enum but forgotten here.
+  static final List<HealthDataType> _types = [
+    for (final metric in HealthMetric.values) healthTypeFor(metric),
   ];
 
   bool get _platformSupported =>

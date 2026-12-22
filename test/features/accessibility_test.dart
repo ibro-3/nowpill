@@ -1077,24 +1077,44 @@ void main() {
       await cleanup(tester);
     });
 
-    MoodInsight moodInsight({int weeks = 30}) => MoodInsight(
-      days: 30,
-      average: 3.2,
-      buckets: const [
-        MoodBucketStat(minMood: 1, maxMood: 2, days: 10, done: 5, due: 10),
-        MoodBucketStat(minMood: 3, maxMood: 3, days: 10, done: 8, due: 10),
-        MoodBucketStat(minMood: 4, maxMood: 5, days: 10, done: 9, due: 10),
-      ],
-      trend: [
-        for (var i = 0; i < weeks; i++)
-          (
-            weekStart: formatDate(
-              DateTime(2026, 1, 5).add(Duration(days: 7 * i)),
+    MoodInsight moodInsight({int weeks = 30, bool overcomplete = false}) =>
+        MoodInsight(
+          days: 30,
+          average: 3.2,
+          buckets: [
+            MoodBucketStat(
+              minMood: 1,
+              maxMood: 2,
+              days: 10,
+              // Check-ins on unscheduled days can push done past due.
+              done: overcomplete ? 15 : 5,
+              due: 10,
             ),
-            average: 3.0,
-          ),
-      ],
-    );
+            const MoodBucketStat(
+              minMood: 3,
+              maxMood: 3,
+              days: 10,
+              done: 8,
+              due: 10,
+            ),
+            const MoodBucketStat(
+              minMood: 4,
+              maxMood: 5,
+              days: 10,
+              done: 9,
+              due: 10,
+            ),
+          ],
+          trend: [
+            for (var i = 0; i < weeks; i++)
+              (
+                weekStart: formatDate(
+                  DateTime(2026, 1, 5).add(Duration(days: 7 * i)),
+                ),
+                average: 3.0,
+              ),
+          ],
+        );
 
     testWidgets('mood card is labelled and fits 320dp at 2x', (tester) async {
       await pump(
@@ -1117,6 +1137,36 @@ void main() {
         find.bySemanticsLabel('Good mood (4-5): 90% (9/10)'),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('mood card clamps an over-complete band bar but keeps the %', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const MoodCard(),
+        overrides: [
+          moodInsightProvider.overrideWithValue(
+            moodInsight(overcomplete: true),
+          ),
+        ],
+      );
+
+      // 15 done over 10 due is 150%: the number stays honest...
+      expect(find.text('150%'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Low mood (1-2): 150% (15/10)'),
+        findsOneWidget,
+      );
+      // ...while the fill bar cannot grow past its track.
+      final track = tester.getSize(
+        find.byKey(const ValueKey('mood-band-track-1')),
+      );
+      final fill = tester.getSize(
+        find.byKey(const ValueKey('mood-band-fill-1')),
+      );
+      expect(fill.width, lessThanOrEqualTo(track.width));
       expect(tester.takeException(), isNull);
     });
 

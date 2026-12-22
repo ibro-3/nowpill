@@ -121,7 +121,7 @@ Static audit (`grep -n "layout_marginLeft\|layout_marginRight\|paddingLeft\|padd
 | Check | Before | After |
 | --- | --- | --- |
 | Absolute `layout_marginLeft/Right`, `paddingLeft/Right`, `gravity="left/right"` | none (the layouts already used start/end) | none |
-| `textAlignment` | none | 18 `viewStart` on the TextViews whose text is set from Kotlin |
+| `textAlignment` | none | 19 `viewStart` on the TextViews whose text is set from Kotlin |
 | Layout roots with `layoutDirection` | none | `locale` on all 7 widget layouts and the config activity |
 
 | Check | Result |

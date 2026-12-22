@@ -56,6 +56,7 @@
         android:id="@+id/widget_score_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:textAlignment="viewStart"
         android:text="@string/widget_score_today"
         android:textColor="#FF5F5F66"
         android:textSize="12sp" />

@@ -102,12 +102,24 @@ local-first and offline.
   envelope.
 - **Performance** — all five perf scenarios are under the 32ms p90 build
   budget (worst p90 14.86ms), a release cold start has a 311 ms median, and
-  the Today path stays at 8 SELECTs for both 2 and 6 habits (no N+1).
-- The full suite is 1173 tests; `flutter analyze` is clean.
+  the Today path stays at 8 SELECTs for both 2 and 6 habits (no N+1). The
+  release-gate run (`flutter drive`, Android 17 emulator, 32 ms p90 budget):
+
+  | Scenario | Avg build | p90 build | p99 build | Worst build | p90 raster | Result |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | celebration_perf | 6.292 | 7.183 | 11.505 | 98.725 | 0.001 | PASS |
+  | heatmap_perf | 9.713 | 14.662 | 127.984 | 272.615 | 0.001 | PASS |
+  | shared_axis_switch_perf | 6.486 | 7.747 | 25.452 | 65.664 | 0.0 | PASS |
+  | container_transform_perf | 7.846 | 14.86 | 77.848 | 118.651 | 0.001 | PASS |
+  | chart_draw_on_perf | 7.558 | 9.646 | 74.283 | 191.512 | 0.001 | PASS |
+
+  The p99/worst outliers are one-time route/first-build costs, not
+  animation-loop work.
+- The full suite is 1182 tests; `flutter analyze` is clean.
 
 ### Release
 - Version 0.70.0+32 (versionCode 32).
-- Verified locally: `flutter analyze` (no issues), the full test suite (1173
+- Verified locally: `flutter analyze` (no issues), the full test suite (1182
   tests), Android debug and debug-signed release APK builds, and the perf
   suite on an Android 17 emulator (all five scenarios within the 32ms p90
   budget, worst p90 14.86ms).

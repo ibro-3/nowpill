@@ -143,6 +143,10 @@ class _MoodBucketRow extends StatelessWidget {
     final rate = bucket.rate;
     final percent = rate == null ? null : (rate * 100).round();
     final value = percent == null ? '–' : '$percent%';
+    // Check-ins can land on unscheduled days, so done can exceed due and the
+    // rate can pass 1. The percentage stays honest; the fill bar cannot grow
+    // past its track.
+    final fill = (rate ?? 0).clamp(0.0, 1.0).toDouble();
 
     return Semantics(
       // Its own node so a screen reader can move band by band instead of
@@ -171,6 +175,7 @@ class _MoodBucketRow extends StatelessWidget {
               builder: (context, constraints) => Stack(
                 children: [
                   Container(
+                    key: ValueKey('mood-band-track-${bucket.minMood}'),
                     height: _barHeight,
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainerHighest,
@@ -178,8 +183,9 @@ class _MoodBucketRow extends StatelessWidget {
                     ),
                   ),
                   Container(
+                    key: ValueKey('mood-band-fill-${bucket.minMood}'),
                     height: _barHeight,
-                    width: constraints.maxWidth * (rate ?? 0),
+                    width: constraints.maxWidth * fill,
                     decoration: BoxDecoration(
                       color: scheme.primary,
                       borderRadius: BorderRadius.circular(AppShape.xsmall),

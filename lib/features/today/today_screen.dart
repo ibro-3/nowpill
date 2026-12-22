@@ -1239,52 +1239,68 @@ class _TodayHabitTile extends StatelessWidget {
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      child: Row(
-                        children: [
-                          SlowSpin(
-                            active: item.checkedToday,
-                            child: MorphingShape(
-                              from: M3EShapeKind.cookie6Sided,
-                              to: M3EShapeKind.cookie9Sided,
-                              active: item.checkedToday,
-                              size: 38,
-                              color: color.withValues(alpha: 0.18),
-                              activeColor: color.withValues(alpha: 0.28),
-                              childBuilder: (t) => Icon(
-                                habitIconForKey(habit.iconKey),
-                                size: 19 * (0.96 + 0.04 * t),
-                                color: theme.colorScheme.onSurfaceVariant,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          // With a timer affordance and the amount pill, a
+                          // 320dp tile leaves the name area very little room.
+                          // The streak badge is secondary: below this width
+                          // the name keeps the space instead.
+                          final showStreakBadge = constraints.maxWidth >= 120;
+                          return Row(
+                            children: [
+                              SlowSpin(
+                                active: item.checkedToday,
+                                child: MorphingShape(
+                                  from: M3EShapeKind.cookie6Sided,
+                                  to: M3EShapeKind.cookie9Sided,
+                                  active: item.checkedToday,
+                                  size: 38,
+                                  color: color.withValues(alpha: 0.18),
+                                  activeColor: color.withValues(alpha: 0.28),
+                                  childBuilder: (t) => Icon(
+                                    habitIconForKey(habit.iconKey),
+                                    size: 19 * (0.96 + 0.04 * t),
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  habit.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.typography.baseline.titleMedium
-                                      .copyWith(
-                                        decoration: item.checkedToday
-                                            ? TextDecoration.lineThrough
-                                            : null,
-                                        color: item.checkedToday
-                                            ? theme.colorScheme.onSurfaceVariant
-                                            : theme.colorScheme.onSurface,
-                                      ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      habit.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme
+                                          .typography
+                                          .baseline
+                                          .titleMedium
+                                          .copyWith(
+                                            decoration: item.checkedToday
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                            color: item.checkedToday
+                                                ? theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant
+                                                : theme.colorScheme.onSurface,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (showStreakBadge) ...[
+                                const SizedBox(width: 8),
+                                _HabitStreakBadge(
+                                  habitId: habit.id,
+                                  active: item.checkedToday,
                                 ),
                               ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _HabitStreakBadge(
-                            habitId: habit.id,
-                            active: item.checkedToday,
-                          ),
-                        ],
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),

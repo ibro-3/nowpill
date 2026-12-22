@@ -105,8 +105,9 @@ Future<void> _handleTimerAction(int habitId, String action) async {
       await notifications.cancel(habitTimerAlarmId(habitId));
       return;
     }
-    // Paused: the target alarm no longer has a fixed time, but the ongoing
-    // notification stays visible with its frozen elapsed time.
+    // Paused: the target alarm no longer has a fixed time, and the ongoing
+    // notification stays visible without a live chronometer (the sheet shows
+    // the frozen elapsed time).
     await notifications.cancel(habitTimerAlarmId(habitId));
     await notifications.showTimerNotification(
       habitId: habitId,

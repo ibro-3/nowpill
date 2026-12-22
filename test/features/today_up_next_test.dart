@@ -9,6 +9,7 @@ import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/features/today/selected_day.dart';
+import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 
 import '../data/test_database.dart';
@@ -143,7 +144,12 @@ void main() {
 
     await pumpScreen(
       tester,
-      overrides: [nowProvider.overrideWithValue(DateTime(2026, 1, 5, 10))],
+      overrides: [
+        // nowProvider is midnight-cached by design: pin it early to prove the
+        // ranking reads the live clock, not the app-start time.
+        nowProvider.overrideWithValue(DateTime(2026, 1, 5, 8)),
+        upNextClockProvider.overrideWithValue(() => DateTime(2026, 1, 5, 10)),
+      ],
     );
 
     expect(upNextDescendant(find.text('Meditate')), findsOneWidget);

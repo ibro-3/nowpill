@@ -205,7 +205,13 @@ class NotificationService {
   }
 
   /// Cancels a single reminder by id.
+  ///
+  /// Initializes first: the background isolate builds its own service and
+  /// cancels without any earlier call, and cancelling on an uninitialized
+  /// plugin silently does nothing (leaving the ongoing timer notification
+  /// behind after Finish/Done).
   Future<void> cancel(int id) async {
+    await initialize();
     try {
       await _plugin.cancel(id: id);
     } catch (error, stack) {
@@ -215,8 +221,9 @@ class NotificationService {
     }
   }
 
-  /// Cancels every pending reminder.
+  /// Cancels every pending reminder. Initializes first, like [cancel].
   Future<void> cancelAll() async {
+    await initialize();
     try {
       await _plugin.cancelAll();
     } catch (error, stack) {

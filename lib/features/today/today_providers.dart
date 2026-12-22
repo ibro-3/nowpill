@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/platform/logged_async_value.dart';
 import '../../core/settings/app_settings_provider.dart';
-import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/habit_ordering.dart';
 import '../habits/habit_providers.dart';
@@ -44,6 +43,10 @@ final todayViewModelProvider = Provider<TodayViewModel>((ref) {
 /// the next step of a checked stack, then the streak most at risk, and
 /// finally the user's sort. Streak and usual-hour facts are only gathered for
 /// unchecked candidates, so done habits cost no history replay.
+///
+/// Reads the live clock, not the midnight-cached day provider: the latter only
+/// recomputes once a day, which would freeze this ranking at the app-start
+/// time.
 final upNextItemProvider = Provider<TodayHabit?>((ref) {
   final vm = ref.watch(todayViewModelProvider);
   final open = [
@@ -52,7 +55,7 @@ final upNextItemProvider = Provider<TodayHabit?>((ref) {
   ];
   if (open.isEmpty) return null;
 
-  final now = ref.watch(nowProvider);
+  final now = ref.watch(upNextClockProvider)();
   final nowMinutes = now.hour * 60 + now.minute;
   final sort = ref.watch(currentSettingsProvider).habitSort;
   final byUuid = {for (final item in vm.habits) item.habit.uuid: item};
@@ -98,6 +101,12 @@ final wrapUpAutoShowProvider = Provider<bool>((ref) {
     'TestWidgetsFlutterBinding',
   );
 });
+
+/// Clock for Up Next's "due now" ranking. Defaults to the real wall clock;
+/// tests override it with a fixed time.
+final upNextClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
 
 /// Clock used by wrap-up triggers outside the Today screen (app resume and
 /// re-tapping Today). Today still passes its own injectable clock, which

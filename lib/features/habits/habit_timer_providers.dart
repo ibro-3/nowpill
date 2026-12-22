@@ -79,7 +79,14 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
     // The store is authoritative: the background isolate may have paused or
     // finished this session since this isolate last read it.
     final session = store.load(habitId);
-    if (session == null || !session.running) return;
+    if (session == null) {
+      // Another isolate finished it: drop the ghost instead of keeping a
+      // stale entry the UI would still show.
+      final next = {...state}..remove(habitId);
+      state = next;
+      return;
+    }
+    if (!session.running) return;
     final paused = session.pauseAt(now);
     await store.save(paused);
     state = {...state, habitId: paused};
@@ -93,7 +100,13 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
     final store = await _store();
     await store.reload();
     final session = store.load(habitId);
-    if (session == null || session.running) return;
+    if (session == null) {
+      // Another isolate finished it: drop the ghost entry.
+      final next = {...state}..remove(habitId);
+      state = next;
+      return;
+    }
+    if (session.running) return;
     final resumed = session.resumeAt(now);
     await store.save(resumed);
     state = {...state, habitId: resumed};

@@ -93,6 +93,11 @@ class _HabitTimerSheetState extends ConsumerState<HabitTimerSheet> {
   late DateTime _now;
   bool _busy = false;
 
+  /// True while the early-finish question is open: the ticker must not finish
+  /// underneath it (popping the dialog instead of the sheet would wedge
+  /// [_busy] with the sheet still open).
+  bool _confirming = false;
+
   DateTime get _clockNow => (widget.clock ?? DateTime.now)();
 
   @override
@@ -112,7 +117,7 @@ class _HabitTimerSheetState extends ConsumerState<HabitTimerSheet> {
   }
 
   void _tick() {
-    if (!mounted || _busy) return;
+    if (!mounted || _busy || _confirming) return;
     final now = _clockNow;
     setState(() => _now = now);
     final session = ref.read(habitTimerProvider)[widget.habit.id];
@@ -124,12 +129,15 @@ class _HabitTimerSheetState extends ConsumerState<HabitTimerSheet> {
   Future<void> _start() async {
     if (_busy) return;
     _busy = true;
-    await ref.read(habitTimerProvider.notifier).start(widget.habit, _clockNow);
-    if (!mounted) return;
-    setState(() {
-      _now = _clockNow;
+    try {
+      await ref
+          .read(habitTimerProvider.notifier)
+          .start(widget.habit, _clockNow);
+      if (!mounted) return;
+      setState(() => _now = _clockNow);
+    } finally {
       _busy = false;
-    });
+    }
   }
 
   Future<void> _toggle(HabitTimerState session) async {
@@ -137,31 +145,38 @@ class _HabitTimerSheetState extends ConsumerState<HabitTimerSheet> {
     _busy = true;
     final notifier = ref.read(habitTimerProvider.notifier);
     final now = _clockNow;
-    if (session.running) {
-      await notifier.pause(widget.habit.id, now);
-    } else {
-      await notifier.resume(widget.habit.id, now);
-    }
-    if (!mounted) return;
-    setState(() {
-      _now = now;
+    try {
+      if (session.running) {
+        await notifier.pause(widget.habit.id, now);
+      } else {
+        await notifier.resume(widget.habit.id, now);
+      }
+      if (!mounted) return;
+      setState(() => _now = now);
+    } finally {
       _busy = false;
-    });
+    }
   }
 
   /// Logs the elapsed minutes and closes. The `_busy` flag makes double taps,
-  /// the ticker and the confirm dialog race into one finish.
+  /// the ticker and the confirm dialog race into one finish; the finally keeps
+  /// a failed finish from wedging the sheet.
   Future<void> _finish() async {
     if (_busy) return;
     _busy = true;
-    await ref
-        .read(habitTimerProvider.notifier)
-        .finish(widget.habit.id, _clockNow, logCheckin: true);
-    if (!mounted) return;
-    Navigator.of(context).pop();
+    try {
+      await ref
+          .read(habitTimerProvider.notifier)
+          .finish(widget.habit.id, _clockNow, logCheckin: true);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } finally {
+      _busy = false;
+    }
   }
 
   Future<void> _finishPressed(HabitTimerState session) async {
+    if (_busy || _confirming) return;
     final now = _clockNow;
     if (session.finishedAt(now)) {
       await _finish();
@@ -169,6 +184,7 @@ class _HabitTimerSheetState extends ConsumerState<HabitTimerSheet> {
     }
     final l10n = AppLocalizations.of(context);
     final minutes = session.loggedMinutesAt(now).round();
+    _confirming = true;
     final confirmed = await M3EDialog.show<bool>(
       context,
       dialog: M3EDialog(
@@ -190,6 +206,7 @@ class _HabitTimerSheetState extends ConsumerState<HabitTimerSheet> {
         ],
       ),
     );
+    _confirming = false;
     if (confirmed == true && mounted) await _finish();
   }
 

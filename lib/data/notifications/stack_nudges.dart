@@ -96,11 +96,13 @@ Future<void> runStackNudges({
     if (paused.contains(todayKey)) continue;
 
     final labels = ServiceStrings.current;
-    await notifications.showNow(
+    final shown = await notifications.showNow(
       id: stackNudgeNotificationId(habit.id),
       title: labels.stackNudgeTitle,
       body: labels.stackNudgeBody(anchor.name, habit.name),
     );
-    await ledger.markNudged(habit.id, todayKey);
+    // Only a nudge the platform accepted is spent for the day: a failed show
+    // retries on the next run instead of being silently lost.
+    if (shown) await ledger.markNudged(habit.id, todayKey);
   }
 }

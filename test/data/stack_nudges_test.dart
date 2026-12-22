@@ -14,6 +14,10 @@ import 'test_database.dart';
 class _RecordingNotifications extends NotificationService {
   final List<(int id, String title, String body)> shown = [];
 
+  /// What the platform reports for the next show; tests flip it to simulate
+  /// a notification the OS refused.
+  bool result = true;
+
   @override
   Future<bool> showNow({
     required int id,
@@ -21,7 +25,7 @@ class _RecordingNotifications extends NotificationService {
     required String body,
   }) async {
     shown.add((id, title, body));
-    return true;
+    return result;
   }
 }
 
@@ -116,6 +120,23 @@ void main() {
     await habits.checkIn(anchor, formatDate(tomorrow));
     await run(tomorrow);
 
+    expect(notifications.shown, hasLength(2));
+  });
+
+  test('a refused nudge is not marked and retries on the next run', () async {
+    final (anchor, _) = await pair();
+    await habits.checkIn(anchor, formatDate(now));
+
+    notifications.result = false;
+    await run(now);
+    expect(notifications.shown, hasLength(1));
+
+    // Not spent for the day: the next run tries again, then dedupes.
+    notifications.result = true;
+    await run(now);
+    expect(notifications.shown, hasLength(2));
+
+    await run(now);
     expect(notifications.shown, hasLength(2));
   });
 
