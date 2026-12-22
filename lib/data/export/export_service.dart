@@ -455,6 +455,21 @@ class ExportService {
     return envelope;
   }
 
+  /// Repoints restored voice-memo audio paths at [directory].
+  ///
+  /// Called after a zip restore wrote audio into this device's voice folder:
+  /// notes whose audio basename is in [restoredNames] now point at
+  /// `directory/<basename>`, so iOS container changes across reinstalls no
+  /// longer make restored memos unplayable. The JSON envelope is never
+  /// rewritten; notes whose audio was not restored keep their path.
+  Future<int> remapRestoredAudioPaths({
+    required String directory,
+    required Set<String> restoredNames,
+  }) => _db.chatNotesDao.remapAudioPaths(
+    directory: directory,
+    restoredNames: restoredNames,
+  );
+
   /// Parses and validates [json] without touching the database. Used by the
   /// import flow to show a confirm-replace summary before committing.
   /// Throws [ImportFormatException] on malformed payloads.

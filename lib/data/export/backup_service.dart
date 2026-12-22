@@ -138,8 +138,9 @@ class BackupService {
   ///
   /// A `.json` file goes straight through [restore]. A `.zip` carries
   /// `backup.json` plus optional `voice/<file>` audio entries: every entry is
-  /// sanitized, audio is written into the voice directory, then the envelope
-  /// is imported in one transaction. Throws [ImportFormatException] for an
+  /// sanitized, audio is written into the voice directory, the envelope is
+  /// imported in one transaction, and restored notes are repointed at the
+  /// current voice directory. Throws [ImportFormatException] for an
   /// unreadable archive, a missing or malformed envelope, or an unsafe entry.
   Future<ExportEnvelope> restoreBytes(String fileName, Uint8List bytes) async {
     if (!_isZip(fileName)) return restore(_decodeJson(bytes));
@@ -154,7 +155,16 @@ class BackupService {
         File(p.join(voiceDir, entry.name)).writeAsBytesSync(entry.bytes);
       }
     }
-    return restore(unpacked.json);
+    final envelope = await restore(unpacked.json);
+    if (voiceDir != null && unpacked.audio.isNotEmpty) {
+      // The envelope keeps the old absolute paths (it is a portable payload),
+      // but playback on this device needs this install's container path.
+      await _export.remapRestoredAudioPaths(
+        directory: voiceDir,
+        restoredNames: {for (final entry in unpacked.audio) entry.name},
+      );
+    }
+    return envelope;
   }
 
   bool _isZip(String fileName) => fileName.toLowerCase().endsWith('.zip');

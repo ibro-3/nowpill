@@ -199,6 +199,48 @@ void main() {
       ]);
     });
 
+    test('restoreBytes repoints audio at the current voice directory', () async {
+      final oldDir = Directory(p.join(root.path, 'old-voice'))
+        ..createSync(recursive: true);
+      final oldPath = p.join(oldDir.path, 'memo.m4a');
+      File(oldPath).writeAsBytesSync([1, 2, 3]);
+      await ChatRepository(db)
+          .create('', audioPath: oldPath, transcript: 'remember me');
+      // Export as the old install would have: its container was the voice dir.
+      final oldBackup = BackupService(
+        ExportService(db),
+        voiceDirectoryPath: oldDir.path,
+      );
+      final zip = await oldBackup.exportZipBytes();
+
+      final envelope = await backup.restoreBytes('backup.zip', zip);
+
+      // The portable envelope keeps the old path...
+      expect(envelope.chatNotes.single.audioPath, oldPath);
+      // ...but this device's note points at the restored copy.
+      final note = (await ChatRepository(db).getAll()).single;
+      expect(note.audioPath, p.join(voiceDir.path, 'memo.m4a'));
+      expect(note.transcript, 'remember me');
+      expect(File(p.join(voiceDir.path, 'memo.m4a')).existsSync(), isTrue);
+    });
+
+    test(
+      'restoreBytes keeps the path of a memo whose audio is missing',
+      () async {
+        final missing = p.join(root.path, 'old-voice', 'gone.m4a');
+        await ChatRepository(db)
+            .create('', audioPath: missing, transcript: 'still here');
+        final zip = await backup.exportZipBytes(); // No audio entry.
+
+        final envelope = await backup.restoreBytes('backup.zip', zip);
+
+        final note = (await ChatRepository(db).getAll()).single;
+        expect(note.audioPath, missing);
+        expect(note.transcript, 'still here');
+        expect(envelope.chatNotes.single.audioPath, missing);
+      },
+    );
+
     test('restoreBytes still accepts a plain JSON payload', () async {
       await HabitRepository(db).create(name: 'Read', color: 1);
       final json = await backup.exportToString();

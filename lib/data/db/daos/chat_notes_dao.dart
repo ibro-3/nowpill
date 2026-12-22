@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 
 import '../app_database.dart';
 import '../tables.dart';
@@ -40,6 +41,37 @@ class ChatNotesDao extends DatabaseAccessor<AppDatabase>
   Future<bool> updateNote(ChatNote entry) =>
       update(chatNotes)
           .replace(entry.copyWith(updatedAt: DateTime.now().toUtc()));
+
+  /// Repoints restored voice memos at this device's audio directory.
+  ///
+  /// Every note whose stored [ChatNotes.audioPath] basename is in
+  /// [restoredNames] gets `directory/<basename>`; notes whose audio was not
+  /// restored keep their path (playback shows the existing unavailable state).
+  /// The path is device-local, so `updatedAt` is deliberately left untouched:
+  /// stamping it would push this device's path to every peer on the next sync.
+  Future<int> remapAudioPaths({
+    required String directory,
+    required Set<String> restoredNames,
+  }) async {
+    if (restoredNames.isEmpty) return 0;
+    final notes = await (select(
+      chatNotes,
+    )..where((n) => n.audioPath.isNotNull())).get();
+    var updated = 0;
+    for (final note in notes) {
+      final path = note.audioPath;
+      if (path == null) continue;
+      final name = p.basename(path);
+      if (!restoredNames.contains(name)) continue;
+      final remapped = p.join(directory, name);
+      if (remapped == path) continue;
+      await (update(chatNotes)..where((n) => n.id.equals(note.id))).write(
+        ChatNotesCompanion(audioPath: Value(remapped)),
+      );
+      updated++;
+    }
+    return updated;
+  }
 
   /// Deletes the note and records its uuid for sync in the same transaction.
   Future<int> deleteNote(int id) async {
