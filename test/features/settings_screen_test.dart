@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +33,11 @@ class FakeBackupService extends BackupService {
   }
 
   @override
-  Future<String?> pickBackupFile() async => pickedJson;
+  Future<({String name, Uint8List bytes})?> pickBackupFile() async {
+    final json = pickedJson;
+    if (json == null) return null;
+    return (name: 'backup.json', bytes: Uint8List.fromList(utf8.encode(json)));
+  }
 }
 
 /// A permission service with scripted state, skipping platform channels.
@@ -106,7 +112,7 @@ void main() {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        backupServiceProvider.overrideWithValue(backup),
+        backupServiceProvider.overrideWith((ref) async => backup),
         notificationPermissionServiceProvider.overrideWithValue(permission),
         notificationServiceProvider.overrideWithValue(notifications),
       ],

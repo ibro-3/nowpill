@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/backup/auto_backup_service.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/data/export/backup_service.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 
@@ -25,19 +27,25 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
+  BackupService backup() => BackupService(ExportService(db));
+
   AutoBackupService service({int keep = 7}) => AutoBackupService(
-    export: ExportService(db),
+    backup: backup(),
     directoryPath: dir.path,
     keep: keep,
     clock: () => now,
   );
 
-  test('first run of the day writes a v16 snapshot', () async {
+  test('first run of the day writes a v16 zip snapshot', () async {
     await HabitRepository(db).create(name: 'Read', color: 1);
     final file = await service().runDailyBackup();
     expect(file, isNotNull);
-    expect(file!.path, endsWith('nowpill-auto-2026-11-23.json'));
-    final decoded = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    expect(file!.path, endsWith('nowpill-auto-2026-11-23.zip'));
+    final archive = ZipDecoder().decodeBytes(file.readAsBytesSync());
+    final entry = archive.findFile('backup.json');
+    expect(entry, isNotNull);
+    final decoded =
+        jsonDecode(utf8.decode(entry!.readBytes()!)) as Map<String, Object?>;
     expect(decoded['schemaVersion'], 16);
     expect((decoded['data'] as Map)['habits'], hasLength(1));
   });
@@ -45,12 +53,12 @@ void main() {
   test('second run the same day is a no-op', () async {
     final svc = service();
     final first = await svc.runDailyBackup();
-    final content = first!.readAsStringSync();
+    final content = first!.readAsBytesSync();
     // Data changes after the snapshot; the same-day run must not rewrite it.
     await HabitRepository(db).create(name: 'Another', color: 2);
     final second = await svc.runDailyBackup();
     expect(second, isNull);
-    expect(first.readAsStringSync(), content);
+    expect(first.readAsBytesSync(), content);
   });
 
   test('a new day writes a new snapshot', () async {
@@ -59,7 +67,7 @@ void main() {
     now = DateTime(2026, 11, 24, 8);
     final next = await svc.runDailyBackup();
     expect(next, isNotNull);
-    expect(next!.path, endsWith('nowpill-auto-2026-11-24.json'));
+    expect(next!.path, endsWith('nowpill-auto-2026-11-24.zip'));
     expect(svc.listBackups(), hasLength(2));
   });
 
@@ -72,17 +80,58 @@ void main() {
     final files = svc.listBackups();
     expect(files, hasLength(7));
     // Kept the newest 7: Nov 14..20.
-    expect(files.first.path, endsWith('nowpill-auto-2026-11-14.json'));
-    expect(files.last.path, endsWith('nowpill-auto-2026-11-20.json'));
+    expect(files.first.path, endsWith('nowpill-auto-2026-11-14.zip'));
+    expect(files.last.path, endsWith('nowpill-auto-2026-11-20.zip'));
+  });
+
+  test('an old .json snapshot is still listed and restorable', () async {
+    final habits = HabitRepository(db);
+    final id = await habits.create(name: 'Read', color: 1);
+    final json = await ExportService(db).exportToString();
+    final legacy = File('${dir.path}/nowpill-auto-2026-11-19.json')
+      ..writeAsStringSync(json);
+    await habits.delete(id);
+
+    final svc = service();
+    expect(svc.listBackups().map((f) => f.path), contains(legacy.path));
+    final bytes = svc.readBackup(legacy);
+    await backup().restoreBytes('nowpill-auto-2026-11-19.json', bytes);
+    expect((await habits.getAll()).single.name, 'Read');
+  });
+
+  test('pruning keeps the newest 7 across both extensions', () async {
+    final json = await ExportService(db).exportToString();
+    for (var day = 10; day <= 12; day++) {
+      File('${dir.path}/nowpill-auto-2026-11-$day.json')
+          .writeAsStringSync(json);
+    }
+    final svc = service(keep: 5);
+    for (var day = 13; day <= 16; day++) {
+      now = DateTime(2026, 11, day, 8);
+      await svc.runDailyBackup();
+    }
+    final names = svc
+        .listBackups()
+        .map((f) => f.path.split(Platform.pathSeparator).last)
+        .toList();
+    expect(names, [
+      'nowpill-auto-2026-11-12.json',
+      'nowpill-auto-2026-11-13.zip',
+      'nowpill-auto-2026-11-14.zip',
+      'nowpill-auto-2026-11-15.zip',
+      'nowpill-auto-2026-11-16.zip',
+    ]);
   });
 
   test('listBackups ignores unrelated files and sorts oldest first', () async {
     File('${dir.path}/notes.txt').writeAsStringSync('hi');
     File('${dir.path}/nowpill-auto-2026-11-22.json').writeAsStringSync('{}');
+    File('${dir.path}/nowpill-auto-2026-11-21.zip').writeAsStringSync('{}');
     File('${dir.path}/nowpill-auto-2026-11-20.json').writeAsStringSync('{}');
     final files = service().listBackups();
-    expect(files, hasLength(2));
+    expect(files, hasLength(3));
     expect(files.first.path, endsWith('2026-11-20.json'));
+    expect(files.last.path, endsWith('2026-11-22.json'));
   });
 
   test('restore round-trips through replace-all', () async {
@@ -94,15 +143,18 @@ void main() {
     // Mutate, then restore the snapshot.
     await habits.delete(id);
     expect(await habits.getAll(), isEmpty);
-    final json = service().readBackup(file!);
-    await ExportService(db).importFromString(json);
+    final bytes = service().readBackup(file!);
+    await backup().restoreBytes(
+      file.path.split(Platform.pathSeparator).last,
+      bytes,
+    );
     expect((await habits.getAll()).single.name, 'Read');
     expect(await habits.getAllCheckins(), hasLength(1));
   });
 
   test('missing documents dir is guarded (returns null, no throw)', () async {
     final svc = AutoBackupService(
-      export: ExportService(db),
+      backup: backup(),
       directoryPath: '${dir.path}/does/not/exist',
       clock: () => now,
     );
@@ -110,7 +162,7 @@ void main() {
     // pointing at a path whose parent is a file.
     final blocker = File('${dir.path}/blocker')..writeAsStringSync('x');
     final blocked = AutoBackupService(
-      export: ExportService(db),
+      backup: backup(),
       directoryPath: '${blocker.path}/sub',
       clock: () => now,
     );
@@ -149,8 +201,10 @@ void main() {
     final again = await svc.runNow();
     expect(again, isNotNull);
     expect(again!.path, first!.path);
-    final decoded =
-        jsonDecode(again.readAsStringSync()) as Map<String, Object?>;
+    final archive = ZipDecoder().decodeBytes(again.readAsBytesSync());
+    final decoded = jsonDecode(
+      utf8.decode(archive.findFile('backup.json')!.readBytes()!),
+    ) as Map<String, Object?>;
     expect((decoded['data'] as Map)['habits'], hasLength(2));
     expect(File('${again.path}.tmp').existsSync(), isFalse);
   });
@@ -158,7 +212,7 @@ void main() {
   test('runNow is guarded like the daily run', () async {
     final blocker = File('${dir.path}/blocker')..writeAsStringSync('x');
     final blocked = AutoBackupService(
-      export: ExportService(db),
+      backup: backup(),
       directoryPath: '${blocker.path}/sub',
       clock: () => now,
     );

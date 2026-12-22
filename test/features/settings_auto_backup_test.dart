@@ -7,6 +7,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nowpill/data/backup/auto_backup_service.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/data/export/backup_service.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -34,14 +35,14 @@ void main() {
   });
 
   Widget wrap() {
+    final backup = BackupService(ExportService(db));
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        backupServiceProvider.overrideWith((ref) async => backup),
         autoBackupServiceProvider.overrideWith(
-          (ref) async => AutoBackupService(
-            export: ExportService(db),
-            directoryPath: dir.path,
-          ),
+          (ref) async =>
+              AutoBackupService(backup: backup, directoryPath: dir.path),
         ),
       ],
       child: MaterialApp(
@@ -98,7 +99,7 @@ void main() {
     await habits.checkIn(id, '2026-11-20');
     // Write a snapshot dated today, then delete the habit so restore is visible.
     final svc = AutoBackupService(
-      export: ExportService(db),
+      backup: BackupService(ExportService(db)),
       directoryPath: dir.path,
     );
     await svc.runDailyBackup();

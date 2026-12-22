@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,7 @@ import 'helpers/disk_file_picker.dart';
 /// Only the platform edges are substituted: the file dialog (a D-Bus portal
 /// on desktop, SAF on Android) and, on mobile, the share sheet that export
 /// opens. Everything above them is production code: Settings → BackupService
-/// → ExportService, with real JSON bytes written to and read from real files
+/// → ExportService, with real backup bytes written to and read from real files
 /// on disk.
 ///
 /// Journey: seed → export via the Export button → verify the file → mutate
@@ -78,7 +79,7 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          backupServiceProvider.overrideWithValue(backup),
+          backupServiceProvider.overrideWith((ref) async => backup),
         ],
         child: const NowPillApp(),
       ),
@@ -166,12 +167,16 @@ void main() {
     await pumpFor(tester, 600);
     expect(find.text('Backup exported.'), findsOneWidget);
 
-    // The file exists and carries the full v2 envelope.
+    // The file exists and its backup.json carries the full v16 envelope.
     expect(picker.lastSavedPath, isNotNull);
     final exported = File(picker.lastSavedPath!);
     expect(exported.existsSync(), isTrue);
-    final envelope =
-        jsonDecode(await exported.readAsString()) as Map<String, Object?>;
+    final archive = ZipDecoder().decodeBytes(await exported.readAsBytes());
+    final envelopeEntry = archive.findFile('backup.json');
+    expect(envelopeEntry, isNotNull);
+    final envelope = jsonDecode(
+      utf8.decode(envelopeEntry!.readBytes()!),
+    ) as Map<String, Object?>;
     expect(envelope['schemaVersion'], kExportSchemaVersion);
     final data = envelope['data'] as Map<String, Object?>;
     expect(data['habits'], hasLength(2));

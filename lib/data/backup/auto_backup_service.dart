@@ -1,25 +1,28 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
 import '../../domain/date_utils.dart';
-import '../export/export_service.dart';
+import '../export/backup_service.dart';
 
 /// Rotating daily local backups — a safety net that needs no user action.
 ///
-/// On the first app launch of a day the coordinator writes a full v3 envelope
-/// to `<documents>/nowpill-backups/nowpill-auto-YYYY-MM-DD.json` and prunes
-/// older files beyond [keep]. Restoring is always explicit (Settings list →
-/// confirm → replace-all); nothing is ever restored automatically.
+/// On the first app launch of a day the coordinator writes a zip snapshot
+/// (the JSON envelope plus voice-memo audio) to
+/// `<documents>/nowpill-backups/nowpill-auto-YYYY-MM-DD.zip` and prunes older
+/// files beyond [keep]. Plain-JSON snapshots from older builds stay listed and
+/// restorable. Restoring is always explicit (Settings list → confirm →
+/// replace-all); nothing is ever restored automatically.
 class AutoBackupService {
   AutoBackupService({
-    required this._export,
+    required this._backup,
     required this._directoryPath,
     this.keep = 7,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
-  final ExportService _export;
+  final BackupService _backup;
   final String _directoryPath;
   final DateTime Function() _clock;
 
@@ -27,7 +30,12 @@ class AutoBackupService {
   final int keep;
 
   static const String prefix = 'nowpill-auto-';
-  static const String suffix = '.json';
+
+  /// Current snapshot extension (zip carrying the envelope + audio).
+  static const String suffix = '.zip';
+
+  /// Snapshots written before zips were introduced are plain JSON envelopes.
+  static const String legacySuffix = '.json';
 
   Directory get directory => Directory(_directoryPath);
 
@@ -50,11 +58,11 @@ class AutoBackupService {
       if (!dir.existsSync()) dir.createSync(recursive: true);
       final target = File(p.join(dir.path, fileNameFor(_clock())));
       if (!force && target.existsSync()) return null;
-      final json = await _export.exportToString();
+      final bytes = await _backup.exportZipBytes();
       // Write-then-rename: a crash mid-write never leaves a partial snapshot
       // that a later launch would treat as today's finished backup.
       final temp = File('${target.path}.tmp');
-      temp.writeAsStringSync(json, flush: true);
+      temp.writeAsBytesSync(bytes, flush: true);
       temp.renameSync(target.path);
       prune();
       return target;
@@ -105,22 +113,24 @@ class AutoBackupService {
     return removed;
   }
 
-  /// Existing snapshots, oldest first.
+  /// Existing snapshots (`.zip` and legacy `.json`), oldest first.
   List<File> listBackups() {
     final dir = directory;
     if (!dir.existsSync()) return const [];
     final files =
         dir.listSync().whereType<File>().where((f) {
             final name = p.basename(f.path);
-            return name.startsWith(prefix) && name.endsWith(suffix);
+            return name.startsWith(prefix) &&
+                (name.endsWith(suffix) || name.endsWith(legacySuffix));
           }).toList()
           ..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
     return files;
   }
 
-  /// Reads a snapshot for the restore flow. Throws on unreadable files (the
-  /// caller reports the failure); validation happens in the import path.
-  String readBackup(File file) => file.readAsStringSync();
+  /// Reads a snapshot for the restore flow. Returns its raw bytes (zip or
+  /// legacy JSON); [BackupService.restoreBytes] decides by file name. Throws
+  /// on unreadable files (the caller reports the failure).
+  Uint8List readBackup(File file) => file.readAsBytesSync();
 }
 
 /// Read-only view of the rotating backups for the Settings health card.

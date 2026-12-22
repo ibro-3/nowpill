@@ -266,7 +266,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _export() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final outcome = await ref.read(backupServiceProvider).exportToFile();
+    ExportOutcome outcome;
+    try {
+      final backup = await ref.read(backupServiceProvider.future);
+      outcome = await backup.exportToFile();
+    } catch (_) {
+      outcome = ExportOutcome.failed;
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     final l10n = AppLocalizations.of(context);
@@ -304,7 +310,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _exportCsv() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final outcome = await ref.read(backupServiceProvider).exportCsvToFile();
+    ExportOutcome outcome;
+    try {
+      final backup = await ref.read(backupServiceProvider.future);
+      outcome = await backup.exportCsvToFile();
+    } catch (_) {
+      outcome = ExportOutcome.failed;
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     final l10n = AppLocalizations.of(context);
@@ -322,8 +334,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _importCsv() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final backup = ref.read(backupServiceProvider);
     try {
+      final backup = await ref.read(backupServiceProvider.future);
       final content = await backup.pickCsvFile();
       if (content == null) {
         if (mounted) setState(() => _busy = false);
@@ -391,16 +403,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _import() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final backup = ref.read(backupServiceProvider);
     try {
-      final json = await backup.pickBackupFile();
-      if (json == null) {
+      final backup = await ref.read(backupServiceProvider.future);
+      final picked = await backup.pickBackupFile();
+      if (picked == null) {
         if (mounted) setState(() => _busy = false);
         return;
       }
       final ExportEnvelope envelope;
       try {
-        envelope = backup.validate(json);
+        envelope = backup.validateBytes(picked.name, picked.bytes);
       } on ImportFormatException catch (e) {
         if (mounted) {
           setState(() => _busy = false);
@@ -443,7 +455,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (mounted) setState(() => _busy = false);
         return;
       }
-      await backup.restore(json);
+      await backup.restoreBytes(picked.name, picked.bytes);
       if (!mounted) return;
       setState(() => _busy = false);
       M3ESnackbar.show(
@@ -1335,7 +1347,7 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
 
   String _dateLabel(File file) {
     final name = file.uri.pathSegments.last;
-    // nowpill-auto-YYYY-MM-DD.json → YYYY-MM-DD
+    // nowpill-auto-YYYY-MM-DD.zip (or legacy .json) → YYYY-MM-DD
     const start = AutoBackupService.prefix.length;
     if (name.length >= start + 10) {
       return name.substring(start, start + 10);
@@ -1368,8 +1380,10 @@ class _AutoBackupListState extends ConsumerState<_AutoBackupList> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      final json = file.readAsStringSync();
-      await ref.read(backupServiceProvider).restore(json);
+      final service = await ref.read(autoBackupServiceProvider.future);
+      final backup = await ref.read(backupServiceProvider.future);
+      final name = file.uri.pathSegments.last;
+      await backup.restoreBytes(name, service.readBackup(file));
       if (mounted) {
         M3ESnackbar.show(context, message: l10n.autoBackupRestored);
       }

@@ -331,8 +331,9 @@ class ChatNotes extends Table {
   /// Optional parent note for replies (schema v14).
   TextColumn get parentUuid => text().nullable()();
 
-  /// Device-local audio file for a voice memo (schema v15). Audio files do
-  /// not travel in backups or sync; only this path and [transcript] do.
+  /// Device-local audio file for a voice memo (schema v15). The audio bytes
+  /// travel in zip backups, never in sync; sync carries only this path and
+  /// [transcript].
   TextColumn get audioPath => text().nullable()();
 
   /// Best-effort speech-to-text of the memo (schema v15), trimmed and capped

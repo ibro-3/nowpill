@@ -10,7 +10,7 @@ import 'package:file_picker/file_picker.dart';
 /// The real picker opens a platform dialog (a D-Bus portal on desktop, SAF on
 /// Android) that tests cannot drive, so they swap in this implementation of
 /// [FilePickerPlatform]. Everything above it is the production path:
-/// Settings → BackupService → ExportService, real JSON bytes written to and
+/// Settings → BackupService → ExportService, real backup bytes written to and
 /// read from real files.
 ///
 /// Call [install] before booting the app; restore with [uninstall] afterwards.

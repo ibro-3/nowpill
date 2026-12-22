@@ -60,8 +60,12 @@ NotificationPermissionService notificationPermissionService(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
-BackupService backupService(Ref ref) {
-  return BackupService(ref.watch(exportServiceProvider));
+Future<BackupService> backupService(Ref ref) async {
+  final docs = await getApplicationDocumentsDirectory();
+  return BackupService(
+    ref.watch(exportServiceProvider),
+    voiceDirectoryPath: p.join(docs.path, 'voice'),
+  );
 }
 
 /// Rotating daily local backups (Phase 20). The directory resolves lazily so
@@ -70,7 +74,7 @@ BackupService backupService(Ref ref) {
 Future<AutoBackupService> autoBackupService(Ref ref) async {
   final docs = await getApplicationDocumentsDirectory();
   return AutoBackupService(
-    export: ref.watch(exportServiceProvider),
+    backup: await ref.watch(backupServiceProvider.future),
     directoryPath: p.join(docs.path, 'nowpill-backups'),
   );
 }

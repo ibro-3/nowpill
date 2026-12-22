@@ -80,6 +80,7 @@ dependencies:
   # Export / import
   file_picker: ^13.4.1
   share_plus: ^13.3.1
+  archive: ^4.7.1
 
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
