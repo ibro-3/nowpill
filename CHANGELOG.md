@@ -1,5 +1,119 @@
 # Changelog
 
+## v0.70.0 — 2026-12-22
+
+NowPill 0.70 is the daily-loop depth release: timed habits run a persisted
+focus timer with a live notification, Stats reads mood against completion,
+stacking nudges the moment its anchor is done, Up Next ranks by what actually
+matters now, and health auto check-in learns sleep, workout minutes and
+distance. Home-screen widgets become RTL-aware, backups become zip files that
+carry voice-memo audio, and the M3E 1.2.5 / motor 2.0 retest, a dependency
+refresh, the accessibility sweep and the folded-in UI train ride along. Still
+local-first and offline.
+
+### Features
+- **Timer habits** (schema v16) — a habit's daily goal can be timed: the
+  target becomes a duration in minutes and a focus timer runs from Today, the
+  habit card and the detail screen. The session is persisted (it survives
+  navigation and an app kill) and mirrored by an ongoing notification with
+  Pause/Finish actions plus a target-time alarm with Done. At the target the
+  habit checks itself in; finishing early asks first and logs the elapsed
+  minutes. A finished session writes exactly one check-in, on its start day
+  and never above the target, and an unfinished previous-day session is
+  discarded. The actions also work from the background isolate. iOS has no
+  ongoing notification (it schedules the target alarm only) and is `[ENV]`.
+- **Mood correlation card** — Stats now shows how mood lines up with
+  completion: mood days in low (1–2), mid (3) and high (4–5) bands, each with
+  its done/due rate, plus a weekly mood sparkline and the mood-day count. Under
+  five mood days it says there is not enough yet, and the caption states that
+  mood is only recorded on check-in days.
+- **Stacking nudges** — when a stacked habit's anchor is checked in, the child
+  gets an immediate nudge naming both habits (from the UI or the background
+  action handler) and its clock reminder is suppressed for the rest of that
+  day. One nudge per habit per day, cycles included.
+- **Up Next precedence** — the Today hero now leads with a reminder that is
+  due now, then a stacked habit whose anchor was done today, then the streak
+  most at risk, then the user's sort order. The widget snapshot keeps its
+  first-unchecked rule.
+- **Health metrics** — health auto check-in adds sleep (last night's hours,
+  measured across midnight), workout minutes and distance (km) to steps and
+  active calories, read on-device from Health Connect / Apple Health with the
+  matching permissions. iOS HealthKit remains `[ENV]`.
+- **RTL-aware home-screen widgets** — the app declares RTL support, every
+  widget layout root follows the locale direction, Kotlin-set text aligns to
+  the view start and the summary progress bar mirrors. The config activity and
+  widget previews were reviewed in Arabic; placed-widget rows stay `[ENV]`
+  until the launcher pin flow can bind an instance.
+- **Zip backups with audio** — backups are zip files holding `backup.json`
+  plus the referenced voice memos under `voice/`; restore writes the audio
+  back and repoints each note at the current voice directory. Old JSON backups
+  still restore, auto-backup prunes across both extensions, and entries are
+  sanitized to `backup.json` or `voice/<basename>` before anything is written.
+- **Folded-in UI train** (committed before this cycle, first released here) —
+  grouped Settings appearance rows with full-screen theme and language pickers
+  (and the editor's previewing icon/colour pickers), a tighter Today header
+  with the date merged into the greeting, a habit week strip with
+  tap-to-backfill in every row, and the Stats consistency hero, weekday
+  breakdown and year activity map.
+
+### Changed
+- **M3E 1.2.5 and motor 2.0.0** — the retest landed green, so the pin moves to
+  `material_3_expressive` 1.2.5 and `motor` ^2.0.0 (no revert). The removed
+  `emphasis` colour roles had no production use, and the two one-shot
+  sequences (check-pill spin, nav icon wiggle) migrated from the deprecated
+  `SequenceMotionController` to `TrackController` with the same motion tokens.
+- **Dependencies** — eleven packages refreshed within their constraints (one
+  minor, the rest patches); `cupertino_icons` 2.0.0, `cross_file` 0.4.1 (out of
+  its ^0.3 constraint) and `equatable` 3.0.0 were deliberately held back.
+- **Screenshots and store assets** — the README splits (Today, Habits, Stats,
+  Chat, Settings) and 8 Play phone screenshots are recaptured from the headless
+  capture tool; the iOS App Store shots and the launcher-widget capture still
+  need a device pass.
+- **Accessibility and localization** — seven new a11y cases cover the v0.70
+  surfaces (timer sheet including RTL and 48dp targets, mood card including
+  RTL, health rows and the timed switch, the zip restore dialog, and the
+  stack-nudge text in all four locales); the mood trend became width-adaptive
+  and its bands get their own semantics nodes. Every locale has 0 real pending
+  translations.
+
+### Fixed
+- **Salvaged worktree fixes** (`ad40a09` triage) — sync comparisons ignore
+  device-private ids (no false conflicts, no needless child-row rewrites), and
+  the habit editor clears a stacking trigger it no longer offers when saving.
+- **Sleep across midnight** — the sleep window runs from yesterday 18:00 to
+  now and each sample is clipped to the window, so the pre-midnight part counts
+  and a workout crossing midnight only counts today's part.
+- **Restored memo audio** — a restored note's `audioPath` is repointed at this
+  device's voice directory, so memos play after an install whose container
+  path changed; a memo whose file is missing keeps its transcript.
+- **Timer overtime** — a session that sleeps past its target logs at most the
+  target (from the ticker, reconcile and the Done alarm), never hours of
+  unobserved wall time.
+
+### Under the hood
+- **Worktree triage** — the `ad40a09` review wave was triaged behavior by
+  behavior: two fixes ported, five already fixed on main (now pinned by
+  regression tests), three stale because their APIs were rewritten, and one
+  known gap recorded (share-card image disposal). The table is in the plan.
+- **Schema v16 / export v16** — one `timed` flag on habits; backups v1–v16
+  still import (a missing or merged-null flag reads false), and one
+  `kSchemaVersion` feeds the database, the export and the merged sync
+  envelope.
+- **Performance** — all five perf scenarios are under the 32ms p90 build
+  budget (worst p90 18.81ms), a release cold start has a 311 ms median, and
+  the Today path stays at 8 SELECTs for both 2 and 6 habits (no N+1).
+- The full suite is 1172 tests; `flutter analyze` is clean.
+
+### Release
+- Version 0.70.0+32 (versionCode 32).
+- Verified locally: `flutter analyze` (no issues), the full test suite (1172
+  tests), Android debug and debug-signed release APK builds, and the perf
+  suite on an Android 17 emulator (all five scenarios within the 32ms p90
+  budget, worst p90 18.81ms).
+- Not verified here: iOS builds, timer notifications, HealthKit metrics and
+  WidgetKit RTL (no Mac), and the interactive launcher-widget capture (the
+  headless pin flow cannot bind a widget instance).
+
 ## v0.60.0 — 2026-12-17
 
 NowPill 0.60 is the widget release: widgets stop lying after midnight, every

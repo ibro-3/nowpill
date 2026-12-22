@@ -6,7 +6,7 @@ A playful **Material 3 Expressive** habit tracker. Local-first and
 offline, with strict streaks, freeze tokens, reminders, heatmaps,
 and stats — wrapped in smooth, spring-driven motion.
 
-Current release: **v0.60.0** (see `CHANGELOG.md`).
+Current release: **v0.70.0** (see `CHANGELOG.md`).
 
 <p align="center">
   <img src="doc/screenshots/today-split.png" width="30%" alt="Today — light and dark" />
@@ -21,8 +21,9 @@ Current release: **v0.60.0** (see `CHANGELOG.md`).
 ## Features
 
 - **Today dashboard** — greeting + spring progress ring in a card; an
-  **Up Next** hero card for the next habit still to do (swipe a due row to
-  check it in, or start a guided **Routine Runner** when its routine has
+  **Up Next** hero card that leads with a reminder due now, then a stacked
+  habit whose anchor was done today, then the streak most at risk (swipe a due
+  row to check it in, or start a guided **Routine Runner** when its routine has
   2+ habits left); habits due → quit habits → done-today; an all-done
   celebration (ring overshoot, confetti) and one-shot streak milestones at
   7/30/100/365 days.
@@ -45,18 +46,30 @@ Current release: **v0.60.0** (see `CHANGELOG.md`).
   backfill), **manual freeze mode** (opt-in per habit: choose when to spend a
   token), **measurable habits** (numeric daily goal; only 100% counts toward the
   streak, logged on Today through one amount pill with an exact-entry sheet),
-  archive & delete from a dedicated **Archived habits** manager (restore or
+  **timed goals** (a duration target that runs a persisted focus timer from
+  Today, the card or the detail screen, with a live notification and auto
+  check-in at the target), a **week strip** with tap-to-backfill on every habit
+  row, archive & delete from a dedicated **Archived habits** manager (restore or
   permanently delete), plus **drag-to-reorder**, a **sort menu** (manual / next
   due / streak / name, shared with Today) and **duplicate habit**.
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,
   and clean-day rate for quit habits; Stats adds habit-completion and
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
-- **Stats** — 30/90-day trend, weekly summary, streak leaderboard, trophy
-  shelf, streaks at risk tonight, and a shareable year card (rendered PNG);
-  habit templates/challenges and habit stacking ("after X") in the editor.
+- **Stats** — a consistency hero, weekday breakdown and year activity map,
+  a **mood correlation card** (low/mid/high mood bands against completion
+  rate, with a weekly trend), 30/90-day trend, weekly summary, streak
+  leaderboard, trophy shelf, streaks at risk tonight, and a shareable year
+  card (rendered PNG); habit templates/challenges and habit stacking
+  ("after X") in the editor.
 - **Reminders** — exact alarms on Android (graceful inexact fallback) and iOS;
   survive reboot via a boot receiver. **Done / Snooze actions** on the
   notification itself (Android background handler; iOS category sources ship).
+  When a stacked habit's anchor is checked in, the child gets an immediate
+  nudge and today's clock reminder is suppressed.
+- **Health auto check-in** — opt-in per habit: steps, active calories, sleep,
+  workout minutes or distance from Android Health Connect / Apple Health, read
+  on-device only and checked in once the day's total reaches the goal (iOS
+  HealthKit is `[ENV]`).
 - **Home-screen widgets** — today's progress + top streak on the launcher, a
   score widget (completion % + strongest habit score), a five-week
   completion heatmap, a one-tap Check pill for the next undone habit, a
@@ -65,8 +78,10 @@ Current release: **v0.60.0** (see `CHANGELOG.md`).
   configurable (brand or system theme, background opacity, and a routine
   filter for the habit list) through a native config activity. After midnight
   a widget keeps its last numbers but dims them and shows an "as of" caption
-  until the app refreshes it, and all widgets are ready for the lock-screen
-  page and 2× text. Android AppWidget; iOS WidgetKit sources (home + accessory
+  until the app refreshes it, all widgets are ready for the lock-screen page
+  and 2× text, and their layouts are RTL-aware (directional attributes and the
+  locale layout direction; placed-widget mirroring still needs a device pass).
+  Android AppWidget; iOS WidgetKit sources (home + accessory
   families) included, build needs macOS.
 - **Quick actions (Android)** — long-press launcher shortcuts for New habit,
   Today and Routine runner, and a Quick Settings tile that checks the next
@@ -88,12 +103,16 @@ Current release: **v0.60.0** (see `CHANGELOG.md`).
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
   habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v15, imports v1–v15);
+- **Backup & sync** — versioned JSON export/import (schema v16, imports
+  v1–v16), now packaged as a **zip backup** that also carries voice-memo audio
+  (restore writes the audio back and repoints memos at the current voice
+  directory; older JSON backups still restore);
   spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's
   wide `Checkmarks.csv`)
-  with a confirm-replace-all flow; **automatic daily backups** (last 7 kept,
-  a health card with the newest snapshot's age/size/count and a Back up now
-  action, explicit restore); **optional folder sync** through a user-chosen folder
+  with a confirm-replace-all flow; **automatic daily backups** (zip snapshots,
+  last 7 kept, a health card with the newest snapshot's age/size/count and a
+  Back up now action, explicit restore); **optional folder sync** through a
+  user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW
   merge with tombstones — no server, no account).
 - **Updates** — optional GitHub release checks, once on launch or off; a
