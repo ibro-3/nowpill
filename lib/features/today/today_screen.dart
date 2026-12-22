@@ -154,7 +154,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       }
       return;
     }
-    final entry = _runnerEntry(vm);
+    final entry = _runnerEntry(vm, ref.read(upNextItemProvider) ?? vm.upNext);
     if (entry != null) {
       context.pushNamed(
         AppRouteNames.routineRunner,
@@ -358,8 +358,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// Routine-runner entry for the Up Next card: offered only when the next
   /// habit belongs to a routine with at least two habits still to do.
-  ({int routineId, String label})? _runnerEntry(TodayViewModel vm) {
-    final upNext = vm.upNext;
+  ({int routineId, String label})? _runnerEntry(
+    TodayViewModel vm,
+    TodayHabit? upNext,
+  ) {
     final routineId = upNext?.habit.routineId;
     if (upNext == null || routineId == null) return null;
     final remaining = vm.habits
@@ -409,8 +411,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// Predecessor name for the Up Next card's stacking label: the habit this
   /// one is stacked after, when it is still due and unchecked today.
-  String? _stackedAfterName(TodayViewModel vm) {
-    final predecessorUuid = vm.upNext?.habit.stackedAfterUuid;
+  String? _stackedAfterName(TodayViewModel vm, TodayHabit? upNext) {
+    final predecessorUuid = upNext?.habit.stackedAfterUuid;
     if (predecessorUuid == null) return null;
     for (final item in vm.habits) {
       if (item.habit.uuid == predecessorUuid && !item.checkedToday) {
@@ -521,6 +523,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     // Browsing another day is read-only: hide every check-in control.
     final interactive = ref.watch(isViewingTodayProvider);
     final vm = ref.watch(todayViewModelProvider);
+    // Context-aware next habit (reminder due, stacked step, at-risk streak);
+    // the view model's plain first-unchecked rule is the fallback.
+    final upNext = ref.watch(upNextItemProvider) ?? vm.upNext;
     final periods =
         ref.watch(vacationPeriodsProvider).loggedValue ??
         const <VacationPeriod>[];
@@ -545,7 +550,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final quitHabits = allHabits
         .where((h) => h.kind == HabitKind.quit && !pausedIds.contains(h.id))
         .toList();
-    final runnerEntry = _runnerEntry(vm);
+    final runnerEntry = _runnerEntry(vm, upNext);
     final openHabits = vm.habits.where((item) => !item.checkedToday).toList();
     final doneHabits = vm.habits.where((item) => item.checkedToday).toList();
     final openById = {for (final item in openHabits) item.habit.id: item};
@@ -600,15 +605,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 date: selectedDay,
                               ),
                               const SizedBox(height: 20),
-                              if (interactive && vm.upNext != null) ...[
+                              if (interactive && upNext != null) ...[
                                 SpringEntrance(
-                                  key: ValueKey(
-                                    'up-next-${vm.upNext!.habit.id}',
-                                  ),
+                                  key: ValueKey('up-next-${upNext.habit.id}'),
                                   index: 0,
                                   rise: 12,
                                   child: UpNextCard(
-                                    item: vm.upNext!,
+                                    item: upNext,
                                     onRunRoutine: runnerEntry == null
                                         ? null
                                         : () => context.pushNamed(
@@ -619,12 +622,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                             },
                                           ),
                                     runRoutineLabel: runnerEntry?.label,
-                                    stackedAfterName: _stackedAfterName(vm),
-                                    onToggle: () => _toggleUpNext(vm.upNext!),
+                                    stackedAfterName: _stackedAfterName(
+                                      vm,
+                                      upNext,
+                                    ),
+                                    onToggle: () => _toggleUpNext(upNext),
                                     onTap: () => context.pushNamed(
                                       AppRouteNames.habitDetail,
                                       pathParameters: {
-                                        'id': '${vm.upNext!.habit.id}',
+                                        'id': '${upNext.habit.id}',
                                       },
                                     ),
                                   ),

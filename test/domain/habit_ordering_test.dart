@@ -96,4 +96,127 @@ void main() {
       greaterThan(0),
     );
   });
+
+  group('compareUpNext', () {
+    UpNextFacts facts({
+      int habitId = 0,
+      String name = 'Habit',
+      int sortOrder = 0,
+      bool checkedToday = false,
+      int? reminder,
+      String? stackedAfter,
+      bool anchorChecked = false,
+      int streak = 0,
+      int? usualHour,
+    }) {
+      return UpNextFacts(
+        habitId: habitId,
+        name: name,
+        sortOrder: sortOrder,
+        checkedToday: checkedToday,
+        reminderMinutes: reminder,
+        stackedAfterUuid: stackedAfter,
+        anchorCheckedToday: anchorChecked,
+        currentStreak: streak,
+        usualHour: usualHour,
+      );
+    }
+
+    int rank(
+      UpNextFacts a,
+      UpNextFacts b, {
+      int now = 10 * 60,
+      HabitSort sort = HabitSort.manual,
+    }) {
+      return compareUpNext(a, b, nowMinutes: now, sort: sort);
+    }
+
+    test('a reminder due now leads a stacked habit', () {
+      final remembered = facts(reminder: 9 * 60);
+      final stacked = facts(stackedAfter: 'anchor', anchorChecked: true);
+      expect(rank(remembered, stacked), lessThan(0));
+      expect(rank(stacked, remembered), greaterThan(0));
+    });
+
+    test('stacked leads a long streak when no reminder is due', () {
+      final stacked = facts(stackedAfter: 'anchor', anchorChecked: true);
+      final streaking = facts(streak: 30, usualHour: 8);
+      expect(rank(stacked, streaking, now: 12 * 60), lessThan(0));
+      expect(rank(streaking, stacked, now: 12 * 60), greaterThan(0));
+    });
+
+    test('the stronger at-risk streak leads', () {
+      final long = facts(streak: 30, usualHour: 8);
+      final short = facts(streak: 3, usualHour: 8);
+      expect(rank(long, short, now: 12 * 60), lessThan(0));
+      expect(rank(short, long, now: 12 * 60), greaterThan(0));
+    });
+
+    test('ties fall back to the manual order', () {
+      expect(rank(facts(sortOrder: 0), facts(sortOrder: 1)), lessThan(0));
+      expect(rank(facts(sortOrder: 2), facts(sortOrder: 1)), greaterThan(0));
+    });
+
+    test('checked habits never win', () {
+      final checked = facts(
+        sortOrder: 0,
+        checkedToday: true,
+        reminder: 9 * 60,
+        stackedAfter: 'anchor',
+        anchorChecked: true,
+        streak: 30,
+        usualHour: 8,
+      );
+      final open = facts(sortOrder: 9);
+      expect(rank(checked, open, now: 12 * 60), greaterThan(0));
+      expect(rank(open, checked, now: 12 * 60), lessThan(0));
+    });
+
+    test('at-risk starts exactly 120 minutes after the usual hour', () {
+      final long = facts(streak: 30, usualHour: 9, sortOrder: 1);
+      final short = facts(streak: 3, usualHour: 9, sortOrder: 0);
+      // 11:00 is 09:00 + 120: the streak already counts.
+      expect(rank(long, short, now: 11 * 60), lessThan(0));
+      // One minute earlier neither is at risk, so manual order decides.
+      expect(rank(long, short, now: 11 * 60 - 1), greaterThan(0));
+    });
+
+    test('the reminder time feeds the same at-risk threshold', () {
+      final long = facts(streak: 30, reminder: 9 * 60, sortOrder: 1);
+      final short = facts(streak: 3, reminder: 9 * 60, sortOrder: 0);
+      expect(rank(long, short, now: 11 * 60), lessThan(0));
+      expect(rank(long, short, now: 11 * 60 - 1), greaterThan(0));
+    });
+
+    test('at-risk waits for the later of usual hour and reminder', () {
+      final long = facts(
+        streak: 30,
+        usualHour: 9,
+        reminder: 8 * 60,
+        sortOrder: 1,
+      );
+      final short = facts(
+        streak: 3,
+        usualHour: 9,
+        reminder: 8 * 60,
+        sortOrder: 0,
+      );
+      // 08:00 + 120 has passed, but the 09:00 usual hour has not.
+      expect(rank(long, short, now: 10 * 60 + 30), greaterThan(0));
+      expect(rank(long, short, now: 11 * 60), lessThan(0));
+    });
+
+    test('a streak with no known time is never at risk', () {
+      final long = facts(streak: 30, sortOrder: 1);
+      final short = facts(streak: 3, sortOrder: 0);
+      expect(rank(long, short, now: 23 * 60), greaterThan(0));
+    });
+
+    test('the final tiebreak honors the chosen sort', () {
+      final zeta = facts(name: 'Zeta', sortOrder: 0);
+      final alpha = facts(name: 'Alpha', sortOrder: 1);
+      expect(rank(zeta, alpha), lessThan(0));
+      expect(rank(zeta, alpha, sort: HabitSort.name), greaterThan(0));
+    });
+  });
 }

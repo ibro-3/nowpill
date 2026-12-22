@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/time/now_provider.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
@@ -119,6 +120,69 @@ void main() {
     expect(upNextCard(), findsNothing);
     // The tile itself still renders for backfill on that day.
     expect(find.text('Meditate'), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('a reminder that just passed wins Up Next over manual order', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    await habits.create(
+      name: 'Read',
+      color: 0xFF5B8DEF,
+      createdAt: DateTime(2026, 1, 1),
+      sortOrder: 0,
+    );
+    await habits.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      createdAt: DateTime(2026, 1, 1),
+      reminderTime: DateTime(2026, 1, 5, 9, 55),
+      sortOrder: 1,
+    );
+
+    await pumpScreen(
+      tester,
+      overrides: [nowProvider.overrideWithValue(DateTime(2026, 1, 5, 10))],
+    );
+
+    expect(upNextDescendant(find.text('Meditate')), findsOneWidget);
+    expect(upNextDescendant(find.text('Read')), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('a stacked child leads once its anchor is checked', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    final anchorId = await habits.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      createdAt: DateTime(2026, 1, 1),
+      sortOrder: 0,
+    );
+    final anchor = await habits.getById(anchorId);
+    await habits.create(
+      name: 'Stretch',
+      color: 0xFFFF6B5E,
+      createdAt: DateTime(2026, 1, 1),
+      sortOrder: 1,
+    );
+    await habits.create(
+      name: 'Read',
+      color: 0xFF5B8DEF,
+      createdAt: DateTime(2026, 1, 1),
+      sortOrder: 2,
+      stackedAfterUuid: anchor!.uuid,
+    );
+    await habits.checkIn(anchorId, '2026-01-05');
+
+    await pumpScreen(
+      tester,
+      overrides: [nowProvider.overrideWithValue(DateTime(2026, 1, 5, 10))],
+    );
+
+    expect(upNextDescendant(find.text('Read')), findsOneWidget);
     await cleanup(tester);
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/platform/logged_async_value.dart';
 import '../../core/settings/app_settings_provider.dart';
+import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
 import '../../domain/habit_ordering.dart';
 import '../habits/habit_providers.dart';
@@ -34,6 +35,56 @@ final todayViewModelProvider = Provider<TodayViewModel>((ref) {
     habitSort: sort,
     streakById: streaks,
   );
+});
+
+/// The habit the Today Up Next card should feature, or null when nothing is
+/// open.
+///
+/// Applies [compareUpNext] over the dashboard's habits: a due reminder, then
+/// the next step of a checked stack, then the streak most at risk, and
+/// finally the user's sort. Streak and usual-hour facts are only gathered for
+/// unchecked candidates, so done habits cost no history replay.
+final upNextItemProvider = Provider<TodayHabit?>((ref) {
+  final vm = ref.watch(todayViewModelProvider);
+  final open = [
+    for (final item in vm.habits)
+      if (!item.checkedToday) item,
+  ];
+  if (open.isEmpty) return null;
+
+  final now = ref.watch(nowProvider);
+  final nowMinutes = now.hour * 60 + now.minute;
+  final sort = ref.watch(currentSettingsProvider).habitSort;
+  final byUuid = {for (final item in vm.habits) item.habit.uuid: item};
+
+  UpNextFacts factsFor(TodayHabit item) {
+    final habit = item.habit;
+    final anchorUuid = habit.stackedAfterUuid;
+    final anchor = anchorUuid == null ? null : byUuid[anchorUuid];
+    return UpNextFacts(
+      habitId: habit.id,
+      name: habit.name,
+      sortOrder: habit.sortOrder,
+      checkedToday: item.checkedToday,
+      reminderMinutes: item.reminderMinutes,
+      stackedAfterUuid: anchorUuid,
+      anchorCheckedToday: anchor?.checkedToday ?? false,
+      currentStreak: ref.watch(habitStreakProvider(habit.id)).currentStreak,
+      usualHour: ref.watch(habitUsualHourProvider(habit.id)),
+    );
+  }
+
+  var winner = open.first;
+  var winnerFacts = factsFor(winner);
+  for (final item in open.skip(1)) {
+    final facts = factsFor(item);
+    if (compareUpNext(facts, winnerFacts, nowMinutes: nowMinutes, sort: sort) <
+        0) {
+      winner = item;
+      winnerFacts = facts;
+    }
+  }
+  return winner;
 });
 
 /// Whether Today may open the evening wrap-up on its own.
