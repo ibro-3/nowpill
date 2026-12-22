@@ -14,6 +14,13 @@ import '../motion/spring_press.dart';
 import '../platform/haptics.dart';
 import '../theme/app_surfaces.dart';
 
+/// Identity for the one-shot turn played when the pill becomes checked.
+final Track<double> _spinTrack = Track(
+  const SingleMotionConverter(),
+  initial: 0,
+  debugLabel: 'check-pill-spin',
+);
+
 /// The signature NowPill check-off control.
 ///
 /// At rest it is a capsule (pill) outline. When checked, a spatial spring
@@ -54,7 +61,7 @@ class _CheckPillState extends ConsumerState<CheckPill>
     with TickerProviderStateMixin {
   late final SingleMotionController _shape;
   late final SingleMotionController _fill;
-  late final SequenceMotionController<int, double> _spin;
+  late final TrackController _spin;
   late final Morph _morph;
 
   /// Incremented on each check-off to fire a [BubbleBurst] (0 = never).
@@ -75,12 +82,12 @@ class _CheckPillState extends ConsumerState<CheckPill>
       initialValue: widget.checked ? 1 : 0,
     );
     // A one-shot turn when the control becomes checked. Ending on a full turn
-    // leaves the box visually upright without a snap at the end.
-    _spin = SequenceMotionController<int, double>(
-      motion: MotionTokens.expressive.spatialDefault,
+    // leaves the box visually upright without a snap at the end. Velocity
+    // tracking is off: the turn is programmatic, so a jump to 0 must not seed
+    // the next spin with momentum from the previous one.
+    _spin = TrackController(
       vsync: this,
-      converter: const SingleMotionConverter(),
-      initialValue: 0,
+      velocityTracking: const VelocityTracking.off(),
     );
   }
 
@@ -95,14 +102,13 @@ class _CheckPillState extends ConsumerState<CheckPill>
       if (widget.checked && !tokens.reduced) {
         _burstToken++;
         _spin
-          ..motion = tokens.spatialDefault
-          ..value = 0
-          ..playSequence(
-            MotionSequence.steps(const [
-              0.0,
-              1.0,
-            ], motion: tokens.spatialDefault),
-          );
+          ..set([_spinTrack.value(0)])
+          ..animate([
+            _spinTrack([
+              TrackStep.to(0.0, motion: tokens.spatialDefault),
+              TrackStep.to(1.0, motion: tokens.spatialDefault),
+            ]),
+          ]);
       }
     }
   }
@@ -138,7 +144,6 @@ class _CheckPillState extends ConsumerState<CheckPill>
     // Retarget both springs in flight on a scheme switch.
     _shape.motion = tokens.spatialFast;
     _fill.motion = tokens.effectsFast;
-    _spin.motion = tokens.spatialDefault;
 
     // container: true keeps the pill a distinct semantics node even inside
     // cards that merge sibling text into their spoken label — screen readers
@@ -168,6 +173,7 @@ class _CheckPillState extends ConsumerState<CheckPill>
                   builder: (context, _) {
                     final shapeT = _shape.value.clamp(0.0, 1.0);
                     final fillT = _fill.value.clamp(0.0, 1.0);
+                    final spinT = _spin.value(_spinTrack);
                     // Spring overshoot is expressed as scale, never as progress
                     // past the end of the polygon morph (which would extrapolate
                     // its geometry).
@@ -188,7 +194,7 @@ class _CheckPillState extends ConsumerState<CheckPill>
                     final border = Color.lerp(outline, active, fillT)!;
                     return Transform.rotate(
                       key: const Key('check-pill-spin'),
-                      angle: _spin.value * 2 * math.pi,
+                      angle: spinT * 2 * math.pi,
                       child: Transform.scale(
                         scale: 1 + 0.12 * overshoot,
                         child: Stack(

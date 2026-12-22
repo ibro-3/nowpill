@@ -9,7 +9,6 @@ import 'package:motor/motor.dart';
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/layout/content_pane.dart';
 import '../../core/motion/ambient_backdrop.dart';
-import '../../core/motion/app_motion.dart';
 import '../../core/motion/motion_scheme_provider.dart';
 import '../../core/motion/shared_axis_switcher.dart';
 import '../../core/platform/haptics.dart';
@@ -456,6 +455,13 @@ class _RailBrand extends StatelessWidget {
   }
 }
 
+/// Identity for the nav icon's one-shot tilt.
+final Track<double> _tiltTrack = Track(
+  const SingleMotionConverter(),
+  initial: 0,
+  debugLabel: 'nav-icon-wiggle',
+);
+
 /// Nav icons already get M3E's small scale pop. This adds a one-shot tilt on
 /// top — enough to feel alive, not enough to distract from the label. Reduced
 /// motion skips it entirely.
@@ -476,29 +482,24 @@ class _NavIconWiggle extends StatefulWidget {
 
 class _NavIconWiggleState extends State<_NavIconWiggle>
     with SingleTickerProviderStateMixin {
-  late final SequenceMotionController<int, double> _tilt =
-      SequenceMotionController<int, double>(
-        motion: MotionTokens.expressive.spatialFast,
-        vsync: this,
-        converter: const SingleMotionConverter(),
-        initialValue: 0,
-      );
+  late final TrackController _tilt = TrackController(
+    vsync: this,
+    // Programmatic one-shot: a jump back to 0 must not carry momentum into the
+    // next tilt.
+    velocityTracking: const VelocityTracking.off(),
+  );
 
   @override
   void didUpdateWidget(covariant _NavIconWiggle oldWidget) {
     super.didUpdateWidget(oldWidget);
     final tokens = MotionScope.of(context);
     if (!oldWidget.selected && widget.selected && !tokens.reduced) {
-      _tilt
-        ..motion = tokens.spatialFast
-        ..playSequence(
-          MotionSequence.steps(const [
-            0.0,
-            -1.0,
-            0.55,
-            0.0,
-          ], motion: tokens.spatialFast),
-        );
+      _tilt.animate([
+        _tiltTrack([
+          for (final value in const [0.0, -1.0, 0.55, 0.0])
+            TrackStep.to(value, motion: tokens.spatialFast),
+        ]),
+      ]);
     }
   }
 
@@ -514,7 +515,7 @@ class _NavIconWiggleState extends State<_NavIconWiggle>
       animation: _tilt,
       builder: (context, _) => Transform.rotate(
         // −1 → +0.55 → 0 maps to ≈ −8° → +4.4° → 0°.
-        angle: _tilt.value * 0.14,
+        angle: _tilt.value(_tiltTrack) * 0.14,
         child: Icon(widget.selected ? widget.selectedIcon : widget.icon),
       ),
     );

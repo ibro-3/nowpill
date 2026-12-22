@@ -132,8 +132,6 @@ void main() {
       scheme.shadow,
       scheme.scrim,
       scheme.surfaceTint,
-      scheme.emphasis,
-      scheme.onEmphasis,
       scheme.info,
       scheme.success,
       scheme.warning,

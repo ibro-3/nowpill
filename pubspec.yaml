@@ -42,8 +42,8 @@ dependencies:
   cupertino_icons: ^1.0.8
 
   # M3 Expressive design system
-  motor: ^1.1.0
-  material_3_expressive: 1.2.3 # pinned: evaluated in Phase 1 spike
+  motor: ^2.0.0
+  material_3_expressive: 1.2.5 # pinned: retested 2026-12-22 (Phase 1 spike: doc/m3e_spike_decision.md)
 
   # State & navigation
   flutter_riverpod: ^3.5.0

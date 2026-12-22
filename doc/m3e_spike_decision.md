@@ -63,6 +63,50 @@ All adopted components have direct `material_ui` equivalents; motion tokens
 come from `motor` (official values) and shapes from `material_new_shapes`, so
 a swap would not touch feature logic — only widget constructors.
 
+## Retest: `material_3_expressive` 1.2.5 + `motor` 2.0.0 (2026-12-22)
+
+Retested the pin at `material_3_expressive` 1.2.5 (which moves to
+`motor ^2.0.0`, `material_ui ^1.13.0`, `cupertino_ui ^1.1.8`). `flutter pub get`
+resolved; `pubspec.yaml` now pins 1.2.5 and `motor: ^2.0.0`.
+
+### API fallout found and fixed
+1. **Breaking (M3E 1.2.5):** `M3EColorScheme.emphasis` / `onEmphasis` were
+   removed (upstream says use `primary` / `onPrimary`). `lib/` had no usage;
+   only `test/core/soul_illustration_test.dart` listed the two roles in its
+   allowed-role set, so they were dropped there (`primary`/`onPrimary` were
+   already listed).
+2. **Deprecations (motor 2.0):** `SequenceMotionController` and
+   `MotionSequence` are deprecated in favor of the track stack
+   (`TrackController` + `Track` + `TrackStep`), and deprecation infos fail the
+   analyze gate. Migrated the only two one-shot sequences:
+   - `CheckPill` spin (`lib/core/widgets/check_pill.dart`)
+   - nav icon wiggle (`lib/features/shell/app_shell.dart`)
+
+   Both now use a single static `Track<double>` and a `TrackController` with
+   `velocityTracking: off` (these are programmatic one-shots: jumping back to 0
+   must not seed the next play with momentum). The same `MotionTokens` springs
+   are passed on each step; no new durations or curves were introduced.
+
+### motor 2.0 behavior notes
+2.0 changes defaults without compile errors: springs `snapToEnd` by default,
+manual value sets now feed velocity tracking, directional converters report
+`reverse`/`dismissed`, and curve velocities are no longer 4× too large. The
+full suite passed unchanged (1165 tests) with no retuning; the two migrated
+controllers explicitly opt out of velocity tracking as noted above.
+
+### Verification
+- `flutter analyze`: clean (no issues).
+- `flutter test`: all 1165 tests pass.
+- Perf suite on `emulator-5554` (Android API 37 x86_64, debug,
+  `flutter drive --no-dds` with `--flavor github`): all five scenarios within
+  the 32ms p90 build budget — celebration 7.05ms, heatmap entrance 18.81ms,
+  shared-axis tab switch 6.38ms, container transform 12.44ms, stats chart
+  draw-on 9.64ms (rasterizer ~0ms throughout).
+
+Runner note: with Android product flavors, `flutter drive` needs
+`--flavor github`; without it the Gradle build succeeds but the tool cannot
+find the APK.
+
 ## Riverpod codegen + Drift data classes (Phase 4 finding)
 
 `riverpod_generator` 4.0.10 (via `analyzer_buffer` 0.3.4) **cannot resolve
