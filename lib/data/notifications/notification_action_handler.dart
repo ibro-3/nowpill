@@ -104,10 +104,11 @@ Future<void> logTimerCheckin(
 ///
 /// * Pause freezes the elapsed time and returns the paused state, which the
 ///   caller re-shows in the ongoing notification.
-/// * Finish logs the elapsed minutes; Done (the target alarm) logs the full
-///   target because the user asserts the goal is complete. Both clear the
-///   session and return a null state so the caller cancels the notification
-///   ids.
+/// * Finish logs the elapsed minutes, capped at the target once the session is
+///   already past it (the same rule as `HabitTimerNotifier.finish`); Done (the
+///   target alarm) logs the full target because the user asserts the goal is
+///   complete. Both clear the session and return a null state so the caller
+///   cancels the notification ids.
 ///
 /// The habit name is returned so a re-shown notification keeps its label.
 Future<({HabitTimerState? state, String habitName})> applyTimerAction(
@@ -129,7 +130,10 @@ Future<({HabitTimerState? state, String habitName})> applyTimerAction(
       await store.save(paused);
       return (state: paused, habitName: habitName);
     case kActionFinishTimer:
-      await logTimerCheckin(habits, session, session.loggedMinutesAt(now));
+      final minutes = session.finishedAt(now)
+          ? session.target.inMicroseconds / Duration.microsecondsPerMinute
+          : session.loggedMinutesAt(now);
+      await logTimerCheckin(habits, session, minutes);
       await store.clear(habitId);
       return (state: null, habitName: habitName);
     case kActionDone:

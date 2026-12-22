@@ -87,14 +87,15 @@ local-first and offline.
   device's voice directory, so memos play after an install whose container
   path changed; a memo whose file is missing keeps its transcript.
 - **Timer overtime** — a session that sleeps past its target logs at most the
-  target (from the ticker, reconcile and the Done alarm), never hours of
-  unobserved wall time.
+  target (from the ticker, reconcile, the foreground Finish action and the
+  Done alarm), never hours of unobserved wall time.
 
 ### Under the hood
 - **Worktree triage** — the `ad40a09` review wave was triaged behavior by
-  behavior: two fixes ported, five already fixed on main (now pinned by
-  regression tests), three stale because their APIs were rewritten, and one
-  known gap recorded (share-card image disposal). The table is in the plan.
+  behavior: two fixes ported, five already fixed on main (two of them now
+  pinned by adapted regression tests), three stale because their APIs were
+  rewritten, and one known gap recorded (share-card image disposal). The table
+  is in the plan.
 - **Schema v16 / export v16** — one `timed` flag on habits; backups v1–v16
   still import (a missing or merged-null flag reads false), and one
   `kSchemaVersion` feeds the database, the export and the merged sync
@@ -102,11 +103,11 @@ local-first and offline.
 - **Performance** — all five perf scenarios are under the 32ms p90 build
   budget (worst p90 18.81ms), a release cold start has a 311 ms median, and
   the Today path stays at 8 SELECTs for both 2 and 6 habits (no N+1).
-- The full suite is 1172 tests; `flutter analyze` is clean.
+- The full suite is 1173 tests; `flutter analyze` is clean.
 
 ### Release
 - Version 0.70.0+32 (versionCode 32).
-- Verified locally: `flutter analyze` (no issues), the full test suite (1172
+- Verified locally: `flutter analyze` (no issues), the full test suite (1173
   tests), Android debug and debug-signed release APK builds, and the perf
   suite on an Android 17 emulator (all five scenarios within the 32ms p90
   budget, worst p90 18.81ms).

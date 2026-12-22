@@ -21,10 +21,10 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
 ## Features
 
 - **Today dashboard** — greeting + spring progress ring in a card; an
-  **Up Next** hero card that leads with a reminder due now, then a stacked
-  habit whose anchor was done today, then the streak most at risk (swipe a due
-  row to check it in, or start a guided **Routine Runner** when its routine has
-  2+ habits left); habits due → quit habits → done-today; an all-done
+  **Up Next** hero card (swipe a due row to check it in, or start a guided
+  **Routine Runner** when its routine has 2+ habits left) that leads with a
+  reminder due now, then a stacked habit whose anchor was done today, then the
+  streak most at risk; habits due → quit habits → done-today; an all-done
   celebration (ring overshoot, confetti) and one-shot streak milestones at
   7/30/100/365 days.
 - **To me** — a private, offline chat with yourself: notes run oldest-first as
@@ -47,9 +47,10 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
   token), **measurable habits** (numeric daily goal; only 100% counts toward the
   streak, logged on Today through one amount pill with an exact-entry sheet),
   **timed goals** (a duration target that runs a persisted focus timer from
-  Today, the card or the detail screen, with a live notification and auto
-  check-in at the target), a **week strip** with tap-to-backfill on every habit
-  row, archive & delete from a dedicated **Archived habits** manager (restore or
+  Today, the card or the detail screen, with auto check-in at the target and a
+  live ongoing notification on Android; the iOS side is `[ENV]`), a **week
+  strip** with tap-to-backfill on every habit row, archive & delete from a
+  dedicated **Archived habits** manager (restore or
   permanently delete), plus **drag-to-reorder**, a **sort menu** (manual / next
   due / streak / name, shared with Today) and **duplicate habit**.
 - **Insights** — per-habit completion rate over 30 or 90 days, best weekday,

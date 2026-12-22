@@ -188,6 +188,23 @@ void main() {
       expect(store.load(id), isNull);
     });
 
+    test('finish past the target logs the target, not the overtime', () async {
+      final id = await runningHabit();
+
+      final result = await applyTimerAction(
+        db,
+        prefs,
+        action: kActionFinishTimer,
+        habitId: id,
+        // A device that slept through the target must not log the wall time.
+        now: start.add(const Duration(minutes: 40)),
+      );
+
+      expect(result.state, isNull);
+      expect((await habits.getCheckins(id)).single.amount, 10);
+      expect(store.load(id), isNull);
+    });
+
     test('pause freezes the session and returns it for re-show', () async {
       final id = await runningHabit();
 
