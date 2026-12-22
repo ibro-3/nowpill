@@ -86,7 +86,13 @@ void main() {
     }
     if (version >= 12) habit['stackedAfterUuid'] = 'stacked-habit-uuid';
     if (version >= 13) habit['healthMetric'] = HealthMetric.steps.index;
-    if (version >= 16) habit['timed'] = true;
+    if (version >= 16) {
+      // A timed goal is build-only, at-least and needs a target amount. The
+      // invariant is UI-enforced only: import never normalizes a payload.
+      habit['kind'] = HabitKind.build.index;
+      habit['goalMode'] = GoalMode.atLeast.index;
+      habit['timed'] = true;
+    }
 
     final tombstones = <Map<String, Object?>>[
       if (version >= 3)
@@ -229,12 +235,16 @@ void main() {
         version >= 2 ? FreezeMode.manual : FreezeMode.auto,
       );
       expect(habit.targetAmount, version >= 4 ? 8.0 : isNull);
-      expect(habit.kind, version >= 6 ? HabitKind.quit : HabitKind.build);
+      expect(
+        habit.kind,
+        version >= 6 && version < 16 ? HabitKind.quit : HabitKind.build,
+        reason: 'the v16 fixture is a timed habit, which is build-only',
+      );
       expect(habit.routineUuid, version >= 7 ? 'routine-uuid' : isNull);
       expect(habit.routineId, version >= 7 ? isNotNull : isNull);
       expect(
         habit.goalMode,
-        version >= 11 ? GoalMode.atMost : GoalMode.atLeast,
+        version >= 11 && version < 16 ? GoalMode.atMost : GoalMode.atLeast,
       );
       expect(habit.intervalDays, version >= 11 ? 3 : isNull);
       expect(habit.monthDay, version >= 11 ? 12 : isNull);

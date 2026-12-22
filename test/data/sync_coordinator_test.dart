@@ -244,7 +244,7 @@ void main() {
     final content = File('${dir.path}/nowpill-sync-devA.json')
         .readAsStringSync();
     final decoded = jsonDecode(content) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 15);
+    expect(decoded['schemaVersion'], 16);
     expect(decoded['deviceId'], 'devA');
   });
 }

@@ -3,6 +3,8 @@ library;
 
 import 'dart:convert';
 
+import 'schema_version.dart';
+
 /// Pure last-write-wins merge for cross-device sync (v0.3.0).
 ///
 /// Operates on normalized v3 envelope JSON (see `ExportEnvelope`): every row
@@ -410,7 +412,7 @@ SyncMergeResult mergeEnvelopes({
 
   return SyncMergeResult(
     envelope: {
-      'schemaVersion': 15,
+      'schemaVersion': kSchemaVersion,
       'exportedAt': now.toUtc().millisecondsSinceEpoch,
       'deviceId': deviceId,
       'data': data,

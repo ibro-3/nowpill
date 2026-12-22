@@ -186,6 +186,32 @@ void main() {
     );
   });
 
+  test('a merged v16 payload with null timed imports false', () async {
+    // kSyncRowKeys normalizes a column an older peer never had to null, so a
+    // merged v16 envelope can carry timed: null. It must import as false, not
+    // fail the non-nullable column.
+    final habits = HabitRepository(db);
+    await habits.create(
+      name: 'Focus',
+      color: 0xFF8B5CF6,
+      targetAmount: 25,
+      timed: true,
+    );
+    final envelope =
+        jsonDecode(await service.exportToString()) as Map<String, Object?>;
+    final data = envelope['data']! as Map<String, Object?>;
+    for (final row in data['habits']! as List<Object?>) {
+      (row as Map<String, Object?>)['timed'] = null;
+    }
+
+    final fresh = createTestDatabase();
+    addTearDown(fresh.close);
+    await ExportService(fresh).importFromString(jsonEncode(envelope));
+
+    final imported = await fresh.select(fresh.habits).get();
+    expect(imported.single.timed, isFalse);
+  });
+
   group('corrupt input is rejected without touching the database', () {
     /// A valid export of one habit + one check-in, so every corrupt variant
     /// starts from something the importer would otherwise accept.

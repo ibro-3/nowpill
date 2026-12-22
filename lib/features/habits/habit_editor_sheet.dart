@@ -251,7 +251,9 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         ? _goalMode
         : GoalMode.atLeast;
     // Timed goals only exist for build habits with a numeric, non-weekly goal
-    // judged at-least (targetAmount is then the duration in minutes).
+    // judged at-least (targetAmount is then the duration in minutes). This
+    // invariant is UI-enforced only: import/sync never normalize it, so
+    // consumers must guard.
     final timed =
         !isQuit &&
         targetAmount != null &&
@@ -657,30 +659,32 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ],
             if (canTime) ...[
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.timedGoal,
-                          style: theme.typography.baseline.titleMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.timedGoalHint,
-                          style: theme.typography.baseline.bodySmall.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+              // One merged node: the visible title, the hint and the switch's
+              // toggle state are announced together, so the label is not
+              // repeated and the switch is never an unlabeled toggle.
+              MergeSemantics(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.timedGoal,
+                            style: theme.typography.baseline.titleMedium,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.timedGoalHint,
+                            style: theme.typography.baseline.bodySmall.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Semantics(
-                    label: l10n.timedGoal,
-                    child: M3ESwitch(
+                    const SizedBox(width: 12),
+                    M3ESwitch(
                       key: const ValueKey('timed-goal'),
                       value: _timed,
                       onChanged: (value) => setState(() {
@@ -690,8 +694,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                         if (value) _goalMode = GoalMode.atLeast;
                       }),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 20),

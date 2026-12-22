@@ -1,3 +1,6 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -149,6 +152,38 @@ void main() {
     await tester.tap(find.text('Quit a habit').first);
     await tester.pump();
     expect(find.byKey(const ValueKey('timed-goal')), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('the timed switch announces its label once', (tester) async {
+    await pumpForm(tester);
+    await tester.enterText(find.byType(M3ETextField).at(2), '25');
+    await tester.pump();
+
+    var root = tester.getSemantics(find.byKey(const ValueKey('timed-goal')));
+    while (root.parent != null) {
+      root = root.parent!;
+    }
+    final labels = <String>[];
+    void visit(SemanticsNode node) {
+      if (node.label.isNotEmpty) labels.add(node.label);
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    visit(root);
+    expect(
+      labels.expand((label) => 'Timed goal'.allMatches(label)),
+      hasLength(1),
+      reason: 'the visible label and the switch must not announce it twice',
+    );
+    final data = tester
+        .getSemantics(find.byKey(const ValueKey('timed-goal')))
+        .getSemanticsData();
+    // One node owns both the label and the toggle state (off by default).
+    expect(data.flagsCollection.isToggled, Tristate.isFalse);
     await cleanup(tester);
   });
 

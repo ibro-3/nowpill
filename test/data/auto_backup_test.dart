@@ -32,7 +32,7 @@ void main() {
     clock: () => now,
   );
 
-  test('first run of the day writes a v15 snapshot', () async {
+  test('first run of the day writes a v16 snapshot', () async {
     await HabitRepository(db).create(name: 'Read', color: 1);
     final file = await service().runDailyBackup();
     expect(file, isNotNull);

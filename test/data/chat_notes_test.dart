@@ -83,7 +83,7 @@ void main() {
     });
   });
 
-  group('migration → v15', () {
+  group('migration from v14', () {
     test('adds audio_path and transcript and keeps notes', () async {
       final raw = sqlite3.openInMemory();
       raw.execute('PRAGMA user_version = 14');

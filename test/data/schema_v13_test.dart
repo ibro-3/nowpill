@@ -32,7 +32,7 @@ void main() {
     expect((await habits.getById(steps))!.healthMetric, HealthMetric.steps);
   });
 
-  test('export is v15 and a stripped v12 payload imports with null', () async {
+  test('export is v16 and a stripped v12 payload imports with null', () async {
     final service = ExportService(db);
     await habits.create(name: 'Read', color: 0xFF5B8DEF);
 

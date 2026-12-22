@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/csv_table.dart';
 import '../../domain/enums.dart';
+import '../../domain/schema_version.dart';
 import '../../domain/sync_merge.dart';
 import '../db/app_database.dart';
 
@@ -41,7 +42,7 @@ import '../db/app_database.dart';
 /// v2 adds the `freezes` list and per-habit `freezeMode`.
 /// v1 payloads still import: habits default to auto mode with no freezes;
 /// pre-v3 rows receive fresh uuids and derived timestamps.
-const int kExportSchemaVersion = 16;
+const int kExportSchemaVersion = kSchemaVersion;
 
 /// Oldest envelope version this build can import.
 const int kMinImportSchemaVersion = 1;
@@ -300,13 +301,15 @@ class ExportEnvelope {
             .toList();
       }
 
-      if (version < 16) {
-        // Pre-v16 habits have no timed goal flag (and a merged envelope may
-        // carry an explicit null): both import as a plain habit.
-        habitRows = habitRows
-            .map((h) => {...h, 'timed': h['timed'] ?? false})
-            .toList();
-      }
+      // `timed` is non-nullable with a false default. A pre-v16 payload omits
+      // it, and a merged v16 envelope can carry an explicit null for a column
+      // an older peer's row never had (kSyncRowKeys normalizes missing keys to
+      // null), so default it at every version. A wrong type still reaches
+      // Habit.fromJson and fails the import, and the timed *invariant* is not
+      // normalized here.
+      habitRows = habitRows
+          .map((h) => {...h, 'timed': h['timed'] ?? false})
+          .toList();
 
       return ExportEnvelope(
         schemaVersion: kExportSchemaVersion,

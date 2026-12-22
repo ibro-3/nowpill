@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/enums.dart';
+import '../../domain/schema_version.dart';
 import 'connection.dart';
 import 'converters.dart';
 import 'daos/chat_notes_dao.dart';
@@ -49,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => kSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
