@@ -60,6 +60,15 @@ enum HealthMetric {
 
   /// Active energy burned today (kcal).
   activeCalories,
+
+  /// Hours of sleep last night.
+  sleep,
+
+  /// Minutes of workout time today.
+  workoutMinutes,
+
+  /// Distance covered today (kilometres).
+  distance,
 }
 
 /// How a habit spends freeze tokens to bridge missed days.

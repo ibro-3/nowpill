@@ -632,9 +632,33 @@
   "@healthMetricActiveCalories": {
     "description": "Health auto check-in option: active energy burned"
   },
+  "healthMetricSleep": "Sleep (hours)",
+  "@healthMetricSleep": {
+    "description": "Health auto check-in option: hours of sleep"
+  },
+  "healthMetricWorkout": "Workout (minutes)",
+  "@healthMetricWorkout": {
+    "description": "Health auto check-in option: minutes of workout time"
+  },
+  "healthMetricDistance": "Distance (km)",
+  "@healthMetricDistance": {
+    "description": "Health auto check-in option: distance in kilometres"
+  },
   "healthMetricHint": "Checks the habit in when today's health total reaches the daily goal. Uses Android Health Connect or Apple Health, on-device only.",
   "@healthMetricHint": {
     "description": "Explains health auto check-in under the metric choices"
+  },
+  "healthMetricSleepHint": "Checks the habit in from today's sleep, in hours. Uses Android Health Connect or Apple Health, on-device only.",
+  "@healthMetricSleepHint": {
+    "description": "Explains sleep auto check-in under the metric choices"
+  },
+  "healthMetricWorkoutHint": "Checks the habit in from today's workout time, in minutes. Uses Android Health Connect or Apple Health, on-device only.",
+  "@healthMetricWorkoutHint": {
+    "description": "Explains workout auto check-in under the metric choices"
+  },
+  "healthMetricDistanceHint": "Checks the habit in from today's distance, in kilometres. Uses Android Health Connect or Apple Health, on-device only.",
+  "@healthMetricDistanceHint": {
+    "description": "Explains distance auto check-in under the metric choices"
   },
   "pomodoroCount": "{count} completed",
   "@pomodoroCount": {

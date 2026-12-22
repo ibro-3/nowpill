@@ -712,6 +712,9 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                     l10n.healthMetricActiveCalories,
                     HealthMetric.activeCalories,
                   ),
+                  (l10n.healthMetricSleep, HealthMetric.sleep),
+                  (l10n.healthMetricWorkout, HealthMetric.workoutMinutes),
+                  (l10n.healthMetricDistance, HealthMetric.distance),
                 ])
                   ChipHitArea(
                     onTap: () => setState(() => _healthMetric = value),
@@ -726,7 +729,12 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.healthMetricHint,
+              switch (_healthMetric) {
+                HealthMetric.sleep => l10n.healthMetricSleepHint,
+                HealthMetric.workoutMinutes => l10n.healthMetricWorkoutHint,
+                HealthMetric.distance => l10n.healthMetricDistanceHint,
+                _ => l10n.healthMetricHint,
+              },
               style: theme.typography.baseline.bodySmall.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

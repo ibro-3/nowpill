@@ -30,6 +30,28 @@ abstract class HealthService {
   Future<double?> readToday(HealthMetric metric);
 }
 
+/// The `health` plugin data type behind [metric].
+HealthDataType healthTypeFor(HealthMetric metric) => switch (metric) {
+  HealthMetric.steps => HealthDataType.STEPS,
+  HealthMetric.activeCalories => HealthDataType.ACTIVE_ENERGY_BURNED,
+  HealthMetric.sleep => HealthDataType.SLEEP_ASLEEP,
+  HealthMetric.workoutMinutes => HealthDataType.WORKOUT,
+  HealthMetric.distance => HealthDataType.DISTANCE_DELTA,
+};
+
+/// Converts a raw plugin total for [metric] into the unit its editor label
+/// uses.
+///
+/// Sleep and workout time are raw durations in milliseconds, distance in
+/// metres; steps and active calories are already in their display unit.
+double normalizeHealthValue(HealthMetric metric, double raw) =>
+    switch (metric) {
+      HealthMetric.sleep => raw / Duration.millisecondsPerHour,
+      HealthMetric.workoutMinutes => raw / Duration.millisecondsPerMinute,
+      HealthMetric.distance => raw / 1000,
+      HealthMetric.steps || HealthMetric.activeCalories => raw,
+    };
+
 /// The real implementation over the `health` plugin. Supported on Android
 /// (Health Connect) and iOS (HealthKit) only; other platforms report
 /// unsupported and all reads return null.
@@ -42,6 +64,9 @@ class PluginHealthService implements HealthService {
   static const List<HealthDataType> _types = [
     HealthDataType.STEPS,
     HealthDataType.ACTIVE_ENERGY_BURNED,
+    HealthDataType.SLEEP_ASLEEP,
+    HealthDataType.WORKOUT,
+    HealthDataType.DISTANCE_DELTA,
   ];
 
   bool get _platformSupported =>
@@ -75,7 +100,7 @@ class PluginHealthService implements HealthService {
       await _configure();
       final granted = await _health.hasPermissions(
         _types,
-        permissions: const [HealthDataAccess.READ, HealthDataAccess.READ],
+        permissions: List.filled(_types.length, HealthDataAccess.READ),
       );
       return granted ?? false;
     } catch (_) {
@@ -90,7 +115,7 @@ class PluginHealthService implements HealthService {
       await _configure();
       return await _health.requestAuthorization(
         _types,
-        permissions: const [HealthDataAccess.READ, HealthDataAccess.READ],
+        permissions: List.filled(_types.length, HealthDataAccess.READ),
       );
     } catch (_) {
       return false;
@@ -105,24 +130,28 @@ class PluginHealthService implements HealthService {
     final end = window.end;
     try {
       await _configure();
-      switch (metric) {
-        case HealthMetric.steps:
-          return (await _health.getTotalStepsInInterval(start, end)).toDouble();
-        case HealthMetric.activeCalories:
-          final points = await _health.getHealthDataFromTypes(
-            types: const [HealthDataType.ACTIVE_ENERGY_BURNED],
-            startTime: start,
-            endTime: end,
-          );
-          var total = 0.0;
-          for (final point in points) {
-            final value = point.value;
-            if (value is NumericHealthValue) {
-              total += value.numericValue.toDouble();
-            }
-          }
-          return total;
+      if (metric == HealthMetric.steps) {
+        return (await _health.getTotalStepsInInterval(start, end)).toDouble();
       }
+      final points = await _health.getHealthDataFromTypes(
+        types: [healthTypeFor(metric)],
+        startTime: start,
+        endTime: end,
+      );
+      var total = 0.0;
+      for (final point in points) {
+        final value = point.value;
+        total += switch (metric) {
+          // Sleep stages and workouts are time ranges: the raw total is
+          // their duration in milliseconds.
+          HealthMetric.sleep || HealthMetric.workoutMinutes =>
+            point.dateTo.difference(point.dateFrom).inMilliseconds.toDouble(),
+          // Everything else is a numeric sample in the metric's raw unit.
+          _ =>
+            value is NumericHealthValue ? value.numericValue.toDouble() : 0.0,
+        };
+      }
+      return normalizeHealthValue(metric, total);
     } catch (_) {
       return null;
     }

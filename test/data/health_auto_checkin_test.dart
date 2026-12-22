@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:health/health.dart';
 import 'package:nowpill/core/platform/health_service.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/health/health_auto_checkin_service.dart';
@@ -145,5 +146,96 @@ void main() {
 
     expect(await habits.getCheckins(id), isEmpty);
     expect(health.permissionRequests, 0);
+  });
+
+  test('checks in a sleep habit from hours of sleep', () async {
+    final id = await habits.create(
+      name: 'Sleep',
+      color: 0xFF2DD4A8,
+      targetAmount: 7,
+      healthMetric: HealthMetric.sleep,
+    );
+    health.values = {HealthMetric.sleep: 7.5};
+
+    await service().run();
+
+    final rows = await habits.getCheckins(id);
+    expect(rows.single.date, today);
+    expect(rows.single.amount, 7.5);
+  });
+
+  test('checks in a workout habit from workout minutes', () async {
+    final id = await habits.create(
+      name: 'Workout',
+      color: 0xFF2DD4A8,
+      targetAmount: 30,
+      healthMetric: HealthMetric.workoutMinutes,
+    );
+    health.values = {HealthMetric.workoutMinutes: 45};
+
+    await service().run();
+
+    final rows = await habits.getCheckins(id);
+    expect(rows.single.date, today);
+    expect(rows.single.amount, 45);
+  });
+
+  test('checks in a distance habit from kilometres', () async {
+    final id = await habits.create(
+      name: 'Run',
+      color: 0xFF2DD4A8,
+      targetAmount: 5,
+      healthMetric: HealthMetric.distance,
+    );
+    health.values = {HealthMetric.distance: 6.2};
+
+    await service().run();
+
+    final rows = await habits.getCheckins(id);
+    expect(rows.single.date, today);
+    expect(rows.single.amount, 6.2);
+  });
+
+  test('normalizeHealthValue converts raw plugin totals to display units', () {
+    // Sleep and workout durations arrive in milliseconds.
+    expect(normalizeHealthValue(HealthMetric.sleep, 7.5 * 3600 * 1000), 7.5);
+    expect(
+      normalizeHealthValue(HealthMetric.workoutMinutes, 45 * 60 * 1000),
+      45,
+    );
+    // Distance arrives in metres.
+    expect(normalizeHealthValue(HealthMetric.distance, 6200), 6.2);
+    // Steps and active calories need no conversion.
+    expect(normalizeHealthValue(HealthMetric.steps, 1500), 1500);
+    expect(normalizeHealthValue(HealthMetric.activeCalories, 320), 320);
+  });
+
+  test('healthTypeFor maps each metric to its plugin data type', () {
+    expect(healthTypeFor(HealthMetric.steps), HealthDataType.STEPS);
+    expect(
+      healthTypeFor(HealthMetric.activeCalories),
+      HealthDataType.ACTIVE_ENERGY_BURNED,
+    );
+    expect(healthTypeFor(HealthMetric.sleep), HealthDataType.SLEEP_ASLEEP);
+    expect(healthTypeFor(HealthMetric.workoutMinutes), HealthDataType.WORKOUT);
+    expect(healthTypeFor(HealthMetric.distance), HealthDataType.DISTANCE_DELTA);
+  });
+
+  test('new health metrics are appended after the stored ones', () {
+    // Stored as an integer index: the first two values must never move.
+    expect(HealthMetric.steps.index, 0);
+    expect(HealthMetric.activeCalories.index, 1);
+    expect(
+      HealthMetric.sleep.index,
+      greaterThan(HealthMetric.activeCalories.index),
+    );
+    expect(
+      HealthMetric.workoutMinutes.index,
+      greaterThan(HealthMetric.sleep.index),
+    );
+    expect(
+      HealthMetric.distance.index,
+      greaterThan(HealthMetric.workoutMinutes.index),
+    );
   });
 }

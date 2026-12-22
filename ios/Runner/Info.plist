@@ -48,11 +48,11 @@
 	     use (with passcode fallback). -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock your NowPill data.</string>
-	<!-- Opt-in health auto check-in: reads steps and active energy from
-	     HealthKit on-device only. The HealthKit capability/entitlement is
-	     added in Xcode on macOS. -->
+	<!-- Opt-in health auto check-in: reads steps, active energy, sleep,
+	     workouts and distance from HealthKit on-device only. [ENV] The
+	     HealthKit capability/entitlement is added in Xcode on macOS. -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>Read steps and active energy to check in habits you opt in to.</string>
+	<string>Read steps, active energy, sleep, workouts and distance to check in habits you opt in to.</string>
 	<!-- Voice memos (v0.40): record a note and transcribe it on device. -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>NowPill records voice notes you attach to your personal notes.</string>
