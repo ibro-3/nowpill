@@ -527,9 +527,7 @@ class ExportService {
               )
               .toCompanion(true);
         },
-        contentJson: (r) => _contentJson(
-          Map<String, Object?>.from(r.toJson())..remove('routineId'),
-        ),
+        contentJson: (r) => _contentJson(r.toJson()),
       );
       // Vacation periods are parents of scopes. Scopes use only stable uuids,
       // so no local-id remap is needed for either table.
@@ -679,9 +677,15 @@ class ExportService {
     return RawValuesInsertable<R>(columns);
   }
 
-  /// Row content without the device-private local id.
+  /// Row content without any device-private local id (`id` plus the
+  /// remapped parent links `habitId`, `routineId`). The stable `*Uuid`
+  /// counterparts stay compared, so a row remapped to this device's ids on
+  /// apply does not look perpetually changed.
   String _contentJson(Map<String, Object?> json) {
-    final copy = Map<String, Object?>.from(json)..remove('id');
+    final copy = Map<String, Object?>.from(json);
+    for (final key in kSyncDevicePrivateKeys) {
+      copy.remove(key);
+    }
     return jsonEncode(copy);
   }
 

@@ -266,6 +266,27 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     // means "leave it alone": the edit branch keeps the stored anchor, and a
     // new habit lets the repository stamp now.
     final createdAt = isQuit && _quitDate != null ? _quitDate!.toUtc() : null;
+    // Persist the effective displayed selection, not the raw picker state:
+    // a stored trigger that is no longer offered (archived, deleted, or self)
+    // displays as None above, so saving must clear the link instead of
+    // silently re-saving the hidden uuid. Eligibility is re-checked against
+    // the stored row (mirroring the picker's filter) rather than the
+    // possibly-still-loading options stream.
+    var stackedAfterUuid = _stackedAfterUuid;
+    if (stackedAfterUuid != null) {
+      Habit? trigger;
+      for (final h in await repo.getAll()) {
+        if (h.uuid == stackedAfterUuid) {
+          trigger = h;
+          break;
+        }
+      }
+      if (trigger == null ||
+          trigger.archivedAt != null ||
+          trigger.id == widget.habit?.id) {
+        stackedAfterUuid = null;
+      }
+    }
 
     int habitId;
     if (_isEdit) {
@@ -287,7 +308,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           endDate: Value(endDate),
           goalMode: goalMode,
           timed: timed,
-          stackedAfterUuid: Value(_stackedAfterUuid),
+          stackedAfterUuid: Value(stackedAfterUuid),
           healthMetric: Value(healthMetric),
           kind: kind,
           createdAt: createdAt ?? widget.habit!.createdAt,
@@ -312,7 +333,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         endDate: endDate,
         goalMode: goalMode,
         timed: timed,
-        stackedAfterUuid: _stackedAfterUuid,
+        stackedAfterUuid: stackedAfterUuid,
         healthMetric: healthMetric,
       );
     }

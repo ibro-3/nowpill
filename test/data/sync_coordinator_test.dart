@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +13,23 @@ import 'package:nowpill/data/sync/sync_folder.dart';
 
 /// Sentinel distinguishing "folder not passed" from an explicit null folder.
 const Object _defaultFolder = Object();
+
+/// Counts drift table-stream emissions after the initial value drains, to
+/// pin that a no-op sync cycle writes nothing at all.
+class _EmissionCounter<T> {
+  int emissions = 0;
+  StreamSubscription<T>? _sub;
+
+  Future<void> start(Stream<T> stream) async {
+    _sub = stream.listen((_) => emissions++);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    emissions = 0;
+  }
+
+  Future<void> stop() async {
+    await _sub?.cancel();
+  }
+}
 
 /// SyncCoordinator over real temp-dir IoSyncFolders: two simulated devices
 /// converge through the folder, deletes propagate, and the disabled /
@@ -82,7 +100,97 @@ void main() {
       aHabits.map((h) => h.uuid).toSet(),
       bHabits.map((h) => h.uuid).toSet(),
     );
+
+    // Second cycle is a no-op on both devices: local ids differ per device
+    // (B created its habit first, so A's check-in habitId differs there),
+    // and comparing those private ids would re-apply the merged state and
+    // rewrite rows every cycle forever. Files and table streams must be
+    // completely quiet.
+    final fileA = File('${dir.path}/nowpill-sync-devA.json');
+    final fileB = File('${dir.path}/nowpill-sync-devB.json');
+    final contentA = fileA.readAsStringSync();
+    final contentB = fileB.readAsStringSync();
+    final modifiedA = fileA.lastModifiedSync();
+    final modifiedB = fileB.lastModifiedSync();
+    final habitsCounterA = _EmissionCounter<List<Habit>>();
+    final checkinsCounterA = _EmissionCounter<List<HabitCheckin>>();
+    final checkinsCounterB = _EmissionCounter<List<HabitCheckin>>();
+    await habitsCounterA.start(habitsA.watchAll());
+    await checkinsCounterA.start(habitsA.watchAllCheckins());
+    await checkinsCounterB.start(habitsB.watchAllCheckins());
+    addTearDown(habitsCounterA.stop);
+    addTearDown(checkinsCounterA.stop);
+    addTearDown(checkinsCounterB.stop);
+
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    await a.sync.syncNow();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(fileA.readAsStringSync(), contentA);
+    expect(fileB.readAsStringSync(), contentB);
+    expect(fileA.lastModifiedSync(), modifiedA);
+    expect(fileB.lastModifiedSync(), modifiedB);
+    expect(
+      habitsCounterA.emissions,
+      0,
+      reason: 'A habits churned on no-op cycle',
+    );
+    expect(
+      checkinsCounterA.emissions,
+      0,
+      reason: 'A checkins churned on no-op cycle (private habitId compared)',
+    );
+    expect(
+      checkinsCounterB.emissions,
+      0,
+      reason: 'B checkins churned on no-op cycle (private habitId compared)',
+    );
   });
+
+  test(
+    'applyMerged with only private-id differences rewrites no child rows',
+    () async {
+      final a = device('devA');
+      final b = device('devB');
+      final habitsA = HabitRepository(a.db);
+      final habitsB = HabitRepository(b.db);
+
+      final idA = await habitsA.create(name: 'Meditate', color: 1);
+      await habitsA.checkIn(idA, '2026-11-20');
+      // B's own habit first, so the same logical habit/check-in carry
+      // different local ids (and habitId) on B than in A's envelope.
+      await habitsB.create(name: 'B habit', color: 2);
+      await a.sync.syncNow();
+      await b.sync.syncNow();
+      expect(await habitsB.getAllCheckins(), hasLength(1));
+
+      // Remove B's own habit up front (before counting): A's envelope does
+      // not contain it, so deleting it inside the counted apply would
+      // churn the check-ins table via cascade unrelated to this pin.
+      final dummyB = (await habitsB.getAll()).singleWhere(
+        (h) => h.name == 'B habit',
+      );
+      await habitsB.delete(dummyB.id);
+
+      final envA = (await a.export.collect()).toJson();
+      final counter = _EmissionCounter<List<HabitCheckin>>();
+      await counter.start(habitsB.watchAllCheckins());
+      addTearDown(counter.stop);
+
+      // Re-applying A's envelope (private ids differ, uuids/content equal)
+      // must not rewrite B's child rows.
+      await b.export.applyMerged(envA);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(
+        counter.emissions,
+        0,
+        reason: 'child rows rewritten over a private-id-only difference',
+      );
+      expect(await habitsB.getAllCheckins(), hasLength(1));
+    },
+  );
 
   test('remote delete propagates on the next cycle', () async {
     final a = device('devA');

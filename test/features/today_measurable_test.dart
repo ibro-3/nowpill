@@ -26,23 +26,36 @@ void main() {
     habits = HabitRepository(db);
   });
 
-  Widget wrap() {
+  Widget wrap({
+    Locale locale = const Locale('en'),
+    TextScaler textScaler = TextScaler.noScaling,
+  }) {
     return ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
+        locale: locale,
         theme: ThemeData(useMaterial3: true),
         localizationsDelegates: testLocalizationsDelegates,
         supportedLocales: testSupportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: child!,
+        ),
         home: M3ETheme(data: M3EThemeData.light(), child: const TodayScreen()),
       ),
     );
   }
 
-  Future<void> pumpScreen(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(420, 900);
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+    TextScaler textScaler = TextScaler.noScaling,
+    Size size = const Size(420, 900),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(wrap());
+    await tester.pumpWidget(wrap(locale: locale, textScaler: textScaler));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -324,4 +337,42 @@ void main() {
 
     await cleanup(tester);
   });
+
+  testWidgets(
+    'measurable tile at 320dp / 2x text / RTL does not overflow and keeps '
+    'the amount pill tappable at >=48dp',
+    (tester) async {
+      final id = await habits.create(
+        name: 'Water',
+        color: 0xFF00B4D8,
+        targetAmount: 8,
+      );
+      await habits.checkIn(id, formatDate(DateTime.now()), amount: 1);
+      await pumpScreen(
+        tester,
+        locale: const Locale('ar'),
+        textScaler: const TextScaler.linear(2.0),
+        size: const Size(320, 1200),
+      );
+
+      expect(tester.takeException(), isNull, reason: 'overflow at 320dp/2x');
+      expect(find.text('Water'), findsWidgets);
+      final pill = find.byKey(ValueKey('amount-pill-$id'));
+      expect(pill, findsOneWidget);
+      final size = tester.getSize(pill);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+
+      // The pill stays tappable in the narrow / large-text / RTL layout.
+      await tester.ensureVisible(pill);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(pill);
+      await settle(tester);
+      expect((await habits.getCheckins(id)).single.amount, 2);
+      expect(tester.takeException(), isNull);
+
+      await cleanup(tester);
+    },
+  );
 }

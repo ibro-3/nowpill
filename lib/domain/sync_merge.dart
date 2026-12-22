@@ -14,8 +14,8 @@ import 'schema_version.dart';
 ///
 /// Rules (all deterministic, independent of input order):
 ///  * Per uuid, the copy with the greatest `updatedAt` wins; ties break by a
-///    symmetric content hash (device-private `id` excluded) so every device
-///    picks the same winner and the merged state is a fixed point.
+///    symmetric content hash (device-private local ids excluded) so every
+///    device picks the same winner and the merged state is a fixed point.
 ///  * A tombstone kills its uuid when `deletedAt >= updatedAt` (at equal
 ///    timestamps the delete wins). A strictly newer row copy survives —
 ///    an edit after a delete resurrects the row on every device.
@@ -43,6 +43,14 @@ const List<String> kSyncChildTables = [
   'relapses',
   'vacationScopes',
 ];
+
+/// Row keys holding device-private local ids. The same logical row carries
+/// different local ids on every device (and parent links are remapped to
+/// each device's own ids on apply), so every content comparison must
+/// exclude these keys — comparing them makes each device see the other's
+/// copy as "changed" forever and re-apply on every cycle. The stable
+/// `*Uuid` counterparts remain compared.
+const Set<String> kSyncDevicePrivateKeys = {'id', 'habitId', 'routineId'};
 
 /// Parent-uuid field → parent table, per child table.
 const Map<String, Map<String, String>> kSyncParentRefs = {
@@ -262,8 +270,8 @@ SyncMergeResult mergeEnvelopes({
         if (current == null) {
           byUuid[uuid] = candidate;
         } else {
-          if (canonicalSyncJson(current.row) !=
-              canonicalSyncJson(candidate.row)) {
+          if (canonicalSyncRow(current.row) !=
+              canonicalSyncRow(candidate.row)) {
             conflicts++;
           }
           if (_compareCandidates(candidate, current) > 0) {
@@ -451,22 +459,26 @@ String _deviceIdOf(Map<String, Object?> tombstone) =>
 /// timestamps two devices hold the same uuid with different content, and a
 /// deviceId tiebreak would make each device prefer its own copy — they would
 /// swap winners every cycle and never converge. A content-only tiebreak gives
-/// every device the same winner, so the state is a fixed point. The local
-/// `id` is device-private and excluded (it differs across devices for the
-/// same logical row and must not sway the outcome).
+/// every device the same winner, so the state is a fixed point. Device-private
+/// local ids (and remapped parent links) are excluded: they differ across
+/// devices for the same logical row and must not sway the outcome.
 int _compareCandidates(_Candidate a, _Candidate b) {
   final byTime = a.updatedAt.compareTo(b.updatedAt);
   if (byTime != 0) return byTime;
   return canonicalSyncRow(a.row).compareTo(canonicalSyncRow(b.row));
 }
 
-/// Canonical content key for one row: sorted-key JSON with the
-/// device-private `id` removed. The sync coordinator reuses this encoder for
-/// change detection, so "equal content" means the same thing in the merge and
-/// in the coordinator, and a merged result that equals the local state is
-/// never re-applied.
+/// Canonical content key for one row: sorted-key JSON with every
+/// device-private local id removed (`id`, plus the remapped parent links
+/// `habitId` / `routineId`). The sync coordinator and export service reuse
+/// this encoder for change detection, so "equal content" means the same
+/// thing in the merge and on apply, and a merged result that equals the
+/// local state is never re-applied.
 String canonicalSyncRow(Map<String, Object?> row) {
-  final copy = Map<String, Object?>.from(row)..remove('id');
+  final copy = Map<String, Object?>.from(row);
+  for (final key in kSyncDevicePrivateKeys) {
+    copy.remove(key);
+  }
   return canonicalSyncJson(copy);
 }
 

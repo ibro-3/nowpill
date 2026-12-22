@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/features/habits/habit_providers.dart';
+import 'package:nowpill/features/today/selected_day.dart';
 import 'package:nowpill/features/today/today_screen.dart';
 
 import '../data/test_database.dart';
@@ -77,9 +79,9 @@ void main() {
     expect(pausedToday, contains(id));
   });
 
-  Widget wrap(Widget child) {
+  Widget wrap(Widget child, {List<Override> overrides = const []}) {
     return ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
       child: MaterialApp(
         theme: ThemeData(useMaterial3: true),
         localizationsDelegates: testLocalizationsDelegates,
@@ -137,4 +139,55 @@ void main() {
     expect(find.text('0/1'), findsWidgets);
     await cleanup(tester);
   });
+
+  testWidgets('skip is today-only: a past selected day offers no skip', (
+    tester,
+  ) async {
+    final past = dateOnly(DateTime.now()).subtract(const Duration(days: 1));
+    final habits = HabitRepository(db);
+    final id = await habits.create(
+      name: 'Meditate',
+      color: 0xFF2DD4A8,
+      createdAt: past.subtract(const Duration(days: 5)),
+    );
+
+    tester.view.physicalSize = const Size(420, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      wrap(
+        const TodayScreen(),
+        overrides: [
+          selectedDayProvider.overrideWith(() => _PinnedSelectedDay(past)),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // The habit still shows for the past day, but a left swipe must not
+    // neutralize the miss: skip is a today-only action.
+    expect(find.text('Meditate'), findsOneWidget);
+    await tester.drag(
+      find.byKey(Key('today-swipe-$id')),
+      const Offset(-500, 0),
+    );
+    await settle(tester);
+    await settle(tester);
+    expect(
+      await habits.getSkips(id),
+      isEmpty,
+      reason: 'a past day cannot be skipped',
+    );
+    await cleanup(tester);
+  });
+}
+
+class _PinnedSelectedDay extends SelectedDayNotifier {
+  _PinnedSelectedDay(this.day);
+
+  final DateTime day;
+
+  @override
+  DateTime? build() => dateOnly(day);
 }

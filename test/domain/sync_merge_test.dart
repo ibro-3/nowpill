@@ -801,4 +801,64 @@ void main() {
       );
     });
   });
+
+  group('device-private ids', () {
+    test('copies differing only in device-private ids are not a conflict', () {
+      // Same logical rows on two devices: local ids (and remapped parent
+      // links) differ, stable uuids and content are identical. Counting
+      // this as a conflict / letting private ids sway the tiebreak would
+      // make devices re-apply each other's copies forever.
+      Map<String, Object?> habitWithLinks(int id, int routineId) => {
+        ...habit('h2', 100),
+        'id': id,
+        'routineId': routineId,
+        'routineUuid': 'r1',
+        'stackedAfterUuid': 'h1',
+      };
+      Map<String, Object?> checkinWithLocal(int id, int habitId) => {
+        ...checkin('c1', 'h1', '2026-11-20', 100),
+        'id': id,
+        'habitId': habitId,
+      };
+      final routine = {
+        'id': 1,
+        'uuid': 'r1',
+        'updatedAt': 100,
+        'name': 'Morning',
+        'color': 1,
+        'sortOrder': 0,
+      };
+      final a = env(
+        'a',
+        data: {
+          'habits': [
+            {...habit('h1', 100), 'id': 1},
+            habitWithLinks(2, 5),
+          ],
+          'routines': [routine],
+          'checkins': [checkinWithLocal(1, 1)],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'habits': [
+            {...habit('h1', 100), 'id': 9},
+            habitWithLinks(8, 44),
+          ],
+          'routines': [
+            {...routine, 'id': 3},
+          ],
+          'checkins': [checkinWithLocal(6, 9)],
+        },
+      );
+
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      expect(r.stats.conflictsResolved, 0);
+      expect(rowsOf(r, 'checkins'), hasLength(1));
+      final h2 = rowsOf(r, 'habits').singleWhere((h) => h['uuid'] == 'h2');
+      expect(h2['routineUuid'], 'r1');
+      expect(h2['stackedAfterUuid'], 'h1');
+    });
+  });
 }
