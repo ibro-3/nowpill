@@ -1,10 +1,13 @@
-import 'dart:ui' show CheckedState;
+import 'dart:typed_data';
+import 'dart:ui' show CheckedState, Tristate;
 
+import 'package:archive/archive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nowpill/core/l10n/service_strings.dart';
 import 'package:nowpill/core/motion/shape_morph.dart';
 import 'package:nowpill/core/motion/shared_axis_switcher.dart';
 import 'package:nowpill/core/theme/app_identity.dart';
@@ -12,25 +15,91 @@ import 'package:nowpill/core/theme/app_surfaces.dart';
 import 'package:nowpill/core/widgets/app_icon_button.dart';
 import 'package:nowpill/core/widgets/soul_illustration.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/data/export/backup_service.dart';
+import 'package:nowpill/data/export/export_service.dart';
+import 'package:nowpill/data/notifications/notification_service.dart';
+import 'package:nowpill/data/notifications/stack_nudges.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
+import 'package:nowpill/data/timers/timer_alerts.dart';
+import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/domain/habit_timer_state.dart';
 import 'package:nowpill/domain/insights_engine.dart';
 import 'package:nowpill/features/habits/archived_habits_screen.dart';
+import 'package:nowpill/features/habits/habit_editor_sheet.dart';
+import 'package:nowpill/features/habits/widgets/habit_timer_sheet.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
 import 'package:nowpill/features/planner/planner_sheet.dart';
 import 'package:nowpill/features/runner/routine_runner_screen.dart';
 import 'package:nowpill/features/selection/selection_action_bar.dart';
+import 'package:nowpill/features/settings/settings_screen.dart';
 import 'package:nowpill/features/stats/stats_providers.dart';
+import 'package:nowpill/features/stats/widgets/mood_card.dart';
 import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/features/today/widgets/day_timeline.dart';
 import 'package:nowpill/features/today/widgets/day_wrap_up_sheet.dart';
 import 'package:nowpill/features/today/widgets/today_progress_ring.dart';
+import 'package:nowpill/l10n/generated/app_localizations.dart';
 import 'package:nowpill/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/test_database.dart';
 import '../helpers/test_localizations.dart';
+
+/// Swallows timer alert calls instead of touching the notification plugin.
+class _QuietTimerAlerts implements TimerAlerts {
+  @override
+  Future<void> showRunning(HabitTimerState state, String habitName) async {}
+
+  @override
+  Future<void> scheduleTargetAlarm(
+    HabitTimerState state,
+    String habitName,
+  ) async {}
+
+  @override
+  Future<void> cancel(int habitId) async {}
+}
+
+/// Records shown notifications instead of touching a platform plugin.
+class _RecordingNotifications extends NotificationService {
+  final List<(int id, String title, String body)> shown = [];
+
+  @override
+  Future<bool> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    shown.add((id, title, body));
+    return true;
+  }
+}
+
+/// Per-test nudge dedupe without SharedPreferences.
+class _MemoryLedger implements NudgeLedger {
+  final Map<int, String> _days = {};
+
+  @override
+  bool nudgedOn(int habitId, String dayKey) => _days[habitId] == dayKey;
+
+  @override
+  Future<void> markNudged(int habitId, String dayKey) async {
+    _days[habitId] = dayKey;
+  }
+}
+
+/// A [BackupService] whose picker returns in-memory bytes, so the restore
+/// confirmation can be driven without native file dialogs.
+class _FakeBackupService extends BackupService {
+  _FakeBackupService(super.export);
+
+  ({String name, Uint8List bytes})? picked;
+
+  @override
+  Future<({String name, Uint8List bytes})?> pickBackupFile() async => picked;
+}
 
 /// Screen-reader labels, tap targets, large-text layout, RTL smoke and
 /// role-pair contrast on the primary tabs and the v1.0 Phase 1–2 surfaces.
@@ -105,7 +174,14 @@ void main() {
     );
   }
 
-  Habit habit(int id, {String? name, DateTime? reminder}) => Habit(
+  Habit habit(
+    int id, {
+    String? name,
+    DateTime? reminder,
+    bool timed = false,
+    double? targetAmount,
+    HealthMetric? healthMetric,
+  }) => Habit(
     id: id,
     uuid: 'uuid-$id',
     updatedAt: DateTime(2026, 1, 1),
@@ -117,7 +193,9 @@ void main() {
     freezeMode: FreezeMode.auto,
     kind: HabitKind.build,
     goalMode: GoalMode.atLeast,
-    timed: false,
+    timed: timed,
+    targetAmount: targetAmount,
+    healthMetric: healthMetric,
     createdAt: DateTime(2026, 1, 1),
     sortOrder: 0,
   );
@@ -889,6 +967,341 @@ void main() {
         scroll: false,
       );
       expect(tester.takeException(), isNull);
+      await cleanup(tester);
+    });
+  });
+
+  // --- v0.70 surfaces --------------------------------------------------------
+
+  group('v0.70 surfaces', () {
+    /// Pumps one surface at a compact width with large text.
+    Future<void> pump(
+      WidgetTester tester,
+      Widget child, {
+      Size size = const Size(320, 800),
+      double textScale = 2,
+      TextDirection direction = TextDirection.ltr,
+      List<Override> overrides = const [],
+    }) async {
+      await tester.pumpWidget(
+        surface(
+          child,
+          size: size,
+          textScaler: TextScaler.linear(textScale),
+          direction: direction,
+          overrides: overrides,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    Habit timedHabit({int id = 1, String name = 'Focus'}) =>
+        habit(id, name: name, timed: true, targetAmount: 10);
+
+    List<Override> timerOverrides(AppDatabase db) => [
+      appDatabaseProvider.overrideWithValue(db),
+      timerAlertsProvider.overrideWithValue(_QuietTimerAlerts()),
+    ];
+
+    testWidgets('timer sheet is labelled, 48dp and fits 320dp at 2x', (
+      tester,
+    ) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      var now = DateTime(2026, 1, 1, 9);
+      await pump(
+        tester,
+        HabitTimerSheet(habit: timedHabit(), clock: () => now),
+        size: const Size(320, 640),
+        overrides: timerOverrides(db),
+      );
+
+      // The ring is one node: what it is, and how much time is left.
+      final ring = tester
+          .getSemantics(find.bySemanticsLabel('Focus timer'))
+          .getSemanticsData();
+      expect(ring.value, '10:00');
+      expect(tester, meetsGuideline(minTarget48));
+
+      await tester.tap(find.byKey(const ValueKey('timer-start')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Pause/resume is an icon-only control: its tooltip is the label.
+      expect(find.bySemanticsLabel('Pause timer'), findsOneWidget);
+      expect(tester, meetsGuideline(minTarget48));
+
+      // Finishing early asks first; the question is labelled and 48dp too.
+      now = now.add(const Duration(minutes: 3));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const ValueKey('timer-finish')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Finish early?'), findsOneWidget);
+      expect(find.text('Log 3 minutes?'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cancel'), findsWidgets);
+      expect(find.bySemanticsLabel('Finish'), findsWidgets);
+      expect(tester, meetsGuideline(minTarget48));
+
+      // Cancelling keeps the session running (the sheet stays).
+      await tester.tap(find.byKey(const ValueKey('timer-cancel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HabitTimerSheet), findsOneWidget);
+      expect(find.bySemanticsLabel('Pause timer'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await cleanup(tester);
+    });
+
+    testWidgets('timer sheet mirrors in RTL without overflow', (tester) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      await pump(
+        tester,
+        HabitTimerSheet(
+          habit: timedHabit(name: 'A very long habit name'),
+          clock: () => DateTime(2026, 1, 1, 9),
+        ),
+        size: const Size(320, 640),
+        direction: TextDirection.rtl,
+        overrides: timerOverrides(db),
+      );
+
+      expect(
+        Directionality.of(tester.element(find.byType(HabitTimerSheet))),
+        TextDirection.rtl,
+      );
+      expect(tester.takeException(), isNull);
+      await cleanup(tester);
+    });
+
+    MoodInsight moodInsight({int weeks = 30}) => MoodInsight(
+      days: 30,
+      average: 3.2,
+      buckets: const [
+        MoodBucketStat(minMood: 1, maxMood: 2, days: 10, done: 5, due: 10),
+        MoodBucketStat(minMood: 3, maxMood: 3, days: 10, done: 8, due: 10),
+        MoodBucketStat(minMood: 4, maxMood: 5, days: 10, done: 9, due: 10),
+      ],
+      trend: [
+        for (var i = 0; i < weeks; i++)
+          (
+            weekStart: formatDate(
+              DateTime(2026, 1, 5).add(Duration(days: 7 * i)),
+            ),
+            average: 3.0,
+          ),
+      ],
+    );
+
+    testWidgets('mood card is labelled and fits 320dp at 2x', (tester) async {
+      await pump(
+        tester,
+        const MoodCard(),
+        overrides: [moodInsightProvider.overrideWithValue(moodInsight())],
+      );
+
+      // Each band is one node carrying its label and the numbers behind it.
+      expect(find.byKey(const ValueKey('mood-trend')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Low mood (1-2): 50% (5/10)'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Okay mood (3): 80% (8/10)'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Good mood (4-5): 90% (9/10)'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('mood card mirrors in RTL', (tester) async {
+      await pump(
+        tester,
+        const MoodCard(),
+        direction: TextDirection.rtl,
+        overrides: [moodInsightProvider.overrideWithValue(moodInsight())],
+      );
+
+      expect(
+        Directionality.of(tester.element(find.byType(MoodCard))),
+        TextDirection.rtl,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'habit editor health rows and timed switch are labelled at 2x',
+      (tester) async {
+        final db = createTestDatabase();
+        dbHolder.add(db);
+        await pump(
+          tester,
+          HabitEditorForm(
+            habit: habit(
+              1,
+              name: 'Sleep',
+              targetAmount: 8,
+              timed: true,
+              healthMetric: HealthMetric.sleep,
+            ),
+          ),
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+        );
+
+        await tester.ensureVisible(find.byKey(const ValueKey('timed-goal')));
+        await tester.pump();
+        final timed = tester
+            .getSemantics(find.byKey(const ValueKey('timed-goal')))
+            .getSemanticsData();
+        // One merged node: label, hint and toggle state together.
+        expect(timed.label, contains('Timed goal'));
+        expect(timed.flagsCollection.isToggled, Tristate.isTrue);
+
+        await tester.ensureVisible(find.text('Sleep (hours)'));
+        await tester.pump();
+        // The v0.70 metric rows are all offered, and the chosen one is a
+        // checked filter chip with its own label.
+        for (final label in [
+          'Sleep (hours)',
+          'Workout (minutes)',
+          'Distance (km)',
+        ]) {
+          expect(find.text(label), findsOneWidget, reason: label);
+        }
+        expect(
+          tester
+              .getSemantics(find.text('Sleep (hours)'))
+              .getSemanticsData()
+              .flagsCollection
+              .isChecked,
+          CheckedState.isTrue,
+        );
+        expect(tester.takeException(), isNull);
+        await cleanup(tester);
+      },
+    );
+
+    testWidgets('zip restore confirm is labelled and 48dp at 320dp 2x', (
+      tester,
+    ) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      await HabitRepository(db).create(name: 'Kept', color: 0xFF2DD4A8);
+      final json = await ExportService(db).exportToString();
+      final zip = ZipEncoder().encodeBytes(
+        Archive()..addFile(ArchiveFile.string('backup.json', json)),
+      );
+      final backup = _FakeBackupService(ExportService(db))
+        ..picked = (name: 'nowpill-backup.zip', bytes: zip);
+
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            backupServiceProvider.overrideWith((ref) async => backup),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: M3ETheme(
+              data: M3EThemeData.light(),
+              child: const SettingsScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.scrollUntilVisible(find.text('Import'), 300);
+      await tester.ensureVisible(find.text('Import'));
+      await tester.pump();
+      await tester.tap(find.text('Import'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // A zip goes through the same replace-all confirmation as JSON, with
+      // the envelope's counts summarized first.
+      expect(find.text('Replace all data?'), findsOneWidget);
+      expect(find.textContaining('1 habits'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cancel'), findsWidgets);
+      expect(find.bySemanticsLabel('Replace'), findsWidgets);
+      for (final key in ['import-cancel', 'import-confirm']) {
+        final target = tester.getSize(find.byKey(ValueKey(key)));
+        expect(target.width, greaterThanOrEqualTo(48), reason: '$key width');
+        expect(target.height, greaterThanOrEqualTo(48), reason: '$key height');
+      }
+      expect(tester.takeException(), isNull);
+      await cleanup(tester);
+    });
+
+    testWidgets('stack nudge names both habits in every shipped locale', (
+      tester,
+    ) async {
+      final db = createTestDatabase();
+      dbHolder.add(db);
+      final habits = HabitRepository(db);
+      final now = DateTime(2026, 1, 5, 9);
+      final anchor = await habits.create(
+        name: 'Meditate',
+        color: 1,
+        reminderTime: DateTime(2026, 1, 5, 9),
+      );
+      final child = await habits.create(
+        name: 'Journal',
+        color: 1,
+        reminderTime: DateTime(2026, 1, 5, 9),
+        stackedAfterUuid: (await habits.getById(anchor))!.uuid,
+      );
+      await habits.checkIn(anchor, formatDate(now));
+      addTearDown(
+        () => ServiceStrings.updateFrom(
+          lookupAppLocalizations(const Locale('en')),
+        ),
+      );
+
+      String? englishBody;
+      for (final code in ['en', 'es', 'pt', 'ar']) {
+        final l10n = lookupAppLocalizations(Locale(code));
+        ServiceStrings.updateFrom(l10n);
+        final notifications = _RecordingNotifications();
+        await runStackNudges(
+          habits: habits,
+          notifications: notifications,
+          ledger: _MemoryLedger(),
+          now: now,
+        );
+
+        final (id, title, body) = notifications.shown.single;
+        expect(id, stackNudgeNotificationId(child));
+        // The announcement is the locale's ARB text, not a hard-coded
+        // English sentence: it names the finished anchor and the next habit.
+        expect(title, l10n.stackNudgeTitle);
+        expect(body, l10n.stackNudgeBody('Meditate', 'Journal'));
+        if (code == 'en') {
+          englishBody = body;
+        } else {
+          expect(
+            body,
+            isNot(englishBody),
+            reason: '$code falls back to English',
+          );
+        }
+      }
       await cleanup(tester);
     });
   });

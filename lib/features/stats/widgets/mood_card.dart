@@ -80,6 +80,8 @@ class _MoodTrend extends StatelessWidget {
 
   static const double _height = 32;
   static const double _minBar = 6;
+  static const double _maxBarWidth = 8;
+  static const double _maxGap = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -88,22 +90,35 @@ class _MoodTrend extends StatelessWidget {
       child: SizedBox(
         key: const ValueKey('mood-trend'),
         height: _height,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < trend.length; i++)
-              Container(
-                width: 8,
-                height: _minBar + trend[i].average / 5 * (_height - _minBar),
-                margin: const EdgeInsetsDirectional.only(end: 4),
-                decoration: BoxDecoration(
-                  color: i == trend.length - 1
-                      ? scheme.primary
-                      : scheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(AppShape.xsmall),
-                ),
-              ),
-          ],
+        // The bar count grows with the stats range (a year is ~53 weeks), so
+        // the slot width is derived from the card width instead of a fixed
+        // 8dp bar + 4dp gap that overflows on a 320dp phone.
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final slot = constraints.maxWidth / trend.length;
+            final gap = slot >= _maxBarWidth + _maxGap ? _maxGap : slot * 0.4;
+            final barWidth = (slot - gap).clamp(1.0, _maxBarWidth);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < trend.length; i++)
+                  Container(
+                    width: barWidth,
+                    height:
+                        _minBar + trend[i].average / 5 * (_height - _minBar),
+                    margin: EdgeInsetsDirectional.only(
+                      end: i == trend.length - 1 ? 0 : gap,
+                    ),
+                    decoration: BoxDecoration(
+                      color: i == trend.length - 1
+                          ? scheme.primary
+                          : scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(AppShape.xsmall),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -130,6 +145,9 @@ class _MoodBucketRow extends StatelessWidget {
     final value = percent == null ? '–' : '$percent%';
 
     return Semantics(
+      // Its own node so a screen reader can move band by band instead of
+      // hearing the whole card as one long label.
+      container: true,
       label: percent == null
           ? label
           : '$label: $percent% (${bucket.done}/${bucket.due})',
