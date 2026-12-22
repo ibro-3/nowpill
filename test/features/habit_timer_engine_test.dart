@@ -188,6 +188,23 @@ void main() {
       expect(alerts.canceled, contains(h.id));
     });
 
+    test('caps at the target when the clock is already past it', () async {
+      final h = await habit();
+      await notifier().start(h, start);
+
+      // A device sleep: the tick fires hours after the 10-minute target.
+      await notifier().finish(
+        h.id,
+        start.add(const Duration(hours: 2)),
+        logCheckin: true,
+      );
+
+      final rows = await habits.getCheckins(h.id);
+      expect(rows, hasLength(1));
+      expect(rows.single.amount, 10);
+      expect(store().load(h.id), isNull);
+    });
+
     test('never lowers an already logged amount', () async {
       final h = await habit();
       await habits.checkIn(h.id, dayKey, amount: 30);

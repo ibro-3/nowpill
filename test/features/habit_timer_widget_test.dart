@@ -283,6 +283,26 @@ void main() {
       await cleanup(tester);
     });
 
+    testWidgets('a tick long past the target caps at the target', (
+      tester,
+    ) async {
+      final habit = await timedHabit(target: 1);
+      await openSheet(tester, habit);
+      await tester.tap(find.text('Start timer'));
+      await settle(tester);
+
+      // Device sleep: the ticker fires hours after the target.
+      now = now.add(const Duration(hours: 2));
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
+      expect(find.byType(HabitTimerSheet), findsNothing);
+      final rows = await habits.getCheckins(habit.id);
+      expect(rows, hasLength(1));
+      expect(rows.single.amount, 1);
+      await cleanup(tester);
+    });
+
     testWidgets('finishing early asks first; cancel keeps it running', (
       tester,
     ) async {

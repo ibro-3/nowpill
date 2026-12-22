@@ -122,7 +122,13 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
       return;
     }
     if (logCheckin) {
-      await logTimerCheckin(_habits, session, session.loggedMinutesAt(now));
+      // Past the target, log the target, not the wall time: after a device
+      // sleep the ticker fires late and the gap is not evidence of overtime
+      // (reconcile and the notification's Done action cap the same way).
+      final minutes = session.finishedAt(now)
+          ? session.target.inMicroseconds / Duration.microsecondsPerMinute
+          : session.loggedMinutesAt(now);
+      await logTimerCheckin(_habits, session, minutes);
     }
     await store.clear(habitId);
     final next = {...state}..remove(habitId);
