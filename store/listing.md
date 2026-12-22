@@ -19,12 +19,20 @@ BUILD STREAKS THAT STICK
 • Measurable habits: set a numeric daily goal (8 glasses, 30 minutes…) and log
   it on Today with one amount pill — tap to add, long-press for exact entry.
   Only reaching 100% counts toward the streak.
+• Focus timers: a timed goal runs a countdown from Today or the habit page,
+  with pause, resume and finish.
+• Auto check-in from Health: let a habit check itself in from steps, sleep,
+  workouts, active calories or distance (Health Connect or Apple Health,
+  on-device only).
+• Habit stacking: chain a habit after another one and get a nudge when the
+  anchor is done.
 
 SEARCH ANYTHING
 • Global search across habits and personal notes — find anything in a tap.
 
 A TODAY SCREEN THAT CELEBRATES
 • Habits due today, a spring progress ring, and quit-habit clean-day streaks.
+• An Up next card that ranks the habit to do next.
 • Finish everything and enjoy a confetti celebration.
 • An evening wrap-up after 20:00 (optional) sums up your day, leaves one line
   for tomorrow-you, and previews what is next.
@@ -33,13 +41,16 @@ A TODAY SCREEN THAT CELEBRATES
 STAY ON TRACK
 • Reminders with exact alarms on Android (graceful fallback) and iOS.
 • Home-screen widgets: today's progress and your top streak, plus a “Today's
-  habits” list with one-tap check pills — no need to open the app.
+  habits” list with one-tap check pills — no need to open the app. They follow
+  your language and its text direction, including right-to-left.
 • Done / Snooze actions right on the reminder — check off a habit without
   opening the app.
 
 SEE YOUR PROGRESS
 • 30/90-day trend, weekly summary, and streak leaderboard.
 • Per-habit completion rates and best weekdays, plus routine comparisons.
+• A mood card: after a check-in, say how it felt, then see completion split by
+  mood band with a week-by-week mood trend.
 • Archived habits stay browsable — restore them or delete them for good.
 
 PRIVATE BY DESIGN
@@ -52,7 +63,8 @@ PRIVATE BY DESIGN
   memos that play back with an on-device transcript. Links you type become
   tappable, and everything is included in the same backups and optional folder
   sync as the rest of your data.
-• Versioned JSON export/import so your data is always yours.
+• Versioned JSON export/import (zipped, voice memos included) so your data is
+  always yours.
 • Automatic daily backups (last 7 kept) with one-tap restore.
 • Optional folder sync: keep devices in step through a folder you choose
   (Syncthing, Dropbox, iCloud Drive…). No
@@ -88,18 +100,16 @@ GitHub-build-only feature.
 Full policy + Play data-safety answers: `store/privacy-policy.md`.
 
 ## Screenshots
-The README/store captures predate v0.50 and must be recaptured before the
-next upload. The headless capture tool is
-`flutter test tool/screenshots/capture_test.dart`; its capture path needs a
-refresh first.
+Recaptured as of v0.70 with the headless capture tool:
+`flutter test tool/screenshots/capture_test.dart` writes light/dark PNGs to
+`doc/screenshots/1.0/`, and `python3 tool/compose_screenshots.py` composes the
+README splits plus the Play set.
 
-Raw phone captures (1080×2400) from the Android emulator live in
-`store/screenshots/`. **Play-ready variants** (24-bit PNG, no alpha, 2:1 max aspect, padded to
-1080×2160, originals untouched) live in `store/screenshots-play/`: the core
-screens plus feature highlights (routines, scoped vacation, quit habits,
-and the launcher widgets). Re-verify in Play Console; Play recommends
-1080×1920. The older README captures live in `doc/screenshots/` as
-diagonal light/dark splits (`*-split.png`).
+**Play-ready phone screenshots** (1080×2160, 2:1, no alpha) live in
+`store/screenshots-play/`: Today, Habits, habit detail, Stats, the mood card,
+the focus timer, "To me", and Search. Re-verify in Play Console. The iOS App
+Store screenshots still need a Mac, and the launcher-widget capture needs a
+device pass. `store/screenshots/` keeps the older 1080×2400 device captures.
 
 ## Play assets
 - **App icon 512×512 (32-bit PNG with alpha, ≤1 MB):** `store/play-icon-512.png`.

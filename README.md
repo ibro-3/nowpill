@@ -182,6 +182,7 @@ flutter analyze
 dart format --output=none --set-exit-if-changed lib test integration_test test_driver tool
 flutter test                              # unit + widget tests
 flutter test tool/screenshots/capture_test.dart  # regenerate (writes doc/screenshots/1.0)
+python3 tool/compose_screenshots.py        # README splits + Play phone screenshots
 
 # Android emulator (perf suite needs --no-dds):
 flutter drive --no-dds --driver=test_driver/integration_test.dart \
@@ -236,10 +237,10 @@ past day automatically refunds any freeze it would have consumed.
   step through a folder you choose — no server. A hosted sync service is not
   offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
-  Play data-safety answers, phone screenshots); the README images for Today,
-  Habits and Stats are recaptured as of v0.60, while Chat/Settings and the
-  store screenshots still predate v0.50 and need a device recapture before the
-  next upload.
+  Play data-safety answers, phone screenshots); the README images and the Play
+  phone screenshots are recaptured as of v0.70 from the headless capture tool
+  (`tool/screenshots/`), while the iOS App Store shots and the launcher-widget
+  capture still need a device pass.
 - The translator backlog is in `doc/translations/`; regenerate it with
   `python3 tool/translation_report.py` after editing an ARB.
 - The iOS home-screen widget ships as WidgetKit sources + integration steps in

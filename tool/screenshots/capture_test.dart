@@ -3,7 +3,10 @@
 // Run with:
 //   flutter test tool/screenshots/capture_test.dart
 // PNGs land in doc/screenshots/1.0/ (light and dark for Today, Habits list,
-// Habits grid, Stats, the evening wrap-up and the milestone ceremony).
+// Habits grid, habit detail + year heatmap, Stats, the Stats mood card, Chat,
+// Search, Settings, the timer sheet, the evening wrap-up and the milestone
+// ceremony). tool/compose_screenshots.py turns the light/dark pairs into the
+// README splits and the Play screenshots.
 //
 // This lives outside test/ on purpose: it renders whole screens with the real
 // fonts and writes files, which is slower than the unit suite and has no
@@ -11,6 +14,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -26,14 +30,21 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/repositories/providers.dart';
+import 'package:nowpill/data/timers/timer_session_store.dart';
+import 'package:nowpill/data/updates/update_coordinator.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/domain/habit_timer_state.dart';
 import 'package:nowpill/features/habits/habit_providers.dart';
 import 'package:nowpill/features/habits/widgets/habit_grid_row.dart';
 import 'package:nowpill/features/habits/widgets/milestone_ceremony.dart';
+import 'package:nowpill/features/settings/settings_screen.dart';
+import 'package:nowpill/features/shell/feature_placeholders.dart';
 import 'package:nowpill/features/stats/stats_screen.dart';
+import 'package:nowpill/features/stats/widgets/mood_card.dart';
 import 'package:nowpill/features/today/today_providers.dart';
 import 'package:nowpill/main.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _output = 'doc/screenshots/1.0';
@@ -78,6 +89,23 @@ String _flutterRoot() {
 
 Future<ByteData> _bytes(File file) async =>
     ByteData.sublistView(await file.readAsBytes());
+
+/// The release these 1.0 captures ship with.
+///
+/// pubspec.yaml is still on the previous version while this runs (the cycle's
+/// bump is a later task), so reading it would bake a stale version into the
+/// store assets. Update this with the next 1.0 capture refresh.
+const _releaseVersion = '0.70.0';
+const _releaseBuild = '32';
+
+/// App metadata for the Settings capture: without the platform plugin the app
+/// would show "Version 0.0.0".
+PackageInfo _packageInfo() => PackageInfo(
+  appName: 'NowPill',
+  packageName: 'app.nowpill',
+  version: _releaseVersion,
+  buildNumber: _releaseBuild,
+);
 
 /// Pumps a few bounded frames. The app keeps ambient animations running, so
 /// `pumpAndSettle` can time out; this lets springs finish without waiting for
@@ -150,10 +178,15 @@ Future<AppDatabase> _seed() async {
   await habits.setHabitRoutine(stretch, routine);
   await habits.archive(journal);
 
-  // 30 days of history with a couple of realistic gaps.
+  // 30 days of history with a couple of realistic gaps. Mood rides on the
+  // water check-ins so the Stats mood card has a real split and trend.
+  const moods = [4, 3, 5, 2, 4, 1, 5, 3];
   for (var i = 29; i >= 1; i--) {
     final date = formatDate(today.subtract(Duration(days: i)));
-    if (i % 7 != 3) await habits.checkIn(water, date);
+    if (i % 7 != 3) {
+      await habits.checkIn(water, date);
+      await habits.setCheckinMood(water, date, moods[i % moods.length]);
+    }
     if (i % 4 != 0) {
       await habits.checkIn(read, date, amount: i.isEven ? 20 : 12);
     }
@@ -211,6 +244,7 @@ void main() {
     required String theme,
     required AppDatabase db,
     List<Override> overrides = const [],
+    Map<String, Object> extraPrefs = const {},
   }) async {
     tester.view.physicalSize = _logicalSize * _pixelRatio;
     tester.view.devicePixelRatio = _pixelRatio;
@@ -223,11 +257,16 @@ void main() {
       'settings.dynamicColor': false,
       'settings.themeMode': theme,
       'settings.localeCode': 'en',
+      ...extraPrefs,
     });
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          packageInfoProvider.overrideWith((ref) async => _packageInfo()),
+          ...overrides,
+        ],
         child: const RepaintBoundary(key: _boundaryKey, child: NowPillApp()),
       ),
     );
@@ -279,6 +318,17 @@ void main() {
     expect(find.byType(HabitGridRow), findsWidgets);
     await capture(tester, 'habits-grid-$theme');
 
+    // Habit detail and its year heatmap, opened from the grid row.
+    await tester.tap(find.text('Read 20 pages').first);
+    await _settle(tester);
+    expect(find.text('Month'), findsWidgets);
+    await capture(tester, 'habit-detail-$theme');
+    await tester.tap(find.text('Year').first);
+    await _settle(tester);
+    await capture(tester, 'habit-year-$theme');
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await _settle(tester);
+
     await tester.tap(find.text('Stats').last);
     await _settle(tester);
     // The leaderboard card can sit below the phone viewport in a lazy list;
@@ -286,6 +336,94 @@ void main() {
     expect(find.byType(StatsScreen), findsOneWidget);
     await capture(tester, 'stats-$theme');
 
+    // The mood card is below the fold; scroll it into view so the capture
+    // proves the new card renders with data instead of only the hero.
+    final statsScroll = find
+        .descendant(
+          of: find.byType(StatsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byType(MoodCard),
+      400,
+      scrollable: statsScroll,
+    );
+    await _settle(tester);
+    await capture(tester, 'stats-mood-$theme');
+
+    await tester.tap(find.text('To me').last);
+    await _settle(tester);
+    await capture(tester, 'chat-$theme');
+
+    await tester.tap(find.byType(SearchAction).first);
+    await _settle(tester);
+    await tester.enterText(find.byType(EditableText), 'read');
+    await _settle(tester);
+    await capture(tester, 'search-$theme');
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await _settle(tester);
+
+    await tester.tap(find.byType(SettingsAction).first);
+    await _settle(tester);
+    await capture(tester, 'settings-$theme');
+
+    // The data section (backup health, restore) sits far down the settings list.
+    final settingsScroll = find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('backup-health')),
+      400,
+      scrollable: settingsScroll,
+    );
+    // The row lands right under the app bar; nudge back so the data card and
+    // the sync section are both framed.
+    await tester.drag(settingsScroll, const Offset(0, 160));
+    await _settle(tester);
+    await capture(tester, 'settings-data-$theme');
+
+    await disposeApp(tester, db);
+  }
+
+  Future<void> captureTimer(WidgetTester tester, String theme) async {
+    final db = await _seed();
+    final habits = HabitRepository(db);
+    final focus = await habits.create(
+      name: 'Deep work',
+      color: 0xFF5B8DEF,
+      iconKey: 'work',
+      targetAmount: 25,
+      timed: true,
+      sortOrder: 6,
+    );
+    final now = DateTime.now();
+    // A session started a few minutes ago so the sheet shows a real ring
+    // instead of a zeroed clock.
+    final session = HabitTimerState(
+      habitId: focus,
+      dayKey: formatDate(now),
+      target: const Duration(minutes: 25),
+      startedAt: now.subtract(const Duration(minutes: 7, seconds: 20)),
+      running: true,
+    );
+    await pumpApp(
+      tester,
+      theme: theme,
+      db: db,
+      extraPrefs: {
+        '${TimerSessionStore.prefix}$focus': jsonEncode(session.toJson()),
+      },
+    );
+    final timerButton = find.byKey(ValueKey('habit-timer-$focus'));
+    await tester.ensureVisible(timerButton);
+    await tester.tap(timerButton);
+    await _settle(tester);
+    expect(find.text('Deep work'), findsWidgets);
+    await capture(tester, 'timer-$theme');
     await disposeApp(tester, db);
   }
 
@@ -323,6 +461,10 @@ void main() {
   for (final theme in ['light', 'dark']) {
     testWidgets('main tabs ($theme)', (tester) async {
       await captureTabSet(tester, theme);
+    });
+
+    testWidgets('timer sheet ($theme)', (tester) async {
+      await captureTimer(tester, theme);
     });
 
     testWidgets('evening wrap-up ($theme)', (tester) async {

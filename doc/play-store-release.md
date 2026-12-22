@@ -29,11 +29,11 @@ NowPill `app.nowpill`, app label `NowPill`. Build with **Flutter 3.50.1
   not change any data-safety answer (App info and performance → not collected).
 - **Store assets:** `store/listing.md`, `store/play-icon-512.png` (512 PNG +
   alpha), `store/feature-graphic-1024x500.png`, `store/screenshots-play/`.
-- **Screenshots:** the README/store captures predate v0.50 and must be
-  recaptured before the next upload. The headless capture tool is
-  `tool/screenshots/capture_test.dart` (fonts load from the repo and the
-  Flutter SDK; no display or emulator needed), but its capture path needs a
-  refresh first.
+- **Screenshots:** recaptured as of v0.70 with the headless capture tool
+  (`tool/screenshots/capture_test.dart`; fonts load from the repo and the
+  Flutter SDK, no display or emulator needed) and composed with
+  `tool/compose_screenshots.py`. The iOS App Store shots and the
+  launcher-widget capture still need a device pass.
 - **Desktop-style shortcuts:** keyboard shortcuts (Ctrl/⌘ + 1–4, K, /,
   g-chords, Alt+Home) live in `lib/core/widgets/app_shortcuts.dart` with the
   Ctrl/⌘ + / help overlay.
