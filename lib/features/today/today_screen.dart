@@ -32,6 +32,7 @@ import '../habits/habit_providers.dart';
 import '../habits/mood_sheet.dart';
 import '../habits/relapse_sheet.dart';
 import '../habits/widgets/habit_card.dart';
+import '../habits/widgets/habit_timer_sheet.dart';
 import '../habits/widgets/habit_week_strip.dart';
 import '../habits/widgets/milestone_ceremony.dart';
 import '../shell/feature_placeholders.dart';
@@ -507,6 +508,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         onLongPress: interactive && item.checkedToday
             ? () => _pickMood(item)
             : null,
+        clock: widget.clock,
       ),
     );
   }
@@ -1104,6 +1106,7 @@ class _TodayHabitTile extends StatelessWidget {
     required this.onCompleteGoal,
     required this.onOpenEntry,
     this.onLongPress,
+    this.clock,
     super.key,
   });
 
@@ -1125,6 +1128,10 @@ class _TodayHabitTile extends StatelessWidget {
 
   /// Long-press (mood on a checked day); null when not applicable.
   final VoidCallback? onLongPress;
+
+  /// Test clock handed to the timer sheet; production passes null so the
+  /// sheet reads the wall clock.
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context) {
@@ -1275,6 +1282,10 @@ class _TodayHabitTile extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (interactive && HabitTimerButton.appliesTo(habit)) ...[
+                    const SizedBox(width: 4),
+                    HabitTimerButton(habit: habit, clock: clock),
+                  ],
                   const SizedBox(width: 12),
                   trailing,
                 ],

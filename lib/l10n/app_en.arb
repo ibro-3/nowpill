@@ -570,6 +570,36 @@
   "@timerReset": {
     "description": "Reset button tooltip for the focus timer"
   },
+  "timerResume": "Resume timer",
+  "@timerResume": {
+    "description": "Play button tooltip for a paused habit timer"
+  },
+  "timerFinish": "Finish",
+  "@timerFinish": {
+    "description": "Button that ends the habit timer and logs the elapsed minutes"
+  },
+  "timerMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@timerMinutes": {
+    "description": "A duration in whole minutes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timerPartialTitle": "Finish early?",
+  "@timerPartialTitle": {
+    "description": "Title of the confirmation shown when finishing a habit timer before its goal"
+  },
+  "timerPartialBody": "Log {minutes}?",
+  "@timerPartialBody": {
+    "description": "Asks whether to log the elapsed time and finish the timer, or keep it running",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "healthAutoCheckin": "Auto check-in from Health",
   "@healthAutoCheckin": {
     "description": "Editor section for opting a habit into health-data check-ins"

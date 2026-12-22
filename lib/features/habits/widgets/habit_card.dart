@@ -13,6 +13,7 @@ import '../../../domain/enums.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../habit_icons.dart';
 import '../habit_providers.dart';
+import 'habit_timer_sheet.dart';
 import 'habit_week_strip.dart';
 
 /// A habit row: icon, name, schedule hint, streak odometer, token count, and
@@ -209,6 +210,10 @@ class HabitCard extends ConsumerWidget {
                     ),
                   ],
                 ] else ...[
+                  if (HabitTimerButton.appliesTo(habit)) ...[
+                    const SizedBox(width: 4),
+                    HabitTimerButton(habit: habit),
+                  ],
                   const SizedBox(width: 12),
                   CheckPill(
                     checked: checkedToday,

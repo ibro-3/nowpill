@@ -22,6 +22,7 @@ import 'habit_providers.dart';
 import 'relapse_sheet.dart';
 import 'widgets/habit_heatmap.dart';
 import 'widgets/habit_insights_card.dart';
+import 'widgets/habit_timer_sheet.dart';
 import 'widgets/token_wallet.dart';
 import 'widgets/year_heatmap.dart';
 
@@ -345,6 +346,7 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
         actions: [
+          if (HabitTimerButton.appliesTo(habit)) HabitTimerButton(habit: habit),
           AppIconButton(
             key: const ValueKey('duplicate-habit'),
             variant: M3EIconButtonVariant.standard,
