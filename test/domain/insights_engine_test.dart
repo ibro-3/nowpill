@@ -279,6 +279,90 @@ void main() {
     });
   });
 
+  group('mood insights', () {
+    MoodDay moodDay(String date, int mood, {int done = 0, int due = 1}) =>
+        MoodDay(date: parseDate(date), mood: mood, done: done, due: due);
+
+    test('buckets moods 1-2, 3 and 4-5 with a done/due rate each', () {
+      final insight = buildMoodInsight([
+        moodDay('2026-11-23', 1, done: 1, due: 2),
+        moodDay('2026-11-24', 2, done: 0, due: 1),
+        moodDay('2026-11-25', 3, done: 2, due: 2),
+        moodDay('2026-11-30', 4, done: 3, due: 4),
+        moodDay('2026-12-01', 5, done: 1, due: 1),
+      ]);
+
+      expect(insight.days, 5);
+      expect(insight.hasEnoughData, isTrue);
+      expect(insight.average, closeTo(3, 1e-9));
+      expect(insight.buckets, hasLength(3));
+
+      final low = insight.buckets[0];
+      expect(low.minMood, 1);
+      expect(low.maxMood, 2);
+      expect(low.days, 2);
+      expect(low.done, 1);
+      expect(low.due, 3);
+      expect(low.rate, closeTo(1 / 3, 1e-9));
+
+      final mid = insight.buckets[1];
+      expect(mid.days, 1);
+      expect(mid.rate, 1.0);
+
+      final high = insight.buckets[2];
+      expect(high.minMood, 4);
+      expect(high.maxMood, 5);
+      expect(high.days, 2);
+      expect(high.done, 4);
+      expect(high.due, 5);
+      expect(high.rate, 0.8);
+    });
+
+    test('a bucket without due days has no rate', () {
+      final insight = buildMoodInsight([
+        moodDay('2026-11-23', 3, done: 0, due: 0),
+        moodDay('2026-11-24', 3, done: 1, due: 1),
+      ]);
+      expect(insight.buckets[1].due, 1);
+      expect(insight.buckets[1].rate, 1.0);
+      // No low or high mood days: no due days, so no rate claim either way.
+      expect(insight.buckets[0].due, 0);
+      expect(insight.buckets[0].rate, isNull);
+      expect(insight.buckets[2].rate, isNull);
+    });
+
+    test('fewer than minimumDays mood days is not enough data', () {
+      final days = [
+        for (var i = 0; i < 4; i++) moodDay('2026-11-2${i + 1}', 3),
+      ];
+      expect(buildMoodInsight(days).hasEnoughData, isFalse);
+      expect(buildMoodInsight(days, minimumDays: 4).hasEnoughData, isTrue);
+    });
+
+    test('the trend averages mood per ISO week, oldest first', () {
+      final insight = buildMoodInsight([
+        // Sunday 2026-11-29 still belongs to the week of Monday 11-23.
+        moodDay('2026-11-29', 2),
+        moodDay('2026-11-23', 4),
+        moodDay('2026-11-30', 5),
+      ]);
+
+      expect(insight.trend, hasLength(2));
+      expect(insight.trend[0].weekStart, '2026-11-23');
+      expect(insight.trend[0].average, closeTo(3, 1e-9));
+      expect(insight.trend[1].weekStart, '2026-11-30');
+      expect(insight.trend[1].average, closeTo(5, 1e-9));
+    });
+
+    test('no mood days averages to null', () {
+      final insight = buildMoodInsight(const []);
+      expect(insight.days, 0);
+      expect(insight.average, isNull);
+      expect(insight.hasEnoughData, isFalse);
+      expect(insight.trend, isEmpty);
+    });
+  });
+
   group('weekday aggregation', () {
     test('a day-based insight exposes tracked/completed per weekday', () {
       // Nov 25 2026 is a Wednesday; the last 10 days are Nov 16 … 25.

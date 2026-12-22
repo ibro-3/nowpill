@@ -18,6 +18,7 @@ import '../shell/feature_placeholders.dart';
 import '../today/widgets/today_progress_ring.dart';
 import 'stats_providers.dart';
 import 'widgets/habit_completion_list.dart';
+import 'widgets/mood_card.dart';
 import 'widgets/routine_comparison.dart';
 import 'widgets/streak_leaderboard.dart';
 import 'widgets/streak_risk_card.dart';
@@ -164,6 +165,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           key: const ValueKey('stats-entrance-weekday'),
           index: 2,
           child: WeekdayBreakdownCard(stats: weekdayStats),
+        ),
+        const SizedBox(height: 16),
+        const SpringEntrance(
+          key: ValueKey('stats-entrance-mood'),
+          index: 3,
+          child: MoodCard(),
         ),
       ],
     ];

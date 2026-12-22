@@ -311,3 +311,73 @@ final yearActivityProvider = Provider<List<YearActivityWeek>>((ref) {
     dueByDay: dueByDay,
   );
 });
+
+/// How completion splits across mood bands over the current Stats range.
+///
+/// One [MoodDay] per day with a mood-carrying check-in (the day's mood is the
+/// mean of the recorded moods, rounded): [MoodDay.done] is that day's
+/// check-ins and [MoodDay.due] the active, non-quit habits scheduled that day
+/// minus neutral days. Mood is only recorded on check-in days, so unchecked
+/// days cannot contribute.
+final moodInsightProvider = Provider<MoodInsight>((ref) {
+  final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
+  final checkins =
+      ref.watch(allCheckinsProvider).loggedValue ?? const <HabitCheckin>[];
+  final range = ref.watch(statsRangeProvider);
+  final today = dateOnly(ref.watch(nowProvider));
+  final windowStart = DateTime(
+    today.year,
+    today.month,
+    today.day - (range.days - 1),
+  );
+  final windowStartKey = formatDate(windowStart);
+  final todayKey = formatDate(today);
+  final activeIds = {for (final habit in habits) habit.id};
+
+  final doneByDay = <String, int>{};
+  final moodsByDay = <String, List<int>>{};
+  for (final checkin in checkins) {
+    if (!activeIds.contains(checkin.habitId)) continue;
+    if (checkin.date.compareTo(windowStartKey) < 0 ||
+        checkin.date.compareTo(todayKey) > 0) {
+      continue;
+    }
+    doneByDay[checkin.date] = (doneByDay[checkin.date] ?? 0) + 1;
+    final mood = checkin.mood;
+    if (mood != null) (moodsByDay[checkin.date] ??= <int>[]).add(mood);
+  }
+
+  final dueByDay = <String, int>{};
+  for (final habit in habits) {
+    if (habit.kind == HabitKind.quit) continue;
+    final schedule = habit.schedule;
+    final neutral = ref.watch(
+      neutralDaysProvider((
+        start: habit.createdAt.toLocal(),
+        habitUuid: habit.uuid,
+        routineUuid: habit.routineUuid,
+      )),
+    );
+    var day = dateOnly(habit.createdAt.toLocal());
+    if (day.isBefore(windowStart)) day = windowStart;
+    for (; !day.isAfter(today); day = nextDay(day)) {
+      if (!schedule.isDueOn(day)) continue;
+      final key = formatDate(day);
+      if (neutral.contains(key)) continue;
+      dueByDay[key] = (dueByDay[key] ?? 0) + 1;
+    }
+  }
+
+  final moodDays = <MoodDay>[
+    for (final entry in moodsByDay.entries)
+      MoodDay(
+        date: parseDate(entry.key),
+        mood: (entry.value.reduce((a, b) => a + b) / entry.value.length)
+            .round(),
+        done: doneByDay[entry.key] ?? 0,
+        due: dueByDay[entry.key] ?? 0,
+      ),
+  ];
+  moodDays.sort((a, b) => a.date.compareTo(b.date));
+  return buildMoodInsight(moodDays);
+});

@@ -909,6 +909,39 @@
   "@statsWeekdayBreakdown": {
     "description": "Stats chart title: completion grouped by day of week"
   },
+  "statsMood": "Mood & completion",
+  "@statsMood": {
+    "description": "Stats card title: how completion splits across recorded mood levels"
+  },
+  "statsMoodLow": "Low mood (1-2)",
+  "@statsMoodLow": {
+    "description": "Mood band row label for the lowest moods (1-2 of 5)"
+  },
+  "statsMoodMid": "Okay mood (3)",
+  "@statsMoodMid": {
+    "description": "Mood band row label for the middle mood (3 of 5)"
+  },
+  "statsMoodHigh": "Good mood (4-5)",
+  "@statsMoodHigh": {
+    "description": "Mood band row label for the highest moods (4-5 of 5)"
+  },
+  "statsMoodNotEnough": "Record mood on a few more check-ins to see how it relates to completion.",
+  "@statsMoodNotEnough": {
+    "description": "Shown in the mood card when fewer than five mood days exist"
+  },
+  "statsMoodCaption": "Mood is only recorded on check-in days, so these rates describe those days only.",
+  "@statsMoodCaption": {
+    "description": "Caption under the mood card clarifying that unchecked days are not represented"
+  },
+  "statsMoodDays": "{days} mood days",
+  "@statsMoodDays": {
+    "description": "Count of days with a recorded mood in the current range",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "statsYearActivity": "Year activity",
   "@statsYearActivity": {
     "description": "Stats card title: cross-habit activity heatmap for the last year"

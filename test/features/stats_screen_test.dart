@@ -9,6 +9,7 @@ import 'package:nowpill/data/repositories/providers.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/features/stats/stats_screen.dart';
+import 'package:nowpill/features/stats/widgets/mood_card.dart';
 import 'package:nowpill/features/stats/widgets/streak_leaderboard.dart';
 import 'package:nowpill/features/stats/widgets/trend_chart.dart';
 import 'package:nowpill/features/stats/widgets/weekday_breakdown_card.dart';
@@ -52,7 +53,9 @@ void main() {
   Future<void> cleanup(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    // Flush any stagger timer a just-built entrance scheduled (max 180ms)
+    // before the test binding checks for pending timers.
+    await tester.pump(const Duration(milliseconds: 200));
     await db.close();
   }
 
@@ -91,27 +94,24 @@ void main() {
 
     expect(find.text('Last 30 days'), findsOneWidget);
     expect(find.text('Weekly summary'), findsOneWidget);
-    expect(find.text('Streak leaderboard'), findsOneWidget);
-    expect(find.text('Weekly review'), findsOneWidget);
     expect(find.byType(TrendChart), findsOneWidget);
     expect(find.byType(WeeklyBars), findsOneWidget);
-    expect(find.byType(StreakLeaderboard), findsOneWidget);
-    expect(find.byType(WeeklyReviewCard), findsOneWidget);
     expect(find.byType(SoulIllustration), findsNothing);
-
-    // Leaderboard + habit-completion list both name each habit.
-    expect(find.text('Meditate'), findsWidgets);
-    expect(find.text('Read'), findsWidgets);
-    expect(find.text('best 3d'), findsOneWidget);
 
     // Summary tiles: 3 check-ins, best streak 3.
     expect(find.text('check-ins'), findsOneWidget);
     expect(find.text('best streak'), findsOneWidget);
 
+    // Supporting pane: the leaderboard sits just below the fold on this
+    // viewport; the review and completion cards need a scroll.
+    expect(find.text('Streak leaderboard'), findsOneWidget);
+    expect(find.byType(StreakLeaderboard), findsOneWidget);
+    expect(find.text('best 3d'), findsOneWidget);
+
     // Regression: every entrance card must actually become visible (the
     // stagger once left the last card stuck at opacity 0). Check the Opacity
     // inside each keyed entrance, not M3E-internal ones.
-    for (var i = 0; i < 4; i++) {
+    void expectEntranceVisible(int i) {
       final opacity = tester.widget<Opacity>(
         find
             .descendant(
@@ -126,6 +126,21 @@ void main() {
         reason: 'entrance $i should be fully visible',
       );
     }
+
+    for (var i = 0; i < 3; i++) {
+      expectEntranceVisible(i);
+    }
+
+    await tester.scrollUntilVisible(find.byType(WeeklyReviewCard), 300);
+    await tester.pump(const Duration(milliseconds: 400));
+    expectEntranceVisible(3);
+
+    expect(find.text('Weekly review'), findsOneWidget);
+    expect(find.byType(WeeklyReviewCard), findsOneWidget);
+
+    // Leaderboard + habit-completion list both name each habit.
+    expect(find.text('Meditate'), findsWidgets);
+    expect(find.text('Read'), findsWidgets);
     await cleanup(tester);
   });
 
@@ -250,6 +265,90 @@ void main() {
     expect(find.text('40%'), findsOneWidget);
     expect(find.text('Weekday breakdown'), findsOneWidget);
     expect(find.byType(WeekdayBreakdownCard), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('the mood card splits completion by mood band and trends weeks', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final habitId = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    await backdateHabit(habitId, today.subtract(const Duration(days: 10)));
+    // One mood per day across all three bands, so the split has data.
+    const moods = [1, 2, 3, 4, 5];
+    for (var i = 0; i < moods.length; i++) {
+      await habits.checkIn(
+        habitId,
+        formatDate(today.subtract(Duration(days: i))),
+        mood: moods[i],
+      );
+    }
+
+    await pumpScreen(tester);
+    await tester.scrollUntilVisible(find.byType(MoodCard), 300);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Mood & completion'), findsOneWidget);
+    expect(find.text('Low mood (1-2)'), findsOneWidget);
+    expect(find.text('Okay mood (3)'), findsOneWidget);
+    expect(find.text('Good mood (4-5)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mood-trend')), findsOneWidget);
+    expect(find.text('5 mood days'), findsOneWidget);
+    expect(
+      find.text(
+        'Mood is only recorded on check-in days, so these rates describe '
+        'those days only.',
+      ),
+      findsOneWidget,
+    );
+    await cleanup(tester);
+  });
+
+  testWidgets('the mood card asks for more days below the minimum', (
+    tester,
+  ) async {
+    final habits = HabitRepository(db);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final habitId = await habits.create(name: 'Meditate', color: 0xFF2DD4A8);
+    await backdateHabit(habitId, today.subtract(const Duration(days: 10)));
+    for (var i = 0; i < 2; i++) {
+      await habits.checkIn(
+        habitId,
+        formatDate(today.subtract(Duration(days: i))),
+        mood: 3,
+      );
+    }
+
+    await pumpScreen(tester);
+    await tester.scrollUntilVisible(find.byType(MoodCard), 300);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final card = find.byType(MoodCard);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text(
+          'Record mood on a few more check-ins to see how it relates to '
+          'completion.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    // No numbers at all: no percentages, no day count, no trend.
+    expect(
+      find.descendant(of: card, matching: find.textContaining('%')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byKey(const ValueKey('mood-trend')),
+      ),
+      findsNothing,
+    );
     await cleanup(tester);
   });
 

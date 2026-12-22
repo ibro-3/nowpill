@@ -328,6 +328,125 @@ double? averageMood(List<int?> moods) {
   return count == 0 ? null : sum / count;
 }
 
+/// One day with a recorded mood, plus that day's completion counts: [done]
+/// check-ins over [due] scheduled habits.
+class MoodDay {
+  const MoodDay({
+    required this.date,
+    required this.mood,
+    required this.done,
+    required this.due,
+  });
+
+  final DateTime date;
+
+  /// Recorded mood 1–5 (the day's mean, rounded, when several were logged).
+  final int mood;
+
+  /// Check-ins that day.
+  final int done;
+
+  /// Habits scheduled that day, neutral days excluded.
+  final int due;
+}
+
+/// Completion over the mood days that fell in one mood band.
+class MoodBucketStat {
+  const MoodBucketStat({
+    required this.minMood,
+    required this.maxMood,
+    required this.days,
+    required this.done,
+    required this.due,
+  });
+
+  final int minMood;
+  final int maxMood;
+
+  /// Mood days in this band.
+  final int days;
+  final int done;
+  final int due;
+
+  /// Completion on the band's days; null when nothing was due.
+  double? get rate => due == 0 ? null : done / due;
+}
+
+/// How mood lines up with completion over a set of mood-carrying days.
+class MoodInsight {
+  const MoodInsight({
+    required this.days,
+    required this.average,
+    required this.buckets,
+    required this.trend,
+    this.minimumDays = 5,
+  });
+
+  /// Days with a recorded mood.
+  final int days;
+
+  /// Mean recorded mood (1–5), or null without mood days.
+  final double? average;
+
+  /// Completion split into the 1–2, 3 and 4–5 mood bands, in that order.
+  final List<MoodBucketStat> buckets;
+
+  /// Mean mood per ISO week (Monday, `yyyy-MM-dd`), oldest first.
+  final List<({String weekStart, double average})> trend;
+
+  /// Mood days needed before the split is worth showing.
+  final int minimumDays;
+
+  bool get hasEnoughData => days >= minimumDays;
+}
+
+/// Correlates recorded mood with completion. [days] carries one entry per day
+/// that has a mood-carrying check-in, with that day's check-ins
+/// ([MoodDay.done]) and scheduled habits ([MoodDay.due]); unchecked days
+/// cannot appear because mood is only recorded alongside a check-in.
+MoodInsight buildMoodInsight(List<MoodDay> days, {int minimumDays = 5}) {
+  final byWeek = <DateTime, List<int>>{};
+  for (final day in days) {
+    (byWeek[startOfWeek(day.date)] ??= <int>[]).add(day.mood);
+  }
+  final weeks = byWeek.keys.toList()..sort();
+  return MoodInsight(
+    days: days.length,
+    average: averageMood([for (final day in days) day.mood]),
+    buckets: [
+      for (final band in const [(1, 2), (3, 3), (4, 5)])
+        _moodBucket(days, band.$1, band.$2),
+    ],
+    trend: [
+      for (final week in weeks)
+        (
+          weekStart: formatDate(week),
+          average: averageMood(<int?>[...byWeek[week]!])!,
+        ),
+    ],
+    minimumDays: minimumDays,
+  );
+}
+
+MoodBucketStat _moodBucket(List<MoodDay> days, int minMood, int maxMood) {
+  var count = 0;
+  var done = 0;
+  var due = 0;
+  for (final day in days) {
+    if (day.mood < minMood || day.mood > maxMood) continue;
+    count++;
+    done += day.done;
+    due += day.due;
+  }
+  return MoodBucketStat(
+    minMood: minMood,
+    maxMood: maxMood,
+    days: count,
+    done: done,
+    due: due,
+  );
+}
+
 /// One routine's aggregate completion standing. Null [key] means Unrouted.
 class RoutineInsight {
   const RoutineInsight({
