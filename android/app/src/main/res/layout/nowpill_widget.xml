@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:layoutDirection="locale"
     android:background="@drawable/widget_background"
     android:padding="14dp">
 
@@ -30,6 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
+            android:textAlignment="viewStart"
             android:text="0/0"
             android:textColor="#FF1B1B1F"
             android:textSize="20sp"
@@ -43,6 +45,7 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
+        android:textAlignment="viewStart"
         android:text="@string/widget_clear_day"
         android:textColor="#FF5F5F66"
         android:textSize="12sp" />
@@ -53,6 +56,7 @@
         android:layout_width="match_parent"
         android:layout_height="8dp"
         android:layout_marginTop="10dp"
+        android:mirrorForRtl="true"
         android:max="100"
         android:progress="0"
         android:progressDrawable="@drawable/widget_progress" />
@@ -62,6 +66,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:textAlignment="viewStart"
         android:text="@string/widget_no_streak"
         android:textColor="#FFFF6B5E"
         android:textSize="12sp"
@@ -83,6 +88,7 @@
             android:layout_weight="1"
             android:maxLines="1"
             android:ellipsize="end"
+            android:textAlignment="viewStart"
             android:text=""
             android:textColor="#FF1B1B1F"
             android:textSize="13sp"
@@ -109,6 +115,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
+        android:textAlignment="viewStart"
         android:textColor="@color/widget_stale_text"
         android:textSize="10sp"
         android:visibility="gone" />

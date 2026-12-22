@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
+    android:layoutDirection="locale"
     android:gravity="center_vertical"
     android:paddingTop="5dp"
     android:paddingBottom="5dp">
@@ -23,6 +24,7 @@
         android:layout_marginStart="8dp"
         android:maxLines="1"
         android:ellipsize="end"
+        android:textAlignment="viewStart"
         android:text=""
         android:textColor="#FF1B1B1F"
         android:textSize="13sp" />
@@ -31,6 +33,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
+        android:textAlignment="viewStart"
         android:background="@drawable/widget_pill_open"
         android:maxLines="1"
         android:paddingStart="12dp"

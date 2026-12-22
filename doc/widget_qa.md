@@ -50,8 +50,9 @@ For each of the five widgets (summary, habits list, score, heatmap, routine):
 | 20 | Lock-screen glanceable page | Widgets listed and readable at ~4×3 |
 | 21 | Delete the widget | Its config is gone (`nowpill_widget_config`) |
 
-RTL is not in the matrix: the native widget layouts are LTR by design until a
-dedicated RTL review.
+RTL is covered by the Task 8 evidence below: the native widget layouts are
+direction-aware and were reviewed in the Arabic locale. The interactive RTL
+rows stay `[ENV]` until the launcher pin flow can bind a widget.
 
 ## Evidence log
 
@@ -112,3 +113,32 @@ Static audit (code-level):
 | Full Dart suite | PASS |
 | Checklist documented and repeatable | PASS (above) |
 | Interactive matrix executed | `[ENV]` — environment limitation |
+
+### Task 8 — RTL-aware widget layouts
+
+Static audit (`grep -n "layout_marginLeft\|layout_marginRight\|paddingLeft\|paddingRight\|android:gravity=\"left\|android:gravity=\"right\|textAlignment" android/app/src/main/res/layout/*.xml`):
+
+| Check | Before | After |
+| --- | --- | --- |
+| Absolute `layout_marginLeft/Right`, `paddingLeft/Right`, `gravity="left/right"` | none (the layouts already used start/end) | none |
+| `textAlignment` | none | 18 `viewStart` on the TextViews whose text is set from Kotlin |
+| Layout roots with `layoutDirection` | none | `locale` on all 7 widget layouts and the config activity |
+
+| Check | Result |
+| --- | --- |
+| `android:supportsRtl="true"` on `<application>` | PASS — in the compiled APK manifest (`aapt2 dump xmltree … supportsRtl=true`) |
+| Compiled rows keep directional attributes | PASS — `layoutDirection=locale`, `textAlignment=viewStart`, `layout_marginStart` in `res/layout/nowpill_habit_row.xml` |
+| LTR visual order preserved | PASS by construction: no attribute was removed or reordered; only directional start/end/viewStart added. Arabic is the only mirrored locale |
+| `values-ar/strings.xml` coverage | PASS — every widget string present (`app_name` intentionally stays NowPill) |
+| XML well-formedness (`xmllint`) + `flutter analyze` | PASS |
+
+Emulator QA (`Medium_Phone_API_37.0`, headless): system language set to العربية (مصر) through Settings, then restored to English (United States) and Arabic removed from the list.
+
+| Check | Result |
+| --- | --- |
+| Config activity in Arabic (`adb shell am start -n app.nowpill/.WidgetConfigActivity --ei appWidgetId 1`) | PASS — title, radio groups and buttons right-aligned; the Save/Cancel row mirrored to the left |
+| Widget previews in the picker mirror | PASS (preview only) — heatmap "آخر 5 أسابيع" and routine "الروتينات" titles move to the right edge; habits header shows "عادات اليوم" right and `0/0` left; score `0%` / "اليوم" / streak lines right-aligned |
+| Placed widgets: rows mirror, check pill trailing | `[ENV]` — the launcher pin flow still closes without binding (`dumpsys appwidget`: 0 instances) |
+| Long Arabic habit names ellipsize | `[ENV]` — needs a placed habits widget |
+| 2× font does not clip | `[ENV]` — needs placed widgets |
+| iOS widgets | `[ENV]` — no Mac |
