@@ -2,6 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 
+/// English fallback for [ServiceStrings.stackNudgeBody], used before the UI
+/// has published a locale (e.g. in a background isolate).
+String _stackNudgeBodyEn(String anchorName, String habitName) =>
+    '$anchorName is done. Time for $habitName.';
+
 /// User-facing strings needed by services that have no [BuildContext]
 /// (notification scheduling, background isolates, file pickers).
 ///
@@ -19,6 +24,8 @@ class ServiceStrings {
     required this.title,
     required this.timerTitle,
     required this.timerPause,
+    required this.stackNudgeTitle,
+    required this.stackNudgeBody,
     required this.saveBackup,
     required this.pickBackup,
     required this.shareBackup,
@@ -36,6 +43,8 @@ class ServiceStrings {
     title: 'NowPill reminder',
     timerTitle: 'Focus timer',
     timerPause: 'Pause timer',
+    stackNudgeTitle: 'Next in your stack',
+    stackNudgeBody: _stackNudgeBodyEn,
     saveBackup: 'Save NowPill backup',
     pickBackup: 'Choose a NowPill backup',
     shareBackup: 'NowPill backup',
@@ -52,6 +61,8 @@ class ServiceStrings {
   final String title;
   final String timerTitle;
   final String timerPause;
+  final String stackNudgeTitle;
+  final String Function(String anchorName, String habitName) stackNudgeBody;
   final String saveBackup;
   final String pickBackup;
   final String shareBackup;
@@ -69,6 +80,8 @@ class ServiceStrings {
       title: l10n.notificationTitle,
       timerTitle: l10n.timerTitle,
       timerPause: l10n.timerPause,
+      stackNudgeTitle: l10n.stackNudgeTitle,
+      stackNudgeBody: l10n.stackNudgeBody,
       saveBackup: l10n.backupSaveLabel,
       pickBackup: l10n.backupPickLabel,
       shareBackup: l10n.backupShareSubject,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdate, UpdateKind;
 
+import '../../domain/date_utils.dart';
 import '../../domain/reminder_planner.dart';
 import '../../domain/vacation.dart' as vacation_domain;
 import '../db/app_database.dart';
@@ -9,6 +10,7 @@ import '../habit_schedules.dart';
 import '../repositories/habit_repository.dart';
 import '../row_views.dart';
 import 'notification_service.dart';
+import 'stack_nudges.dart';
 
 /// How many upcoming occurrences to keep scheduled per habit.
 const int kHabitReminderHorizon = 7;
@@ -25,11 +27,17 @@ class ReminderCoordinator {
     required this._habits,
     required this._notifications,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    Future<NudgeLedger> Function()? ledgerResolver,
+  }) : _clock = clock ?? DateTime.now,
+       _ledger = ledgerResolver;
 
   final HabitRepository _habits;
   final NotificationService _notifications;
   final DateTime Function() _clock;
+
+  /// Resolves the per-day stack-nudge dedupe, lazily because its backing
+  /// storage (SharedPreferences) loads asynchronously.
+  final Future<NudgeLedger> Function()? _ledger;
 
   final List<StreamSubscription<dynamic>> _subs = [];
   Timer? _debounce;
@@ -63,7 +71,9 @@ class ReminderCoordinator {
     await _notifications.cancelAll();
 
     final now = _clock();
+    final todayKey = formatDate(now);
     final habits = await _habits.getAll();
+    final habitsByUuid = {for (final habit in habits) habit.uuid: habit};
     final checkins = await _habits.getAllCheckins();
     final periods = await _habits.getAllVacationPeriods();
     final domainPeriods = periods.map((p) => p.domainPeriod).toList();
@@ -78,26 +88,50 @@ class ReminderCoordinator {
     for (final habit in habits) {
       if (habit.archivedAt != null || habit.reminderTime == null) continue;
       final schedule = habit.schedule;
+      final checkedToday =
+          checkedByHabit[habit.id]?.contains(todayKey) ?? false;
+      final anchor = habit.stackedAfterUuid == null
+          ? null
+          : habitsByUuid[habit.stackedAfterUuid];
+      final anchorCheckedToday =
+          anchor != null &&
+          (checkedByHabit[anchor.id]?.contains(todayKey) ?? false);
+      final pausedDays = vacation_domain.resolvePausedDates(
+        periods: domainPeriods,
+        scopes: domainScopes,
+        habitUuid: habit.uuid,
+        routineUuid: habit.routineUuid,
+        windowStart: now,
+        windowEnd: horizonEnd,
+      );
       final occurrences = planHabitReminders(
         habitName: habit.name,
         schedule: schedule,
         reminderTime: habit.reminderTime,
         now: now,
         checkedDays: checkedByHabit[habit.id] ?? const <String>{},
-        pausedDays: vacation_domain.resolvePausedDates(
-          periods: domainPeriods,
-          scopes: domainScopes,
-          habitUuid: habit.uuid,
-          routineUuid: habit.routineUuid,
-          windowStart: now,
-          windowEnd: horizonEnd,
-        ),
+        // The anchor just finished: silence this habit's clock reminder for
+        // the rest of today (the immediate stack nudge takes over) by reusing
+        // the planner's paused-day suppression.
+        pausedDays: !checkedToday && anchorCheckedToday
+            ? {...pausedDays, todayKey}
+            : pausedDays,
         count: kHabitReminderHorizon,
         habitId: habit.id,
       );
       await _notifications.scheduleAll(
         occurrences,
         idFor: (occ, slot) => habitReminderId(habit.id, slot),
+      );
+    }
+
+    final ledger = await _ledger?.call();
+    if (ledger != null) {
+      await runStackNudges(
+        habits: _habits,
+        notifications: _notifications,
+        ledger: ledger,
+        now: now,
       );
     }
   }

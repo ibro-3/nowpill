@@ -514,6 +514,22 @@
       }
     }
   },
+  "stackNudgeTitle": "Next in your stack",
+  "@stackNudgeTitle": {
+    "description": "Notification title nudging the habit stacked after one that was just completed"
+  },
+  "stackNudgeBody": "{anchorName} is done. Time for {habitName}.",
+  "@stackNudgeBody": {
+    "description": "Notification body naming the completed anchor habit and the stacked habit to do next",
+    "placeholders": {
+      "anchorName": {
+        "type": "String"
+      },
+      "habitName": {
+        "type": "String"
+      }
+    }
+  },
   "shareYearCard": "Share year card",
   "@shareYearCard": {
     "description": "Action that previews and shares the yearly summary card image"

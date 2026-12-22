@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/notifications/notification_service.dart';
 import 'package:nowpill/data/notifications/reminder_coordinator.dart';
+import 'package:nowpill/data/notifications/stack_nudges.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
@@ -15,6 +16,7 @@ class RecordingNotificationService extends NotificationService {
   RecordingNotificationService() : super();
 
   final List<(int id, DateTime when, String label)> scheduled = [];
+  final List<(int id, String title, String body)> shownNow = [];
   int cancelAllCalls = 0;
   bool noOp = false;
 
@@ -38,11 +40,34 @@ class RecordingNotificationService extends NotificationService {
       slot++;
     }
   }
+
+  @override
+  Future<bool> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    shownNow.add((id, title, body));
+    return true;
+  }
+}
+
+class _MemoryLedger implements NudgeLedger {
+  final Map<int, String> _days = {};
+
+  @override
+  bool nudgedOn(int habitId, String dayKey) => _days[habitId] == dayKey;
+
+  @override
+  Future<void> markNudged(int habitId, String dayKey) async {
+    _days[habitId] = dayKey;
+  }
 }
 
 void main() {
   late AppDatabase db;
   late RecordingNotificationService notifications;
+  late _MemoryLedger ledger;
   late ReminderCoordinator coordinator;
 
   // Fixed "now" so planned occurrences are deterministic: Mon 2026-11-23 08:00.
@@ -51,10 +76,12 @@ void main() {
   setUp(() {
     db = createTestDatabase();
     notifications = RecordingNotificationService();
+    ledger = _MemoryLedger();
     coordinator = ReminderCoordinator(
       habits: HabitRepository(db),
       notifications: notifications,
       clock: () => now,
+      ledgerResolver: () async => ledger,
     );
   });
 
@@ -106,6 +133,68 @@ void main() {
     // Today is done, so the first scheduled occurrence is tomorrow.
     expect(notifications.scheduled.first.$2, DateTime(2026, 11, 24, 9));
   });
+
+  test('a stacked habit skips today once its anchor is checked', () async {
+    final habits = HabitRepository(db);
+    final anchorId = await habits.create(
+      name: 'Anchor',
+      color: 0xFF2DD4A8,
+      reminderTime: DateTime(2026, 11, 23, 9),
+    );
+    final anchor = (await habits.getById(anchorId))!;
+    await habits.create(
+      name: 'Child',
+      color: 0xFFFFB454,
+      reminderTime: DateTime(2026, 11, 23, 9),
+      stackedAfterUuid: anchor.uuid,
+    );
+
+    // Anchor unchecked: the child keeps its clock reminder for today.
+    await coordinator.rescheduleAll();
+    expect(
+      notifications.scheduled.where((s) => s.$3 == 'Child').first.$2,
+      DateTime(2026, 11, 23, 9),
+    );
+
+    // Anchor done: today's clock reminder is suppressed, tomorrow stays.
+    await habits.checkIn(anchorId, formatDate(now));
+    await coordinator.rescheduleAll();
+    final childSlots = notifications.scheduled
+        .where((s) => s.$3 == 'Child')
+        .toList();
+    expect(childSlots, hasLength(kHabitReminderHorizon));
+    expect(childSlots.first.$2, DateTime(2026, 11, 24, 9));
+  });
+
+  test(
+    'a stacked habit is nudged immediately once its anchor is done',
+    () async {
+      final habits = HabitRepository(db);
+      final anchorId = await habits.create(
+        name: 'Anchor',
+        color: 0xFF2DD4A8,
+        reminderTime: DateTime(2026, 11, 23, 9),
+      );
+      final anchor = (await habits.getById(anchorId))!;
+      final childId = await habits.create(
+        name: 'Child',
+        color: 0xFFFFB454,
+        reminderTime: DateTime(2026, 11, 23, 9),
+        stackedAfterUuid: anchor.uuid,
+      );
+      await habits.checkIn(anchorId, formatDate(now));
+
+      await coordinator.rescheduleAll();
+
+      expect(notifications.shownNow, hasLength(1));
+      expect(
+        notifications.shownNow.single.$1,
+        stackNudgeNotificationId(childId),
+      );
+      expect(notifications.shownNow.single.$3, contains('Anchor'));
+      expect(notifications.shownNow.single.$3, contains('Child'));
+    },
+  );
 
   test('vacation days get no habit reminders', () async {
     final habits = HabitRepository(db);

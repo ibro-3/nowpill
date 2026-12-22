@@ -135,6 +135,8 @@
   "stackAfter": "التكديس بعد",
   "stackAfterNone": "لا شيء",
   "stackAfterName": "بعد {name}",
+  "stackNudgeTitle": "التالي في سلسلتك",
+  "stackNudgeBody": "تم إنجاز {anchorName}. حان دور {habitName}.",
   "shareYearCard": "مشاركة بطاقة العام",
   "shareYearSubject": "عامي في NowPill",
   "shareYearCheckins": "تسجيلات",

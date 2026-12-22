@@ -8,8 +8,10 @@ import '../../core/l10n/service_strings.dart';
 import '../../domain/deep_link_parser.dart';
 import '../db/app_database.dart';
 import '../db/background_connection.dart';
+import '../repositories/habit_repository.dart';
 import 'notification_action_handler.dart';
 import 'notification_service.dart';
+import 'stack_nudges.dart';
 
 /// Handles Done / Snooze actions tapped on a reminder while the app is closed
 /// (Android background isolate). Opens the same database file the app uses,
@@ -65,6 +67,15 @@ Future<void> _handle(NotificationResponse response) async {
   try {
     db = await openBackgroundDatabase();
     await applyDoneAction(db, parsed);
+    // The anchor is now done: nudge any habit stacked after it. This isolate
+    // has no Riverpod scope, so it opens its own preferences ledger.
+    final prefs = await SharedPreferences.getInstance();
+    await runStackNudges(
+      habits: HabitRepository(db),
+      notifications: NotificationService(),
+      ledger: PrefsNudgeLedger(prefs),
+      now: DateTime.now(),
+    );
   } catch (_) {
     // Guarded: a failed action must never crash the background isolate.
   } finally {

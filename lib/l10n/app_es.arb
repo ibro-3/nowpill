@@ -129,6 +129,8 @@
   "stackAfter": "Apilar después de",
   "stackAfterNone": "Sin apilar",
   "stackAfterName": "Después de {name}",
+  "stackNudgeTitle": "Siguiente en tu cadena",
+  "stackNudgeBody": "{anchorName} está hecho. Es el turno de {habitName}.",
   "shareYearCard": "Compartir resumen anual",
   "shareYearSubject": "Mi año en NowPill",
   "shareYearCheckins": "registros",

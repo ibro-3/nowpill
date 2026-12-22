@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/deep_links/deep_link_bridge.dart';
 import '../../core/platform/health_service.dart';
@@ -17,6 +18,7 @@ import '../notifications/notification_action_handler.dart';
 import '../notifications/notification_permission_service.dart';
 import '../notifications/notification_service.dart';
 import '../notifications/reminder_coordinator.dart';
+import '../notifications/stack_nudges.dart';
 import '../sync/device_identity.dart';
 import '../widget/widget_action_handler.dart';
 import '../widget/widget_bridge_service.dart';
@@ -123,6 +125,10 @@ ReminderCoordinator reminderCoordinator(Ref ref) {
   final coordinator = ReminderCoordinator(
     habits: ref.watch(habitRepositoryProvider),
     notifications: ref.watch(notificationServiceProvider),
+    // The per-day nudge dedupe lives in device preferences; resolved lazily
+    // because SharedPreferences loads asynchronously.
+    ledgerResolver: () async =>
+        PrefsNudgeLedger(await SharedPreferences.getInstance()),
   );
   ref.onDispose(coordinator.dispose);
   coordinator.start();

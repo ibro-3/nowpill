@@ -135,6 +135,8 @@
   "stackAfter": "Empilhar após",
   "stackAfterNone": "Sem pilha",
   "stackAfterName": "Após {name}",
+  "stackNudgeTitle": "A seguir na sua sequência",
+  "stackNudgeBody": "{anchorName} está feito. É a vez de {habitName}.",
   "shareYearCard": "Compartilhar resumo anual",
   "shareYearSubject": "Meu ano no NowPill",
   "shareYearCheckins": "registros",
