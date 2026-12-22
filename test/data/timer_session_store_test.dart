@@ -79,6 +79,18 @@ void main() {
     expect(store.loadAll().map((s) => s.habitId), [1]);
   });
 
+  test('reload picks up another isolate\'s writes', () async {
+    await store.save(session(1));
+    // The notification background isolate rewrote the platform store while
+    // this isolate kept its cached copy.
+    SharedPreferences.setMockInitialValues({});
+    expect(store.load(1), isNotNull);
+
+    await store.reload();
+
+    expect(store.load(1), isNull);
+  });
+
   test('unrelated preference keys are ignored', () async {
     await prefs.setString('settings.themeMode', 'dark');
     await prefs.setString('habit_timer', 'not a session');

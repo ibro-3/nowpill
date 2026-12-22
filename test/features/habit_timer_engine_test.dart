@@ -221,24 +221,23 @@ void main() {
   });
 
   group('reconcile', () {
-    test(
-      'logs a finished session once and a second call writes nothing',
-      () async {
-        final h = await habit();
-        await store().save(session(h.id));
+    test('logs a finished session once at the target', () async {
+      final h = await habit();
+      await store().save(session(h.id));
 
-        await notifier().reconcile(start.add(const Duration(minutes: 12)));
+      await notifier().reconcile(start.add(const Duration(minutes: 12)));
 
-        final rows = await habits.getCheckins(h.id);
-        expect(rows, hasLength(1));
-        expect(rows.single.date, dayKey);
-        expect(rows.single.amount, 12);
-        expect(store().load(h.id), isNull);
+      final rows = await habits.getCheckins(h.id);
+      expect(rows, hasLength(1));
+      expect(rows.single.date, dayKey);
+      // Capped at the 10-minute target: the app was not alive to observe
+      // overtime, so the wall time since is not evidence of it.
+      expect(rows.single.amount, 10);
+      expect(store().load(h.id), isNull);
 
-        await notifier().reconcile(start.add(const Duration(minutes: 20)));
-        expect(await habits.getCheckins(h.id), hasLength(1));
-      },
-    );
+      await notifier().reconcile(start.add(const Duration(minutes: 20)));
+      expect(await habits.getCheckins(h.id), hasLength(1));
+    });
 
     test('discards an unfinished session from a previous day', () async {
       final h = await habit();
@@ -273,6 +272,7 @@ void main() {
       final rows = await habits.getCheckins(h.id);
       expect(rows, hasLength(1));
       expect(rows.single.date, '2026-12-21');
+      expect(rows.single.amount, 10);
       expect(store().load(h.id), isNull);
     });
 
@@ -285,6 +285,21 @@ void main() {
       expect(await habits.getCheckins(h.id), isEmpty);
       expect(store().load(h.id), isNotNull);
       expect(container.read(habitTimerProvider)[h.id], isNotNull);
+    });
+
+    test('reads past this isolate\'s stale preferences cache', () async {
+      final h = await habit();
+      // start() resolves the store provider against the current prefs.
+      await notifier().start(h, start);
+      // The notification background isolate finished and cleared the
+      // session; its write lives in the platform store, not in this
+      // isolate's cache.
+      SharedPreferences.setMockInitialValues({});
+
+      await notifier().reconcile(start.add(const Duration(minutes: 12)));
+
+      expect(await habits.getCheckins(h.id), isEmpty);
+      expect(container.read(habitTimerProvider), isEmpty);
     });
   });
 }

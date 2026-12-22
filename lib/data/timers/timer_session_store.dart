@@ -53,4 +53,11 @@ class TimerSessionStore {
 
   /// Removes [habitId]'s entry.
   Future<void> clear(int habitId) => _prefs.remove(_key(habitId));
+
+  /// Re-reads the platform store into this isolate's cache.
+  ///
+  /// The notification background isolate writes timer entries through its own
+  /// connection; without a reload this isolate would keep serving its stale
+  /// copy (and could re-log a session the background already finished).
+  Future<void> reload() => _prefs.reload();
 }

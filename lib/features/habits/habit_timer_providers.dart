@@ -75,7 +75,10 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
   /// notification.
   Future<void> pause(int habitId, DateTime now) async {
     final store = await _store();
-    final session = state[habitId] ?? store.load(habitId);
+    await store.reload();
+    // The store is authoritative: the background isolate may have paused or
+    // finished this session since this isolate last read it.
+    final session = store.load(habitId);
     if (session == null || !session.running) return;
     final paused = session.pauseAt(now);
     await store.save(paused);
@@ -88,7 +91,8 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
   /// Continues [habitId] at [now] from its accumulated elapsed time.
   Future<void> resume(int habitId, DateTime now) async {
     final store = await _store();
-    final session = state[habitId] ?? store.load(habitId);
+    await store.reload();
+    final session = store.load(habitId);
     if (session == null || session.running) return;
     final resumed = session.resumeAt(now);
     await store.save(resumed);
@@ -109,8 +113,14 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
     required bool logCheckin,
   }) async {
     final store = await _store();
-    final session = state[habitId] ?? store.load(habitId);
-    if (session == null) return;
+    await store.reload();
+    final session = store.load(habitId);
+    if (session == null) {
+      // Another isolate finished it: drop the ghost instead of re-logging.
+      final next = {...state}..remove(habitId);
+      state = next;
+      return;
+    }
     if (logCheckin) {
       await logTimerCheckin(_habits, session, session.loggedMinutesAt(now));
     }
@@ -122,12 +132,17 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
 
   /// Reloads persisted sessions after an app start or resume.
   ///
-  /// A finished session logs exactly one check-in for its start day (the
-  /// store entry is cleared, so a second reconcile writes nothing); an
-  /// unfinished session from a previous day is discarded without logging; a
-  /// session from today keeps running.
+  /// A finished session logs exactly one check-in for its start day, capped
+  /// at the target (the app was not alive at the target, so wall time since
+  /// is not evidence of overtime - an overnight kill would otherwise log
+  /// hours); the store entry is cleared, so a second reconcile writes
+  /// nothing. An unfinished session from a previous day is discarded without
+  /// logging; a session from today keeps running.
   Future<void> reconcile(DateTime now) async {
     final store = await _store();
+    // The notification background isolate writes through its own connection;
+    // refresh this isolate's cache before deciding anything.
+    await store.reload();
     final sessions = store.loadAll();
     if (sessions.isEmpty) {
       state = const {};
@@ -137,7 +152,14 @@ class HabitTimerNotifier extends Notifier<Map<int, HabitTimerState>> {
     final kept = <int, HabitTimerState>{};
     for (final session in sessions) {
       if (session.finishedAt(now)) {
-        await logTimerCheckin(_habits, session, session.loggedMinutesAt(now));
+        // Cap at the target: the session finished while the app was away, so
+        // the overtime since is unknown. Same amount as the target alarm's
+        // Done action.
+        await logTimerCheckin(
+          _habits,
+          session,
+          session.target.inMicroseconds / Duration.microsecondsPerMinute,
+        );
         await store.clear(session.habitId);
         await _alerts.cancel(session.habitId);
       } else if (session.dayKey != today) {
