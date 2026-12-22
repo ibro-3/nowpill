@@ -61,7 +61,7 @@ enum HealthMetric {
   /// Active energy burned today (kcal).
   activeCalories,
 
-  /// Hours of sleep last night.
+  /// Hours of sleep in the night window (yesterday evening up to now).
   sleep,
 
   /// Minutes of workout time today.

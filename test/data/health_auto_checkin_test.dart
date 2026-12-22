@@ -238,4 +238,95 @@ void main() {
       greaterThan(HealthMetric.workoutMinutes.index),
     );
   });
+
+  test('healthSleepWindow starts yesterday evening and ends now', () {
+    final now = DateTime(2026, 12, 22, 8, 30);
+    final window = healthSleepWindow(now);
+    expect(window.start, DateTime(2026, 12, 21, 18));
+    expect(window.end, now);
+  });
+
+  test('clippedDurationMs counts only the overlap with the window', () {
+    final start = DateTime(2026, 12, 22);
+    final end = DateTime(2026, 12, 23);
+
+    // Fully inside.
+    expect(
+      clippedDurationMs(
+        DateTime(2026, 12, 22, 8),
+        DateTime(2026, 12, 22, 9),
+        start: start,
+        end: end,
+      ),
+      3600000,
+    );
+    // Starts before the window.
+    expect(
+      clippedDurationMs(
+        DateTime(2026, 12, 21, 23),
+        DateTime(2026, 12, 22, 1),
+        start: start,
+        end: end,
+      ),
+      3600000,
+    );
+    // Ends after the window.
+    expect(
+      clippedDurationMs(
+        DateTime(2026, 12, 22, 23),
+        DateTime(2026, 12, 23, 1),
+        start: start,
+        end: end,
+      ),
+      3600000,
+    );
+    // No overlap at all.
+    expect(
+      clippedDurationMs(
+        DateTime(2026, 12, 20, 22),
+        DateTime(2026, 12, 20, 23),
+        start: start,
+        end: end,
+      ),
+      0,
+    );
+  });
+
+  test('a night crossing midnight counts in full inside the sleep window', () {
+    final now = DateTime(2026, 12, 22, 8);
+    final window = healthSleepWindow(now);
+    final raw = clippedDurationMs(
+      DateTime(2026, 12, 21, 23),
+      DateTime(2026, 12, 22, 7),
+      start: window.start,
+      end: window.end,
+    );
+
+    expect(normalizeHealthValue(HealthMetric.sleep, raw), 8);
+  });
+
+  test('sleep before the window starts is clipped', () {
+    final now = DateTime(2026, 12, 22, 8);
+    final window = healthSleepWindow(now);
+    final raw = clippedDurationMs(
+      DateTime(2026, 12, 21, 17),
+      DateTime(2026, 12, 21, 19),
+      start: window.start,
+      end: window.end,
+    );
+
+    expect(normalizeHealthValue(HealthMetric.sleep, raw), 1);
+  });
+
+  test('a workout crossing midnight counts only today', () {
+    final window = healthDayWindow(DateTime(2026, 12, 22, 10));
+    final raw = clippedDurationMs(
+      DateTime(2026, 12, 21, 23, 30),
+      DateTime(2026, 12, 22, 0, 30),
+      start: window.start,
+      end: window.end,
+    );
+
+    expect(normalizeHealthValue(HealthMetric.workoutMinutes, raw), 30);
+  });
 }

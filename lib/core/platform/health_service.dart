@@ -13,6 +13,34 @@ import '../../domain/enums.dart';
   return (start: start, end: nextDay(start));
 }
 
+/// The window last night's sleep is measured over: yesterday 18:00 to [now].
+///
+/// A night starts the evening before, so a calendar-day window would drop the
+/// stages before midnight (the plugin's Android reader drops stages that start
+/// before the window).
+({DateTime start, DateTime end}) healthSleepWindow(DateTime now) {
+  final start = DateTime(now.year, now.month, now.day - 1, 18);
+  return (start: start, end: now);
+}
+
+/// How many milliseconds [from]..[to] covers inside [start]..[end], or 0 when
+/// they do not overlap.
+///
+/// Health points can straddle a window edge (a sleep stage that starts before
+/// it, a workout that crosses midnight), so their full duration is not the
+/// part that belongs to the window.
+double clippedDurationMs(
+  DateTime from,
+  DateTime to, {
+  required DateTime start,
+  required DateTime end,
+}) {
+  final clippedStart = from.isBefore(start) ? start : from;
+  final clippedEnd = to.isAfter(end) ? end : to;
+  final ms = clippedEnd.difference(clippedStart).inMilliseconds;
+  return ms > 0 ? ms.toDouble() : 0;
+}
+
 /// Reads health data from the platform's own store (Health Connect on
 /// Android, HealthKit on iOS). Data is read on-device only and never leaves
 /// it. Implementations must be safe to call on unsupported platforms.
@@ -26,7 +54,8 @@ abstract class HealthService {
   /// Asks for read access. Returns whether it was granted.
   Future<bool> requestReadAccess();
 
-  /// Today's total for [metric], or null when unavailable.
+  /// The total for [metric] in its window (today, or last night for sleep),
+  /// or null when unavailable.
   Future<double?> readToday(HealthMetric metric);
 }
 
@@ -125,7 +154,12 @@ class PluginHealthService implements HealthService {
   @override
   Future<double?> readToday(HealthMetric metric) async {
     if (!_platformSupported) return null;
-    final window = healthDayWindow(DateTime.now());
+    final now = DateTime.now();
+    // Sleep spans midnight, so it gets its own window; everything else is
+    // today's calendar day.
+    final window = metric == HealthMetric.sleep
+        ? healthSleepWindow(now)
+        : healthDayWindow(now);
     final start = window.start;
     final end = window.end;
     try {
@@ -142,10 +176,15 @@ class PluginHealthService implements HealthService {
       for (final point in points) {
         final value = point.value;
         total += switch (metric) {
-          // Sleep stages and workouts are time ranges: the raw total is
-          // their duration in milliseconds.
-          HealthMetric.sleep || HealthMetric.workoutMinutes =>
-            point.dateTo.difference(point.dateFrom).inMilliseconds.toDouble(),
+          // Sleep stages and workouts are time ranges: the raw total is the
+          // part of their duration that falls inside the window.
+          HealthMetric.sleep ||
+          HealthMetric.workoutMinutes => clippedDurationMs(
+            point.dateFrom,
+            point.dateTo,
+            start: start,
+            end: end,
+          ),
           // Everything else is a numeric sample in the metric's raw unit.
           _ =>
             value is NumericHealthValue ? value.numericValue.toDouble() : 0.0,

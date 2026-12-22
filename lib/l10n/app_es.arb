@@ -158,7 +158,7 @@
   "healthMetricWorkout": "Entrenamiento (minutos)",
   "healthMetricDistance": "Distancia (km)",
   "healthMetricHint": "Registra el hábito cuando el total de salud de hoy alcanza el objetivo diario. Usa Health Connect o Apple Salud, solo en el dispositivo.",
-  "healthMetricSleepHint": "Registra el hábito según el sueño de hoy, en horas. Usa Health Connect o Apple Salud, solo en el dispositivo.",
+  "healthMetricSleepHint": "Registra el hábito según el sueño de anoche, en horas. Usa Health Connect o Apple Salud, solo en el dispositivo.",
   "healthMetricWorkoutHint": "Registra el hábito según el tiempo de entrenamiento de hoy, en minutos. Usa Health Connect o Apple Salud, solo en el dispositivo.",
   "healthMetricDistanceHint": "Registra el hábito según la distancia de hoy, en kilómetros. Usa Health Connect o Apple Salud, solo en el dispositivo.",
   "pomodoroCount": "{count} completados",

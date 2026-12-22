@@ -648,7 +648,7 @@
   "@healthMetricHint": {
     "description": "Explains health auto check-in under the metric choices"
   },
-  "healthMetricSleepHint": "Checks the habit in from today's sleep, in hours. Uses Android Health Connect or Apple Health, on-device only.",
+  "healthMetricSleepHint": "Checks the habit in from last night's sleep, in hours. Uses Android Health Connect or Apple Health, on-device only.",
   "@healthMetricSleepHint": {
     "description": "Explains sleep auto check-in under the metric choices"
   },
