@@ -101,7 +101,7 @@ local-first and offline.
   `kSchemaVersion` feeds the database, the export and the merged sync
   envelope.
 - **Performance** — all five perf scenarios are under the 32ms p90 build
-  budget (worst p90 18.81ms), a release cold start has a 311 ms median, and
+  budget (worst p90 14.86ms), a release cold start has a 311 ms median, and
   the Today path stays at 8 SELECTs for both 2 and 6 habits (no N+1).
 - The full suite is 1173 tests; `flutter analyze` is clean.
 
@@ -110,7 +110,7 @@ local-first and offline.
 - Verified locally: `flutter analyze` (no issues), the full test suite (1173
   tests), Android debug and debug-signed release APK builds, and the perf
   suite on an Android 17 emulator (all five scenarios within the 32ms p90
-  budget, worst p90 18.81ms).
+  budget, worst p90 14.86ms).
 - Not verified here: iOS builds, timer notifications, HealthKit metrics and
   WidgetKit RTL (no Mac), and the interactive launcher-widget capture (the
   headless pin flow cannot bind a widget instance).

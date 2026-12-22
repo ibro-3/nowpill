@@ -29,18 +29,14 @@ void main() {
   }
 
   testWidgets('is a side sheet at the breakpoint', (tester) async {
-    final breakpoint = M3EThemeData
-        .light()
-        .bottomSheetTheme
-        .adaptiveSideSheetBreakpoint;
+    final breakpoint =
+        M3EThemeData.light().bottomSheetTheme.adaptiveSideSheetBreakpoint;
     expect(await wideAt(tester, breakpoint), isTrue);
   });
 
   testWidgets('is a bottom sheet below the breakpoint', (tester) async {
-    final breakpoint = M3EThemeData
-        .light()
-        .bottomSheetTheme
-        .adaptiveSideSheetBreakpoint;
+    final breakpoint =
+        M3EThemeData.light().bottomSheetTheme.adaptiveSideSheetBreakpoint;
     expect(await wideAt(tester, breakpoint - 1), isFalse);
   });
 }
