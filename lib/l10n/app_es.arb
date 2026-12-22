@@ -423,6 +423,8 @@
   "dailyGoal": "Meta diaria",
   "dailyGoalDesc": "Objetivo numérico opcional (p. ej., 8 vasos). Solo llegar al 100 % cuenta para la racha; el progreso parcial se muestra pero no la extiende.",
   "dailyGoalHint": "p. ej., 8",
+  "timedGoal": "Meta cronometrada",
+  "timedGoalHint": "Al activarla, la meta diaria son minutos y el hábito puede usar un temporizador de concentración.",
   "goalPerDay": "{value} / día",
   "@goalPerDay": {
     "placeholders": {

@@ -39,10 +39,11 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 15);
+    expect(version, 16);
 
     final habits = await db.select(db.habits).get();
     expect(habits.single.name, 'Meditate');
     expect(habits.single.healthMetric, isNull);
+    expect(habits.single.timed, isFalse);
   });
 }

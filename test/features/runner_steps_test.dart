@@ -17,6 +17,7 @@ Habit habit(int id, {int? routineId, String? stackedAfterUuid}) => Habit(
   kind: HabitKind.build,
   routineId: routineId,
   goalMode: GoalMode.atLeast,
+  timed: false,
   createdAt: DateTime(2026, 1, 1),
   sortOrder: id,
 );

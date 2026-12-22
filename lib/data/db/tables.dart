@@ -107,6 +107,11 @@ class Habits extends Table {
   /// daily total is compared against [targetAmount]. Null = manual only.
   IntColumn get healthMetric => intEnum<HealthMetric>().nullable()();
 
+  /// Timed goal (schema v16): when true, [targetAmount] is a duration in
+  /// minutes and the habit can run a focus timer. Logged amounts are elapsed
+  /// minutes, so the streak engine's comparison is unchanged.
+  BoolColumn get timed => boolean().withDefault(const Constant(false))();
+
   /// Habit stacking (schema v12): uuid of the habit this one is stacked
   /// after ("after X, do Y"), or null. Ordering/labels only — no engine
   /// depends on it, and cycles are tolerated everywhere it is read.

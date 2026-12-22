@@ -38,7 +38,7 @@ void main() {
 
     final json = await service.exportToString();
     final decoded = jsonDecode(json) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 15);
+    expect(decoded['schemaVersion'], 16);
 
     decoded['schemaVersion'] = 12;
     final data = decoded['data'] as Map<String, Object?>;

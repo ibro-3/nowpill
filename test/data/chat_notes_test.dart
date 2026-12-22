@@ -38,7 +38,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 15);
+      expect(version, 16);
       expect(await db.select(db.chatNotes).get(), isEmpty);
       final surviving = await db
           .customSelect(
@@ -75,7 +75,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 15);
+      expect(version, 16);
       final note = (await db.select(db.chatNotes).get()).single;
       expect(note.body, 'kept note');
       expect(note.parentUuid, isNull);
@@ -109,7 +109,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 15);
+      expect(version, 16);
       final note = (await db.select(db.chatNotes).get()).single;
       expect(note.body, 'kept note');
       expect(note.audioPath, isNull);

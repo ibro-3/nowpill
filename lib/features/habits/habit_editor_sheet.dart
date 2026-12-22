@@ -53,6 +53,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   late int _monthDay;
   DateTime? _endDate;
   late GoalMode _goalMode;
+  bool _timed = false;
   HealthMetric? _healthMetric;
   DateTime? _reminderTime;
   late FreezeMode _freezeMode;
@@ -87,6 +88,10 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
     _monthDay = h?.monthDay ?? 1;
     _endDate = h?.endDate == null ? null : parseDate(h!.endDate!);
     _goalMode = h?.goalMode ?? GoalMode.atLeast;
+    _timed = h?.timed ?? false;
+    // A timed goal is always at-least; normalize an old/invalid stored pair so
+    // the hidden goal-mode choice and the saved value agree.
+    if (_timed) _goalMode = GoalMode.atLeast;
     _healthMetric = h?.healthMetric;
     _reminderTime = h?.reminderTime;
     _freezeMode = h?.freezeMode ?? FreezeMode.auto;
@@ -245,6 +250,14 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         targetAmount != null && _scheduleType != HabitScheduleType.weeklyTarget
         ? _goalMode
         : GoalMode.atLeast;
+    // Timed goals only exist for build habits with a numeric, non-weekly goal
+    // judged at-least (targetAmount is then the duration in minutes).
+    final timed =
+        !isQuit &&
+        targetAmount != null &&
+        _scheduleType != HabitScheduleType.weeklyTarget &&
+        _goalMode == GoalMode.atLeast &&
+        _timed;
     // Health auto check-in needs a numeric daily goal to compare against.
     final healthMetric = !isQuit && targetAmount != null ? _healthMetric : null;
     // createdAt doubles as a quit habit's clean-day anchor. A null quit date
@@ -271,6 +284,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
           monthDay: Value(monthDay),
           endDate: Value(endDate),
           goalMode: goalMode,
+          timed: timed,
           stackedAfterUuid: Value(_stackedAfterUuid),
           healthMetric: Value(healthMetric),
           kind: kind,
@@ -295,6 +309,7 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
         monthDay: monthDay,
         endDate: endDate,
         goalMode: goalMode,
+        timed: timed,
         stackedAfterUuid: _stackedAfterUuid,
         healthMetric: healthMetric,
       );
@@ -308,6 +323,16 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
   Widget build(BuildContext context) {
     final theme = M3ETheme.of(context);
     final l10n = AppLocalizations.of(context);
+    final parsedTarget = double.tryParse(
+      _targetAmount.text.trim().replaceAll(',', '.'),
+    );
+    // The timed switch only makes sense where the saved guard can hold:
+    // a build habit with a positive goal on a non-weekly schedule.
+    final canTime =
+        _kind == HabitKind.build &&
+        _scheduleType != HabitScheduleType.weeklyTarget &&
+        parsedTarget != null &&
+        parsedTarget > 0;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -607,6 +632,8 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              // The timed switch depends on whether a valid target is set.
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 8),
             Text(
@@ -615,13 +642,56 @@ class HabitEditorFormState extends ConsumerState<HabitEditorForm> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (_scheduleType != HabitScheduleType.weeklyTarget) ...[
+            // The goal-mode choice is hidden only while the timed switch is
+            // actually on (it is at-least by definition); if the target is
+            // cleared the switch disappears and the choice comes back.
+            if (_scheduleType != HabitScheduleType.weeklyTarget &&
+                !(_timed && canTime)) ...[
               const SizedBox(height: 12),
               ConnectedChoiceGroup<GoalMode>(
                 values: GoalMode.values,
                 labels: [l10n.goalModeAtLeast, l10n.goalModeAtMost],
                 selected: _goalMode,
                 onChanged: (value) => setState(() => _goalMode = value),
+              ),
+            ],
+            if (canTime) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.timedGoal,
+                          style: theme.typography.baseline.titleMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.timedGoalHint,
+                          style: theme.typography.baseline.bodySmall.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Semantics(
+                    label: l10n.timedGoal,
+                    child: M3ESwitch(
+                      key: const ValueKey('timed-goal'),
+                      value: _timed,
+                      onChanged: (value) => setState(() {
+                        _timed = value;
+                        // Timed goals are at-least only; the goal-mode choice
+                        // is hidden while the switch is on.
+                        if (value) _goalMode = GoalMode.atLeast;
+                      }),
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 20),

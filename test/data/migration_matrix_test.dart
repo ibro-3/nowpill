@@ -6,7 +6,7 @@ import 'package:nowpill/domain/enums.dart';
 
 import 'test_database.dart';
 
-/// One fixture per backup schema version v1–v15, imported through the real
+/// One fixture per backup schema version v1–v16, imported through the real
 /// [ExportService] into a fresh database.
 ///
 /// Each fixture has the shape that version's export actually produced: rows
@@ -86,6 +86,7 @@ void main() {
     }
     if (version >= 12) habit['stackedAfterUuid'] = 'stacked-habit-uuid';
     if (version >= 13) habit['healthMetric'] = HealthMetric.steps.index;
+    if (version >= 16) habit['timed'] = true;
 
     final tombstones = <Map<String, Object?>>[
       if (version >= 3)
@@ -200,7 +201,7 @@ void main() {
     };
   }
 
-  for (var version = 1; version <= 15; version++) {
+  for (var version = 1; version <= 16; version++) {
     test('v$version fixture imports with the expected rows and fields', () async {
       final db = createTestDatabase();
       addTearDown(db.close);
@@ -243,6 +244,11 @@ void main() {
         version >= 12 ? 'stacked-habit-uuid' : isNull,
       );
       expect(habit.healthMetric, version >= 13 ? HealthMetric.steps : isNull);
+      expect(
+        habit.timed,
+        version >= 16,
+        reason: 'pre-v16 payloads import as non-timed habits',
+      );
 
       // --- checkins -------------------------------------------------------
       final checkin = (await db.select(db.habitCheckins).get()).single;

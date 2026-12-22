@@ -87,6 +87,21 @@ void main() {
       expect(habit!.name, 'Meditate');
       expect(habit.scheduleType, HabitScheduleType.daily);
       expect(habit.archivedAt, isNull);
+      expect(habit.timed, isFalse);
+    });
+
+    test('a timed goal survives create and duplicate', () async {
+      final id = await repo.create(
+        name: 'Focus',
+        color: 0xFF2DD4A8,
+        targetAmount: 25,
+        timed: true,
+      );
+      final source = (await repo.getById(id))!;
+      expect(source.timed, isTrue);
+
+      final copyId = await repo.duplicate(source, name: 'Focus (copy)');
+      expect((await repo.getById(copyId))!.timed, isTrue);
     });
 
     test('create a weekdays habit stores the weekday list', () async {

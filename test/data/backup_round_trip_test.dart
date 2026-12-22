@@ -63,6 +63,15 @@ void main() {
     await habits.placeFreeze(habitId, '2026-11-16');
     await habits.skipDay(habitId, '2026-11-19');
 
+    // A valid timed goal: a numeric target, day-based schedule, at-least goal.
+    await habits.create(
+      name: 'Focus',
+      color: 0xFF8B5CF6,
+      targetAmount: 25,
+      timed: true,
+      createdAt: DateTime.utc(2026, 10, 3),
+    );
+
     final quitId = await habits.create(
       name: 'Quit sugar',
       color: 0xFFEF4444,
@@ -115,6 +124,12 @@ void main() {
     expect(habit.stackedAfterUuid, 'other-habit-uuid');
     expect(habit.goalMode, GoalMode.atMost);
     expect(habit.routineUuid, isNotNull);
+    expect(habit.timed, isFalse);
+    final focus = (await fresh.select(fresh.habits).get()).firstWhere(
+      (h) => h.name == 'Focus',
+    );
+    expect(focus.timed, isTrue);
+    expect(focus.targetAmount, 25);
     expect(await fresh.select(fresh.habitCheckins).get(), hasLength(1));
     expect(await fresh.select(fresh.habitFreezes).get(), hasLength(1));
     expect(await fresh.select(fresh.habitSkips).get(), hasLength(1));
@@ -137,10 +152,39 @@ void main() {
       final twice = canonicalData(await service.exportToString());
 
       expect(twice, once);
-      expect(await db.select(db.habits).get(), hasLength(2));
+      expect(await db.select(db.habits).get(), hasLength(3));
       expect(await db.select(db.habitCheckins).get(), hasLength(1));
     },
   );
+
+  test('a v15 payload imports with timed false', () async {
+    final habits = HabitRepository(db);
+    await habits.create(
+      name: 'Focus',
+      color: 0xFF8B5CF6,
+      targetAmount: 25,
+      timed: true,
+    );
+    final envelope =
+        jsonDecode(await service.exportToString()) as Map<String, Object?>;
+    envelope['schemaVersion'] = 15;
+    final data = envelope['data']! as Map<String, Object?>;
+    for (final row in data['habits']! as List<Object?>) {
+      (row as Map<String, Object?>).remove('timed');
+    }
+
+    final fresh = createTestDatabase();
+    addTearDown(fresh.close);
+    await ExportService(fresh).importFromString(jsonEncode(envelope));
+
+    final imported = await fresh.select(fresh.habits).get();
+    expect(imported, hasLength(1));
+    expect(
+      imported.single.timed,
+      isFalse,
+      reason: 'v15 backups predate the timed goal flag',
+    );
+  });
 
   group('corrupt input is rejected without touching the database', () {
     /// A valid export of one habit + one check-in, so every corrupt variant

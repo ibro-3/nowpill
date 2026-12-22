@@ -1151,6 +1151,14 @@
   "dailyGoal": "Daily goal",
   "dailyGoalDesc": "Optional numeric target (e.g. 8 glasses). Only reaching 100% counts toward the streak; partial progress is shown but doesn't extend it.",
   "dailyGoalHint": "e.g. 8",
+  "timedGoal": "Timed goal",
+  "@timedGoal": {
+    "description": "Habit editor switch: the daily goal is a duration in minutes and the habit can run a focus timer"
+  },
+  "timedGoalHint": "When on, the daily goal is minutes and the habit can run a focus timer.",
+  "@timedGoalHint": {
+    "description": "Explains what the timed goal switch changes in the habit editor"
+  },
   "goalPerDay": "{value} / day",
   "@goalPerDay": {
     "placeholders": {

@@ -537,6 +537,8 @@
   "dailyGoal": "Meta diária",
   "dailyGoalDesc": "Alvo numérico opcional (ex.: 8 copos). Só atingir 100% conta para a sequência; o progresso parcial aparece, mas não a estende.",
   "dailyGoalHint": "ex.: 8",
+  "timedGoal": "Meta cronometrada",
+  "timedGoalHint": "Quando ativada, a meta diária são minutos e o hábito pode usar um temporizador de foco.",
   "goalPerDay": "{value} / dia",
   "@goalPerDay": {
     "placeholders": {

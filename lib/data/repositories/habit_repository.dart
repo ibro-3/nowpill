@@ -60,6 +60,7 @@ class HabitRepository {
     GoalMode goalMode = GoalMode.atLeast,
     String? stackedAfterUuid,
     HealthMetric? healthMetric,
+    bool timed = false,
   }) {
     return _habits.insertHabit(
       HabitsCompanion.insert(
@@ -83,6 +84,7 @@ class HabitRepository {
         goalMode: Value(goalMode),
         stackedAfterUuid: Value(stackedAfterUuid),
         healthMetric: Value(healthMetric),
+        timed: Value(timed),
       ),
     );
   }
@@ -118,6 +120,7 @@ class HabitRepository {
       goalMode: source.goalMode,
       stackedAfterUuid: source.stackedAfterUuid,
       healthMetric: source.healthMetric,
+      timed: source.timed,
     );
     if (source.routineId != null) {
       final copy = await getById(id);

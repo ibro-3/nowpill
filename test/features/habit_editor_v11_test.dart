@@ -122,6 +122,68 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('timed goal needs a target amount', (tester) async {
+    await pumpForm(tester);
+    expect(find.byKey(const ValueKey('timed-goal')), findsNothing);
+
+    await tester.enterText(find.byType(M3ETextField).at(2), '25');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('timed-goal')), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('timed goal is hidden for weekly targets and quit habits', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+    await tester.enterText(find.byType(M3ETextField).at(2), '25');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('timed-goal')), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Weekly').first);
+    await tester.tap(find.text('Weekly').first);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('timed-goal')), findsNothing);
+
+    await tester.ensureVisible(find.text('Quit a habit').first);
+    await tester.tap(find.text('Quit a habit').first);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('timed-goal')), findsNothing);
+    await cleanup(tester);
+  });
+
+  testWidgets('a timed goal hides at-most and saves atLeast', (tester) async {
+    await pumpForm(tester);
+    await tester.enterText(find.byType(M3ETextField).first, 'Focus');
+    await tester.enterText(find.byType(M3ETextField).at(2), '25');
+    await tester.pump();
+    await tester.ensureVisible(find.text('At most').first);
+    await tester.tap(find.text('At most').first);
+    await tester.pump();
+    expect(find.text('At most'), findsWidgets);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('timed-goal')));
+    await tester.tap(find.byKey(const ValueKey('timed-goal')));
+    await tester.pump();
+    expect(
+      find.text('At most'),
+      findsNothing,
+      reason: 'a timed goal is always at-least',
+    );
+
+    await tester.ensureVisible(find.text('Add habit').first);
+    await tester.tap(find.text('Add habit').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final habits = await HabitRepository(db).getAll();
+    expect(habits, hasLength(1));
+    expect(habits.single.timed, isTrue);
+    expect(habits.single.goalMode, GoalMode.atLeast);
+    expect(habits.single.targetAmount, 25);
+    await cleanup(tester);
+  });
+
   testWidgets('clearing a quit date keeps the stored clean-day anchor', (
     tester,
   ) async {

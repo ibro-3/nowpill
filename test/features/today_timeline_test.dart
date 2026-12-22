@@ -28,6 +28,7 @@ Habit habit(int id, {String? name, int sortOrder = 0, DateTime? reminder}) =>
       freezeMode: FreezeMode.auto,
       kind: HabitKind.build,
       goalMode: GoalMode.atLeast,
+      timed: false,
       createdAt: DateTime(2026, 1, 1),
       sortOrder: sortOrder,
     );

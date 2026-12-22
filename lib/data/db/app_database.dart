@@ -12,13 +12,14 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 15 (v15 adds voice-memo chat fields; v14 adds chat replies;
-/// v13 adds opt-in health auto check-in; v12 adds habit stacking; v11 adds
-/// interval/monthly schedules, end dates and goal modes; v10 adds check-in
-/// completion timestamps + mood and explicit skip-days; v9 was habit-only —
-/// dropped the task tables; earlier versions are historical — v3 sync
-/// identity, v4 measurable habits, v6 quit habits + vacations, v7 routines +
-/// scoped vacations, v8 personal chat).
+/// Schema version 16 (v16 adds the timed goal flag on habits; v15 adds
+/// voice-memo chat fields; v14 adds chat replies; v13 adds opt-in health auto
+/// check-in; v12 adds habit stacking; v11 adds interval/monthly schedules,
+/// end dates and goal modes; v10 adds check-in completion timestamps + mood
+/// and explicit skip-days; v9 was habit-only — dropped the task tables;
+/// earlier versions are historical — v3 sync identity, v4 measurable habits,
+/// v6 quit habits + vacations, v7 routines + scoped vacations, v8 personal
+/// chat).
 /// Foreign keys are enabled in [migration] so cascade deletes (checkins,
 /// freezes) work.
 @DriftDatabase(
@@ -48,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   final String deviceId;
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -100,6 +101,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 15) {
         await _migrateToV15(m);
+      }
+      if (from < 16) {
+        await _migrateToV16(m);
       }
     },
     beforeOpen: (details) async {
@@ -249,6 +253,15 @@ class AppDatabase extends _$AppDatabase {
     }
     if (!await _columnExists('chat_notes', 'transcript')) {
       await m.addColumn(chatNotes, chatNotes.transcript);
+    }
+  }
+
+  /// Schema v16: habits gain the timed goal flag. Guarded like the earlier
+  /// steps so hand-built partial schemas upgrade safely.
+  Future<void> _migrateToV16(Migrator m) async {
+    if (!await _tableExists('habits')) return;
+    if (!await _columnExists('habits', 'timed')) {
+      await m.addColumn(habits, habits.timed);
     }
   }
 

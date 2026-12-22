@@ -11,6 +11,7 @@ import '../db/app_database.dart';
 /// Current export envelope schema version. Bump when the payload shape changes
 /// and add a migration path in `ExportService.importFromString`.
 ///
+/// v16 adds `timed` on habits (older payloads import false).
 /// v15 adds `audioPath` + `transcript` on chat notes (older payloads import
 /// with null).
 /// v14 adds `parentUuid` on chat notes (older payloads import with null).
@@ -40,7 +41,7 @@ import '../db/app_database.dart';
 /// v2 adds the `freezes` list and per-habit `freezeMode`.
 /// v1 payloads still import: habits default to auto mode with no freezes;
 /// pre-v3 rows receive fresh uuids and derived timestamps.
-const int kExportSchemaVersion = 15;
+const int kExportSchemaVersion = 16;
 
 /// Oldest envelope version this build can import.
 const int kMinImportSchemaVersion = 1;
@@ -296,6 +297,14 @@ class ExportEnvelope {
             .map(
               (c) => {...c, 'completedAt': c['completedAt'], 'mood': c['mood']},
             )
+            .toList();
+      }
+
+      if (version < 16) {
+        // Pre-v16 habits have no timed goal flag (and a merged envelope may
+        // carry an explicit null): both import as a plain habit.
+        habitRows = habitRows
+            .map((h) => {...h, 'timed': h['timed'] ?? false})
             .toList();
       }
 
