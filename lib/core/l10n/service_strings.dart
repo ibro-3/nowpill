@@ -17,6 +17,8 @@ class ServiceStrings {
     required this.snooze60,
     required this.openApp,
     required this.title,
+    required this.timerTitle,
+    required this.timerPause,
     required this.saveBackup,
     required this.pickBackup,
     required this.shareBackup,
@@ -32,6 +34,8 @@ class ServiceStrings {
     snooze60: 'Snooze 1 hour',
     openApp: 'Open NowPill',
     title: 'NowPill reminder',
+    timerTitle: 'Focus timer',
+    timerPause: 'Pause timer',
     saveBackup: 'Save NowPill backup',
     pickBackup: 'Choose a NowPill backup',
     shareBackup: 'NowPill backup',
@@ -46,6 +50,8 @@ class ServiceStrings {
   final String snooze60;
   final String openApp;
   final String title;
+  final String timerTitle;
+  final String timerPause;
   final String saveBackup;
   final String pickBackup;
   final String shareBackup;
@@ -61,6 +67,8 @@ class ServiceStrings {
       snooze60: l10n.snooze60,
       openApp: l10n.notificationOpen,
       title: l10n.notificationTitle,
+      timerTitle: l10n.timerTitle,
+      timerPause: l10n.timerPause,
       saveBackup: l10n.backupSaveLabel,
       pickBackup: l10n.backupPickLabel,
       shareBackup: l10n.backupShareSubject,

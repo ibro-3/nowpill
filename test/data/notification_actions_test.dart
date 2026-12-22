@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/notifications/notification_action_handler.dart';
 import 'package:nowpill/data/notifications/reminder_coordinator.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/data/timers/timer_session_store.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/habit_schedule.dart';
+import 'package:nowpill/domain/habit_timer_state.dart';
 import 'package:nowpill/domain/reminder_planner.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_database.dart';
 
@@ -113,6 +117,131 @@ void main() {
       final habit = await habits.getById(id);
       await habits.checkIn(id, '2026-11-23', amount: habit?.targetAmount);
       expect((await habits.getCheckins(id)).single.amount, 8);
+    });
+  });
+
+  group('timer payloads', () {
+    test('timer payload round-trips the habit id', () {
+      expect(parseTimerPayload('timer:7'), 7);
+      expect(parseTimerPayload('timer:notanint'), isNull);
+      expect(parseTimerPayload('habit:7:2026-11-23:Read'), isNull);
+      expect(parseTimerPayload(''), isNull);
+      expect(parseTimerPayload(null), isNull);
+    });
+  });
+
+  group('timer actions (the background handler path)', () {
+    late SharedPreferences prefs;
+    late AppDatabase db;
+    late HabitRepository habits;
+    late TimerSessionStore store;
+
+    final start = DateTime(2026, 11, 23, 9);
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      db = createTestDatabase();
+      habits = HabitRepository(db);
+      store = TimerSessionStore(prefs);
+    });
+
+    tearDown(() async => db.close());
+
+    Future<int> runningHabit() async {
+      final id = await habits.create(
+        name: 'Focus',
+        color: 1,
+        targetAmount: 10,
+        timed: true,
+      );
+      await store.save(
+        HabitTimerState(
+          habitId: id,
+          dayKey: '2026-11-23',
+          target: const Duration(minutes: 10),
+          startedAt: start,
+          running: true,
+        ),
+      );
+      return id;
+    }
+
+    test('finish checks the habit in with the elapsed minutes', () async {
+      final id = await runningHabit();
+      // The handler parses the same payload the notification carries.
+      final habitId = parseTimerPayload('timer:$id')!;
+
+      final result = await applyTimerAction(
+        db,
+        prefs,
+        action: kActionFinishTimer,
+        habitId: habitId,
+        now: start.add(const Duration(minutes: 4)),
+      );
+
+      expect(result.state, isNull);
+      final rows = await habits.getCheckins(id);
+      expect(rows, hasLength(1));
+      expect(rows.single.date, '2026-11-23');
+      expect(rows.single.amount, 4);
+      expect(store.load(id), isNull);
+    });
+
+    test('pause freezes the session and returns it for re-show', () async {
+      final id = await runningHabit();
+
+      final result = await applyTimerAction(
+        db,
+        prefs,
+        action: kActionPauseTimer,
+        habitId: id,
+        now: start.add(const Duration(minutes: 4)),
+      );
+
+      expect(result.habitName, 'Focus');
+      expect(result.state, isNotNull);
+      expect(result.state!.running, isFalse);
+      expect(result.state!.accumulated, const Duration(minutes: 4));
+      expect(store.load(id)!.running, isFalse);
+      expect(await habits.getCheckins(id), isEmpty);
+    });
+
+    test('Done on the target alarm logs the full target', () async {
+      final id = await runningHabit();
+
+      final result = await applyTimerAction(
+        db,
+        prefs,
+        action: kActionDone,
+        habitId: id,
+        // Even tapped a little early: Done asserts the goal is complete.
+        now: start.add(const Duration(minutes: 3)),
+      );
+
+      expect(result.state, isNull);
+      expect((await habits.getCheckins(id)).single.amount, 10);
+      expect(store.load(id), isNull);
+    });
+
+    test('an action without a session changes nothing', () async {
+      final id = await habits.create(
+        name: 'Focus',
+        color: 1,
+        targetAmount: 10,
+        timed: true,
+      );
+
+      final result = await applyTimerAction(
+        db,
+        prefs,
+        action: kActionFinishTimer,
+        habitId: id,
+        now: start,
+      );
+
+      expect(result.state, isNull);
+      expect(await habits.getCheckins(id), isEmpty);
     });
   });
 }

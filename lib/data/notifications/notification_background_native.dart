@@ -9,7 +9,7 @@ import '../../domain/deep_link_parser.dart';
 import '../db/app_database.dart';
 import '../db/background_connection.dart';
 import 'notification_action_handler.dart';
-import 'notification_service.dart' show kReminderChannelId;
+import 'notification_service.dart';
 
 /// Handles Done / Snooze actions tapped on a reminder while the app is closed
 /// (Android background isolate). Opens the same database file the app uses,
@@ -24,9 +24,16 @@ void notificationBackgroundHandler(NotificationResponse response) {
 }
 
 Future<void> _handle(NotificationResponse response) async {
+  final action = response.actionId;
+  final timerHabitId = parseTimerPayload(response.payload);
+  if (timerHabitId != null) {
+    // Plain tap on a timer notification just opens the app.
+    if (action == null || action.isEmpty) return;
+    await _handleTimerAction(timerHabitId, action);
+    return;
+  }
   final parsed = parseReminderPayload(response.payload);
   if (parsed == null) return;
-  final action = response.actionId;
   if (action == null || action.isEmpty) {
     // Plain tap: the OS launches the app at /today. Persist the entity route
     // so the bridge can redirect once the router exists.
@@ -58,6 +65,44 @@ Future<void> _handle(NotificationResponse response) async {
   try {
     db = await openBackgroundDatabase();
     await applyDoneAction(db, parsed);
+  } catch (_) {
+    // Guarded: a failed action must never crash the background isolate.
+  } finally {
+    await db?.close();
+  }
+}
+
+/// Applies a Pause / Finish / Done action tapped on a timer notification
+/// while the app is closed: updates the persisted session through the shared
+/// action helper, then re-shows a paused timer or cancels both timer ids.
+Future<void> _handleTimerAction(int habitId, String action) async {
+  AppDatabase? db;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    db = await openBackgroundDatabase();
+    final result = await applyTimerAction(
+      db,
+      prefs,
+      action: action,
+      habitId: habitId,
+      now: DateTime.now(),
+    );
+    final notifications = NotificationService();
+    final paused = result.state;
+    if (paused == null) {
+      await notifications.cancel(habitTimerNotificationId(habitId));
+      await notifications.cancel(habitTimerAlarmId(habitId));
+      return;
+    }
+    // Paused: the target alarm no longer has a fixed time, but the ongoing
+    // notification stays visible with its frozen elapsed time.
+    await notifications.cancel(habitTimerAlarmId(habitId));
+    await notifications.showTimerNotification(
+      habitId: habitId,
+      habitName: result.habitName,
+      startedAt: paused.startedAt,
+      running: false,
+    );
   } catch (_) {
     // Guarded: a failed action must never crash the background isolate.
   } finally {

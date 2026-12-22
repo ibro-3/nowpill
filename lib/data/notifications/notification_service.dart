@@ -18,6 +18,10 @@ const String kReminderChannelDescription =
 /// iOS notification category carrying the Done / Snooze actions.
 const String kIosReminderCategory = 'nowpill_reminder_actions';
 
+/// iOS notification category for the timer alarm: Done only (a snoozed timer
+/// alarm is meaningless; the session keeps running).
+const String kIosTimerCategory = 'nowpill_timer_actions';
+
 /// Platform-agnostic notification scheduling.
 ///
 /// * **Android / iOS / macOS** — OS-level `zonedSchedule` so reminders fire
@@ -70,6 +74,10 @@ class NotificationService {
               DarwinNotificationAction.plain(kActionSnooze10, labels.snooze10),
               DarwinNotificationAction.plain(kActionSnooze60, labels.snooze60),
             ],
+          ),
+          DarwinNotificationCategory(
+            kIosTimerCategory,
+            actions: [DarwinNotificationAction.plain(kActionDone, labels.done)],
           ),
         ],
       );
@@ -278,5 +286,91 @@ class NotificationService {
       body: label,
       payload: payload,
     );
+  }
+
+  /// Shows (or refreshes) the ongoing timer notification.
+  ///
+  /// The Android chronometer counts down to [targetAt] when given, otherwise
+  /// up from [startedAt]; a paused timer shows no chronometer. Pause/Finish
+  /// actions are only offered while [running]. iOS has no ongoing
+  /// notification surface, so it gets nothing here (`[ENV]`).
+  Future<void> showTimerNotification({
+    required int habitId,
+    required String habitName,
+    required DateTime startedAt,
+    DateTime? targetAt,
+    required bool running,
+  }) async {
+    await initialize();
+    final labels = ServiceStrings.current;
+    try {
+      await _plugin.show(
+        id: habitTimerNotificationId(habitId),
+        title: labels.timerTitle,
+        body: habitName,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            kReminderChannelId,
+            labels.channelName,
+            channelDescription: labels.channelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+            ongoing: true,
+            autoCancel: false,
+            onlyAlertOnce: true,
+            usesChronometer: running,
+            chronometerCountDown: running && targetAt != null,
+            when: (running ? targetAt ?? startedAt : startedAt)
+                .millisecondsSinceEpoch,
+            showWhen: running,
+            actions: [
+              if (running)
+                AndroidNotificationAction(kActionPauseTimer, labels.timerPause),
+              AndroidNotificationAction(kActionFinishTimer, labels.done),
+            ],
+          ),
+        ),
+        payload: 'timer:$habitId',
+      );
+    } catch (_) {
+      // Guarded: a notification failure must not break the timer.
+    }
+  }
+
+  /// Schedules the target-time timer alarm with a Done action.
+  Future<void> scheduleTimerAlarm({
+    required int habitId,
+    required String habitName,
+    required DateTime targetAt,
+  }) async {
+    await initialize();
+    if (!supportsOsScheduling) return;
+    final labels = ServiceStrings.current;
+    final mode = await _androidScheduleMode();
+    try {
+      await _plugin.zonedSchedule(
+        id: habitTimerAlarmId(habitId),
+        scheduledDate: tz.TZDateTime.from(targetAt, tz.local),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            kReminderChannelId,
+            labels.channelName,
+            channelDescription: labels.channelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+            actions: [AndroidNotificationAction(kActionDone, labels.done)],
+          ),
+          iOS: const DarwinNotificationDetails(
+            categoryIdentifier: kIosTimerCategory,
+          ),
+        ),
+        androidScheduleMode: mode,
+        title: labels.timerTitle,
+        body: habitName,
+        payload: 'timer:$habitId',
+      );
+    } catch (_) {
+      // Guarded: a scheduling failure must not break the timer.
+    }
   }
 }

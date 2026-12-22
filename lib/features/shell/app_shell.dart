@@ -23,6 +23,7 @@ import '../../features/today/today_providers.dart';
 import '../../features/today/widgets/day_wrap_up_sheet.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/voice/voice_playback.dart';
+import '../habits/habit_timer_providers.dart';
 
 /// Below this content height the rail would compete with the app bar, filter
 /// chips and composer for space (e.g. a landscape phone). Those windows keep
@@ -129,6 +130,8 @@ class _AppShellState extends ConsumerState<AppShell>
     // Opt-in health auto check-in: no-op unless a habit uses it and the
     // platform supports it (guarded inside the service).
     unawaited(ref.read(healthAutoCheckinProvider).run());
+    // Timers persist across app kills: settle finished or abandoned sessions.
+    unawaited(_reconcileTimers());
   }
 
   @override
@@ -164,6 +167,17 @@ class _AppShellState extends ConsumerState<AppShell>
     }
   }
 
+  /// Settles persisted timer sessions on start/resume: a finished one logs
+  /// exactly one check-in, an unfinished one from a previous day is dropped.
+  /// Best-effort: a preferences or database failure never affects the shell.
+  Future<void> _reconcileTimers() async {
+    try {
+      await ref.read(habitTimerProvider.notifier).reconcile(DateTime.now());
+    } catch (_) {
+      // Guarded: the timer engine is a convenience, not a critical path.
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -182,6 +196,9 @@ class _AppShellState extends ConsumerState<AppShell>
       // Health totals accrued while backgrounded (or a newly granted
       // permission) take effect on return.
       unawaited(ref.read(healthAutoCheckinProvider).run());
+      // Timer sessions may have finished (target alarm) or crossed midnight
+      // while away.
+      unawaited(_reconcileTimers());
       // Today stays alive while backgrounded, so its one-shot initState check
       // cannot catch a ritual that became due while the app was away.
       _maybeShowWrapUp();
