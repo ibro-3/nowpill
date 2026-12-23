@@ -110,6 +110,64 @@ class SafSyncFolder implements SyncFolder {
   }
 }
 
+/// iOS folder backed by a security-scoped bookmark. The native side
+/// (AppDelegate) resolves the bookmark and performs the file operations.
+class IosBookmarkSyncFolder implements SyncFolder {
+  IosBookmarkSyncFolder({
+    required this.bookmark,
+    required this.label,
+    MethodChannel? channel,
+  }) : _channel = channel ?? const MethodChannel('app.nowpill/sync');
+
+  final String bookmark;
+  final String label;
+  final MethodChannel _channel;
+
+  @override
+  String get handle => encodeIosSyncHandle(bookmark: bookmark, label: label);
+
+  @override
+  String get displayName => label;
+
+  @override
+  Future<bool> isAccessible() async {
+    try {
+      return await _channel.invokeMethod<bool>('isAccessible', {
+            'bookmark': bookmark,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<List<SyncRemoteFile>> readOthers(String ownFileName) async {
+    final raw = await _channel.invokeMethod<List<Object?>>('readOthers', {
+      'bookmark': bookmark,
+      'exclude': ownFileName,
+    });
+    if (raw == null) return const [];
+    final result = <SyncRemoteFile>[];
+    for (final item in raw.whereType<Map<Object?, Object?>>()) {
+      final name = item['name'] as String?;
+      final content = item['content'] as String?;
+      if (name == null || content == null) continue;
+      result.add(SyncRemoteFile(name: name, content: content));
+    }
+    return result;
+  }
+
+  @override
+  Future<void> write(String fileName, String content) async {
+    await _channel.invokeMethod<void>('write', {
+      'bookmark': bookmark,
+      'fileName': fileName,
+      'content': content,
+    });
+  }
+}
+
 /// Whether folder sync can work on this platform.
 bool get isSyncFolderSupported {
   return defaultTargetPlatform == TargetPlatform.android;
