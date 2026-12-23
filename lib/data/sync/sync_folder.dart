@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -141,4 +142,25 @@ SyncFolder? syncFolderFromHandle(String handle) {
   if (handle.isEmpty) return null;
   if (handle.startsWith('content://')) return SafSyncFolder(handle);
   return IoSyncFolder(handle);
+}
+
+const iosSyncHandlePrefix = 'ios:';
+
+/// Opaque settings handle for an iOS security-scoped bookmark.
+String encodeIosSyncHandle({required String bookmark, required String label}) =>
+    '$iosSyncHandlePrefix${jsonEncode({'bookmark': bookmark, 'label': label})}';
+
+/// Returns null when [handle] is not a valid iOS bookmark handle.
+({String bookmark, String label})? decodeIosSyncHandle(String handle) {
+  if (!handle.startsWith(iosSyncHandlePrefix)) return null;
+  try {
+    final decoded = jsonDecode(handle.substring(iosSyncHandlePrefix.length));
+    if (decoded is! Map<String, Object?>) return null;
+    final bookmark = decoded['bookmark'];
+    final label = decoded['label'];
+    if (bookmark is! String || bookmark.isEmpty) return null;
+    return (bookmark: bookmark, label: label is String ? label : 'Folder');
+  } catch (_) {
+    return null;
+  }
 }
