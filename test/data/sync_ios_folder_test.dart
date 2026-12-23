@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/sync/sync_folder.dart';
@@ -102,6 +103,59 @@ void main() {
         'fileName': 'nowpill-sync-a.json',
         'content': '{"data": {}}',
       });
+    });
+  });
+
+  group('platform gating', () {
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('iOS and Android are supported, Linux is not', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(isSyncFolderSupported, isTrue);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(isSyncFolderSupported, isTrue);
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      expect(isSyncFolderSupported, isFalse);
+    });
+
+    test(
+      'iOS picker returns a bookmark folder, cancellation returns null',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        var picked = <String, Object?>{
+          'bookmark': 'Ym9vaw==',
+          'label': 'iCloud',
+        };
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(_channel, (call) async {
+              expect(call.method, 'pickFolder');
+              return picked;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(_channel, null),
+        );
+
+        final folder = await pickSyncFolder();
+        expect(folder, isA<IosBookmarkSyncFolder>());
+        expect(folder!.displayName, 'iCloud');
+        expect(decodeIosSyncHandle(folder.handle)?.bookmark, 'Ym9vaw==');
+
+        picked = {}; // picker cancelled or returned no bookmark
+        expect(await pickSyncFolder(), isNull);
+      },
+    );
+
+    test('handle resolver keeps legacy handles working', () {
+      expect(syncFolderFromHandle('/tmp/sync'), isA<IoSyncFolder>());
+      expect(syncFolderFromHandle('content://tree/1'), isA<SafSyncFolder>());
+      final ios = IosBookmarkSyncFolder(bookmark: 'Ym9vaw==', label: 'iCloud');
+      final resolved = syncFolderFromHandle(ios.handle);
+      expect(resolved, isA<IosBookmarkSyncFolder>());
+      expect(resolved!.displayName, 'iCloud');
+      expect(syncFolderFromHandle('ios:not-json'), isNull);
     });
   });
 }

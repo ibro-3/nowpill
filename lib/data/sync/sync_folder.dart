@@ -170,34 +170,52 @@ class IosBookmarkSyncFolder implements SyncFolder {
 
 /// Whether folder sync can work on this platform.
 bool get isSyncFolderSupported {
-  return defaultTargetPlatform == TargetPlatform.android;
+  return defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 }
 
 /// Picks a sync folder using the platform-appropriate mechanism. Returns null
 /// when the user cancels. Android opens the SAF tree picker (persistable
-/// permission).
-Future<SyncFolder?> pickSyncFolder({MethodChannel? safChannel}) async {
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    final channel = safChannel ?? const MethodChannel('app.nowpill/sync');
-    final result = await channel.invokeMethod<Map<Object?, Object?>>(
-      'pickFolder',
-    );
-    if (result == null) return null;
-    final uri = result['uri'] as String?;
-    if (uri == null) return null;
-    return SafSyncFolder(
-      uri,
-      channel: channel,
+/// permission); iOS opens the document picker and returns a bookmark.
+Future<SyncFolder?> pickSyncFolder({MethodChannel? channel}) async {
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
+    return null;
+  }
+  final syncChannel = channel ?? const MethodChannel('app.nowpill/sync');
+  final result = await syncChannel.invokeMethod<Map<Object?, Object?>>(
+    'pickFolder',
+  );
+  if (result == null) return null;
+
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    final bookmark = result['bookmark'] as String?;
+    if (bookmark == null || bookmark.isEmpty) return null;
+    return IosBookmarkSyncFolder(
+      bookmark: bookmark,
       label:
           result['label'] as String? ?? ServiceStrings.current.folderFallback,
+      channel: syncChannel,
     );
   }
-  return null; // No folder picker on this platform.
+
+  final uri = result['uri'] as String?;
+  if (uri == null) return null;
+  return SafSyncFolder(
+    uri,
+    channel: syncChannel,
+    label: result['label'] as String? ?? ServiceStrings.current.folderFallback,
+  );
 }
 
 /// Rebuilds a [SyncFolder] from a persisted handle.
 SyncFolder? syncFolderFromHandle(String handle) {
   if (handle.isEmpty) return null;
+  if (handle.startsWith(iosSyncHandlePrefix)) {
+    final ios = decodeIosSyncHandle(handle);
+    if (ios == null) return null;
+    return IosBookmarkSyncFolder(bookmark: ios.bookmark, label: ios.label);
+  }
   if (handle.startsWith('content://')) return SafSyncFolder(handle);
   return IoSyncFolder(handle);
 }
