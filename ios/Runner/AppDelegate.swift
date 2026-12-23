@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UniformTypeIdentifiers
 import WidgetKit
 // Required so notification Done/Snooze actions can run in a background
 // isolate (Phase 22): the action engine needs the plugin registrant callback.
@@ -9,6 +10,8 @@ import flutter_local_notifications
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var deepLinkChannel: FlutterMethodChannel?
   private var widgetChannel: FlutterMethodChannel?
+  private var syncChannel: FlutterMethodChannel?
+  private var syncHandler: SyncFolderHandler?
   private var pendingDeepLink: String?
 
   override func application(
@@ -64,6 +67,19 @@ import flutter_local_notifications
       }
     }
     self.widgetChannel = widgetChannel
+
+    // Folder-sync bridge: security-scoped bookmarks + envelope file IO.
+    // Mirrors the Android SAF channel in MainActivity (Phase 19).
+    let syncChannel = FlutterMethodChannel(
+      name: "app.nowpill/sync",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    let syncHandler = SyncFolderHandler()
+    syncChannel.setMethodCallHandler { call, result in
+      syncHandler.handle(call, result: result)
+    }
+    self.syncHandler = syncHandler
+    self.syncChannel = syncChannel
   }
 
   override func application(
@@ -77,5 +93,126 @@ import flutter_local_notifications
       pendingDeepLink = url.absoluteString
     }
     return super.application(app, open: url, options: options)
+  }
+}
+
+/// Folder-sync bridge: resolves security-scoped bookmarks and reads/writes
+/// NowPill envelope files. Mirrors the Android SAF channel in MainActivity.
+final class SyncFolderHandler: NSObject, UIDocumentPickerDelegate {
+  private var pendingPick: FlutterResult?
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "pickFolder":
+      guard pendingPick == nil else {
+        result(FlutterError(code: "busy", message: "A folder pick is already in progress", details: nil))
+        return
+      }
+      pendingPick = result
+      let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
+      picker.delegate = self
+      picker.allowsMultipleSelection = false
+      guard let presenter = topViewController() else {
+        pendingPick = nil
+        result(FlutterError(code: "no_presenter", message: "No view controller to present from", details: nil))
+        return
+      }
+      presenter.present(picker, animated: true)
+    case "isAccessible":
+      withFolder(call, result) { url in
+        result(FileManager.default.fileExists(atPath: url.path))
+      }
+    case "readOthers":
+      withFolder(call, result) { url in
+        let args = call.arguments as? [String: Any]
+        let exclude = args?["exclude"] as? String
+        let entries = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+        var files: [[String: String]] = []
+        for entry in entries {
+          let name = entry.lastPathComponent
+          guard name.hasPrefix("nowpill-sync-"), name.hasSuffix(".json"), name != exclude else { continue }
+          // A lazily-downloaded iCloud file can fail: skip and retry next poll.
+          if let content = try? String(contentsOf: entry, encoding: .utf8) {
+            files.append(["name": name, "content": content])
+          }
+        }
+        result(files)
+      }
+    case "write":
+      withFolder(call, result) { url in
+        let args = call.arguments as? [String: Any]
+        guard let fileName = args?["fileName"] as? String,
+              let content = args?["content"] as? String else {
+          result(FlutterError(code: "write_failed", message: "Missing arguments", details: nil))
+          return
+        }
+        do {
+          try content.write(to: url.appendingPathComponent(fileName), atomically: true, encoding: .utf8)
+          result(nil)
+        } catch {
+          result(FlutterError(code: "write_failed", message: "\(error)", details: nil))
+        }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    guard let result = pendingPick else { return }
+    pendingPick = nil
+    guard let url = urls.first else {
+      result(nil)
+      return
+    }
+    let accessed = url.startAccessingSecurityScopedResource()
+    defer {
+      if accessed { url.stopAccessingSecurityScopedResource() }
+    }
+    do {
+      let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+      result(["bookmark": bookmark.base64EncodedString(), "label": url.lastPathComponent])
+    } catch {
+      result(FlutterError(code: "pick_failed", message: "\(error)", details: nil))
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    pendingPick?(nil)
+    pendingPick = nil
+  }
+
+  /// Resolves the bookmark, starts security-scoped access, runs [body], stops.
+  private func withFolder(_ call: FlutterMethodCall, _ result: @escaping FlutterResult, _ body: (URL) -> Void) {
+    guard let args = call.arguments as? [String: Any],
+          let encoded = args["bookmark"] as? String,
+          let data = Data(base64Encoded: encoded) else {
+      result(FlutterError(code: "bad_bookmark", message: "Missing bookmark", details: nil))
+      return
+    }
+    var stale = false
+    do {
+      let url = try URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+      guard !stale else {
+        result(FlutterError(code: "stale_bookmark", message: "Pick the folder again", details: nil))
+        return
+      }
+      let accessed = url.startAccessingSecurityScopedResource()
+      defer {
+        if accessed { url.stopAccessingSecurityScopedResource() }
+      }
+      body(url)
+    } catch {
+      result(FlutterError(code: "folder_unavailable", message: "\(error)", details: nil))
+    }
+  }
+
+  private func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var controller = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+    while let presented = controller?.presentedViewController {
+      controller = presented
+    }
+    return controller
   }
 }
