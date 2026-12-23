@@ -98,24 +98,43 @@ import flutter_local_notifications
 
 /// Folder-sync bridge: resolves security-scoped bookmarks and reads/writes
 /// NowPill envelope files. Mirrors the Android SAF channel in MainActivity.
-final class SyncFolderHandler: NSObject, UIDocumentPickerDelegate {
+final class SyncFolderHandler: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
   private var pendingPick: FlutterResult?
+  private weak var activePicker: UIDocumentPickerViewController?
+  private var pickToken = 0
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "pickFolder":
-      guard pendingPick == nil else {
-        result(FlutterError(code: "busy", message: "A folder pick is already in progress", details: nil))
-        return
+      if pendingPick != nil {
+        guard activePicker == nil else {
+          result(FlutterError(code: "busy", message: "A folder pick is already in progress", details: nil))
+          return
+        }
+        // A previous sheet was dismissed without a delegate callback.
+        pendingPick = nil
       }
       pendingPick = result
+      pickToken += 1
+      let token = pickToken
       let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
       picker.delegate = self
       picker.allowsMultipleSelection = false
+      picker.presentationController?.delegate = self
+      activePicker = picker
       guard let presenter = topViewController() else {
         pendingPick = nil
+        activePicker = nil
         result(FlutterError(code: "no_presenter", message: "No view controller to present from", details: nil))
         return
+      }
+      // An interactive dismissal or a failed presentation must not strand the
+      // Dart future (and the busy state) forever.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 600) { [weak self] in
+        guard let self, self.pickToken == token, let pending = self.pendingPick else { return }
+        self.pendingPick = nil
+        self.activePicker = nil
+        pending(nil)
       }
       presenter.present(picker, animated: true)
     case "isAccessible":
@@ -159,10 +178,9 @@ final class SyncFolderHandler: NSObject, UIDocumentPickerDelegate {
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-    guard let result = pendingPick else { return }
-    pendingPick = nil
+    guard pendingPick != nil else { return }
     guard let url = urls.first else {
-      result(nil)
+      finishPick(nil)
       return
     }
     let accessed = url.startAccessingSecurityScopedResource()
@@ -171,15 +189,29 @@ final class SyncFolderHandler: NSObject, UIDocumentPickerDelegate {
     }
     do {
       let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
-      result(["bookmark": bookmark.base64EncodedString(), "label": url.lastPathComponent])
+      finishPick(["bookmark": bookmark.base64EncodedString(), "label": url.lastPathComponent])
     } catch {
-      result(FlutterError(code: "pick_failed", message: "\(error)", details: nil))
+      finishPick(FlutterError(code: "pick_failed", message: "\(error)", details: nil))
     }
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-    pendingPick?(nil)
+    finishPick(nil)
+  }
+
+  /// Swipe-down dismissal bypasses the picker delegate; without this the
+  /// stored FlutterResult would never complete.
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    finishPick(nil)
+  }
+
+  /// Completes the pending pick exactly once and invalidates the timeout.
+  private func finishPick(_ value: Any?) {
+    pickToken += 1
+    activePicker = nil
+    let result = pendingPick
     pendingPick = nil
+    result?(value)
   }
 
   /// Resolves the bookmark, starts security-scoped access, runs [body], stops.

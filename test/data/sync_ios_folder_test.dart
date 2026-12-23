@@ -148,6 +148,24 @@ void main() {
       },
     );
 
+    test('Android picker still returns a SAF folder', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_channel, (call) async {
+            expect(call.method, 'pickFolder');
+            return {'uri': 'content://tree/1', 'label': 'Sync'};
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(_channel, null),
+      );
+
+      final folder = await pickSyncFolder();
+      expect(folder, isA<SafSyncFolder>());
+      expect(folder!.displayName, 'Sync');
+      expect(folder.handle, 'content://tree/1');
+    });
+
     test('handle resolver keeps legacy handles working', () {
       expect(syncFolderFromHandle('/tmp/sync'), isA<IoSyncFolder>());
       expect(syncFolderFromHandle('content://tree/1'), isA<SafSyncFolder>());
