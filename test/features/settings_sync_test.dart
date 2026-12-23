@@ -94,6 +94,14 @@ void main() {
     expect(syncNow.onPressed, isNull);
   });
 
+  testWidgets('sync section is available on iOS', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await pumpScreen(tester);
+    expect(find.text('Folder sync'), findsOneWidget);
+    expect(find.textContaining('Folder sync needs'), findsNothing);
+  });
+
   testWidgets('shows the enable toggle and device id', (tester) async {
     useAndroid(tester);
     await pumpScreen(tester);

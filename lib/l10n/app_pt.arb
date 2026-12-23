@@ -529,7 +529,7 @@
       }
     }
   },
-  "syncUnsupported": "A sincronização por pasta precisa de Android, desktop ou um navegador Chromium (Chrome/Edge). Em outros lugares, use Exportar/Importar abaixo.",
+  "syncUnsupported": "A sincronização por pasta precisa de Android, iOS, desktop ou um navegador Chromium (Chrome/Edge). Em outros lugares, use Exportar/Importar abaixo.",
   "syncFolderSet": "Pasta de sincronização definida.",
   "syncFolderFailed": "Não foi possível usar essa pasta. Tente outra.",
   "autoBackups": "Backups automáticos",

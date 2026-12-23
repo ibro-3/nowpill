@@ -415,7 +415,7 @@
       }
     }
   },
-  "syncUnsupported": "La sincronización por carpeta requiere Android, escritorio o un navegador Chromium (Chrome/Edge). En otros casos, usa Exportar/Importar abajo.",
+  "syncUnsupported": "La sincronización por carpeta requiere Android, iOS, escritorio o un navegador Chromium (Chrome/Edge). En otros casos, usa Exportar/Importar abajo.",
   "syncFolderSet": "Carpeta de sincronización configurada.",
   "syncFolderFailed": "No se pudo usar esa carpeta. Prueba con otra.",
   "autoBackups": "Copias automáticas",

@@ -112,8 +112,8 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
   wide `Checkmarks.csv`)
   with a confirm-replace-all flow; **automatic daily backups** (zip snapshots,
   last 7 kept, a health card with the newest snapshot's age/size/count and a
-  Back up now action, explicit restore); **optional folder sync** through a
-  user-chosen folder
+  Back up now action, explicit restore); **optional folder sync** on Android
+  and iOS through a user-chosen folder
   (Syncthing/Dropbox/iCloud Drive transport; per-device envelope files, LWW
   merge with tombstones — no server, no account).
 - **Updates** — optional GitHub release checks, once on launch or off; a
@@ -253,7 +253,7 @@ past day automatically refunds any freeze it would have consumed.
 ## Notes
 
 - App ID is `app.nowpill` (Android, iOS).
-- Data is stored locally. Optional folder sync (Android) keeps devices in
+- Data is stored locally. Optional folder sync (Android and iOS) keeps devices in
   step through a folder you choose — no server. A hosted sync service is not
   offered.
 - Store submission materials live in `store/` (listing copy, privacy policy +
