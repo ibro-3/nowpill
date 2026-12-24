@@ -969,7 +969,7 @@
   "@statsMoodNotEnough": {
     "description": "Shown in the mood card when fewer than five mood days exist"
   },
-  "statsMoodCaption": "Mood is only recorded on check-in days, so these rates describe those days only.",
+  "statsMoodCaption": "Mood can be logged on any day, with or without a check-in; these rates describe the days with a mood.",
   "@statsMoodCaption": {
     "description": "Caption under the mood card clarifying that unchecked days are not represented"
   },

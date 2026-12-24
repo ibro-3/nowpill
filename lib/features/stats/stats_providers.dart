@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/platform/logged_async_value.dart';
 import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repositories/daily_notes_repository.dart';
 import '../../data/habit_schedules.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
@@ -11,6 +12,7 @@ import '../../domain/stats_engine.dart';
 import '../../domain/streak_engine.dart';
 import '../../domain/weekly_review.dart';
 import '../habits/habit_providers.dart';
+import '../journal/daily_note_providers.dart';
 import '../today/today_view_model.dart';
 import 'stats_view_model.dart';
 
@@ -317,8 +319,8 @@ final yearActivityProvider = Provider<List<YearActivityWeek>>((ref) {
 /// One [MoodDay] per day with a mood-carrying check-in (the day's mood is the
 /// mean of the recorded moods, rounded): [MoodDay.done] is that day's
 /// check-ins and [MoodDay.due] the active, non-quit habits scheduled that day
-/// minus neutral days. Mood is only recorded on check-in days, so unchecked
-/// days cannot contribute.
+/// minus neutral days. Mood comes from check-ins or a standalone daily entry
+/// (which wins on days where both exist).
 final moodInsightProvider = Provider<MoodInsight>((ref) {
   final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
   final checkins =
@@ -366,6 +368,20 @@ final moodInsightProvider = Provider<MoodInsight>((ref) {
       if (neutral.contains(key)) continue;
       dueByDay[key] = (dueByDay[key] ?? 0) + 1;
     }
+  }
+
+  // Standalone daily entries carry an explicit mood for the day and override
+  // any check-in mood captured on that same day.
+  final dailyNotes =
+      ref.watch(dailyNotesSnapshotProvider).loggedValue ?? const <DailyNote>[];
+  for (final note in dailyNotes) {
+    final mood = note.mood;
+    if (mood == null) continue;
+    if (note.date.compareTo(windowStartKey) < 0 ||
+        note.date.compareTo(todayKey) > 0) {
+      continue;
+    }
+    moodsByDay[note.date] = [mood];
   }
 
   final moodDays = <MoodDay>[

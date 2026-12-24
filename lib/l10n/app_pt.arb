@@ -344,7 +344,7 @@
   "statsMoodMid": "Humor ok (3)",
   "statsMoodHigh": "Humor bom (4-5)",
   "statsMoodNotEnough": "Registre o humor em mais alguns check-ins para ver a relação com a conclusão.",
-  "statsMoodCaption": "O humor só é registrado em dias com check-in, então estas taxas descrevem apenas esses dias.",
+  "statsMoodCaption": "O humor pode ser registrado em qualquer dia, com ou sem check-in; estas taxas descrevem os dias com humor.",
   "statsMoodDays": "{days, plural, =1{1 dia com humor} other{{days} dias com humor}}",
   "statsYearActivity": "Atividade do ano",
   "a11yYearActivity": "Atividade dos hábitos no último ano",  "statsWeeklySummary": "Resumo semanal",

@@ -277,7 +277,7 @@
   "statsMoodMid": "Ánimo normal (3)",
   "statsMoodHigh": "Ánimo bueno (4-5)",
   "statsMoodNotEnough": "Registra tu ánimo en algunos registros más para ver su relación con el cumplimiento.",
-  "statsMoodCaption": "El ánimo solo se registra en días con registro, así que estos porcentajes describen solo esos días.",
+  "statsMoodCaption": "El ánimo se puede registrar cualquier día, con o sin check-in; estas tasas describen los días con ánimo.",
   "statsMoodDays": "{days, plural, =1{1 día con ánimo} other{{days} días con ánimo}}",
   "statsYearActivity": "Actividad del año",
   "a11yYearActivity": "Actividad de hábitos durante el último año",

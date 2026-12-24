@@ -298,8 +298,8 @@ void main() {
     expect(find.text('5 mood days'), findsOneWidget);
     expect(
       find.text(
-        'Mood is only recorded on check-in days, so these rates describe '
-        'those days only.',
+        'Mood can be logged on any day, with or without a check-in; these '
+        'rates describe the days with a mood.',
       ),
       findsOneWidget,
     );
