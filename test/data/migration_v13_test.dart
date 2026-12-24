@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -39,7 +40,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 16);
+    expect(version, kSchemaVersion);
 
     final habits = await db.select(db.habits).get();
     expect(habits.single.name, 'Meditate');

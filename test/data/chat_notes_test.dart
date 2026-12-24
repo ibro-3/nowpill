@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/chat_repository.dart';
@@ -38,7 +39,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 16);
+      expect(version, kSchemaVersion);
       expect(await db.select(db.chatNotes).get(), isEmpty);
       final surviving = await db
           .customSelect(
@@ -75,7 +76,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 16);
+      expect(version, kSchemaVersion);
       final note = (await db.select(db.chatNotes).get()).single;
       expect(note.body, 'kept note');
       expect(note.parentUuid, isNull);
@@ -109,7 +110,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 16);
+      expect(version, kSchemaVersion);
       final note = (await db.select(db.chatNotes).get()).single;
       expect(note.body, 'kept note');
       expect(note.audioPath, isNull);

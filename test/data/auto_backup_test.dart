@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/backup/auto_backup_service.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/backup_service.dart';
@@ -46,7 +47,7 @@ void main() {
     expect(entry, isNotNull);
     final decoded =
         jsonDecode(utf8.decode(entry!.readBytes()!)) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 16);
+    expect(decoded['schemaVersion'], kSchemaVersion);
     expect((decoded['data'] as Map)['habits'], hasLength(1));
   });
 

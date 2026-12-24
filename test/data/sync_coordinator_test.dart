@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
@@ -352,7 +353,7 @@ void main() {
     final content = File('${dir.path}/nowpill-sync-devA.json')
         .readAsStringSync();
     final decoded = jsonDecode(content) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 16);
+    expect(decoded['schemaVersion'], kSchemaVersion);
     expect(decoded['deviceId'], 'devA');
   });
 }

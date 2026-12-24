@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
@@ -60,7 +61,7 @@ void main() {
 
       final json = await service.exportToString();
       final decoded = jsonDecode(json) as Map<String, Object?>;
-      expect(decoded['schemaVersion'], 16);
+      expect(decoded['schemaVersion'], kSchemaVersion);
 
       decoded['schemaVersion'] = 10;
       final data = decoded['data'] as Map<String, Object?>;

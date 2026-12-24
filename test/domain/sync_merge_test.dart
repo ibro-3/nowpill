@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/domain/sync_merge.dart';
 
 /// Pure merge-engine matrix: LWW, tombstones, orphans, dedupe, convergence.
@@ -528,7 +529,7 @@ void main() {
         now: now,
       );
       expect(rowsOf(result, 'habits').single['kind'], 1);
-      expect(result.envelope['schemaVersion'], 16);
+      expect(result.envelope['schemaVersion'], kSchemaVersion);
     });
 
     test('relapses dedupe by habit+date, newest wins', () {
@@ -680,7 +681,7 @@ void main() {
       );
       expect(rowsOf(result, 'vacationScopes').single['targetUuid'], 'r2');
       expect(result.stats.duplicatesMerged, 1);
-      expect(result.envelope['schemaVersion'], 16);
+      expect(result.envelope['schemaVersion'], kSchemaVersion);
     });
 
     test('scope natural-key dedupe keeps the newest copy', () {

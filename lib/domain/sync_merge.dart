@@ -35,6 +35,7 @@ const List<String> kSyncParentTables = [
   'routines',
   'vacations',
   'chatNotes',
+  'dailyNotes',
 ];
 const List<String> kSyncChildTables = [
   'checkins',
@@ -157,6 +158,7 @@ const Map<String, List<String>> kSyncRowKeys = {
     'audioPath',
     'transcript',
   ],
+  'dailyNotes': ['id', 'uuid', 'updatedAt', 'date', 'mood', 'note'],
   'tombstones': ['uuid', 'sourceTable', 'deletedAt', 'deviceId'],
 };
 

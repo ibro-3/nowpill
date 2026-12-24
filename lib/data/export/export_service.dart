@@ -67,6 +67,7 @@ class ExportEnvelope {
     required this.routines,
     required this.vacationScopes,
     this.chatNotes = const [],
+    this.dailyNotes = const [],
     this.freezes = const [],
     this.skips = const [],
     this.tombstones = const [],
@@ -141,6 +142,12 @@ class ExportEnvelope {
       // them to null for older payloads.
       final chatNoteRows = version >= 8 && data['chatNotes'] is List
           ? (data['chatNotes'] as List).cast<Map<String, dynamic>>()
+          : <Map<String, dynamic>>[];
+
+      // v17 payloads carry standalone daily mood/journal entries; earlier
+      // ones have none.
+      final dailyNoteRows = version >= 17 && data['dailyNotes'] is List
+          ? (data['dailyNotes'] as List).cast<Map<String, dynamic>>()
           : <Map<String, dynamic>>[];
 
       // v10 payloads carry explicit skip-days; earlier ones have none.
@@ -325,6 +332,7 @@ class ExportEnvelope {
         routines: routineRows.map(Routine.fromJson).toList(),
         vacationScopes: scopeRows.map(VacationScope.fromJson).toList(),
         chatNotes: chatNoteRows.map(ChatNote.fromJson).toList(),
+        dailyNotes: dailyNoteRows.map(DailyNote.fromJson).toList(),
         freezes: freezeRowsTyped.map(HabitFreeze.fromJson).toList(),
         skips: skipRows.map(HabitSkip.fromJson).toList(),
         tombstones: tombstoneRows.map(Tombstone.fromJson).toList(),
@@ -349,6 +357,9 @@ class ExportEnvelope {
   final List<Routine> routines;
   final List<VacationScope> vacationScopes;
   final List<ChatNote> chatNotes;
+
+  /// Standalone daily mood/journal entries (schema v17).
+  final List<DailyNote> dailyNotes;
   final List<HabitFreeze> freezes;
   final List<HabitSkip> skips;
   final List<Tombstone> tombstones;
@@ -365,6 +376,7 @@ class ExportEnvelope {
       'routines': routines.map((r) => r.toJson()).toList(),
       'vacationScopes': vacationScopes.map((s) => s.toJson()).toList(),
       'chatNotes': chatNotes.map((n) => n.toJson()).toList(),
+      'dailyNotes': dailyNotes.map((n) => n.toJson()).toList(),
       'freezes': freezes.map((f) => f.toJson()).toList(),
       'skips': skips.map((s) => s.toJson()).toList(),
       'tombstones': tombstones.map((t) => t.toJson()).toList(),
@@ -400,6 +412,7 @@ class ExportService {
       routines: await _db.select(_db.routines).get(),
       vacationScopes: await _db.select(_db.vacationScopes).get(),
       chatNotes: await _db.select(_db.chatNotes).get(),
+      dailyNotes: await _db.select(_db.dailyNotes).get(),
       freezes: await _db.select(_db.habitFreezes).get(),
       skips: await _db.select(_db.habitSkips).get(),
       tombstones: await _db.select(_db.tombstones).get(),
@@ -547,10 +560,18 @@ class ExportService {
         resolve: (r) => r.toCompanion(true),
         contentJson: (r) => _contentJson(r.toJson()),
       );
-      // Chat notes are standalone (no parent uuid to remap).
+      // Chat notes and daily notes are standalone (no parent uuid to remap).
       await _upsertByUuid<$ChatNotesTable, ChatNote>(
         table: _db.chatNotes,
         rows: merged.chatNotes,
+        uuidOf: (r) => r.uuid,
+        whereUuid: (t, u) => t.uuid.equals(u),
+        resolve: (r) => r.toCompanion(true),
+        contentJson: (r) => _contentJson(r.toJson()),
+      );
+      await _upsertByUuid<$DailyNotesTable, DailyNote>(
+        table: _db.dailyNotes,
+        rows: merged.dailyNotes,
         uuidOf: (r) => r.uuid,
         whereUuid: (t, u) => t.uuid.equals(u),
         resolve: (r) => r.toCompanion(true),
@@ -700,6 +721,7 @@ class ExportService {
       await _db.delete(_db.vacationScopes).go();
       await _db.delete(_db.vacationPeriods).go();
       await _db.delete(_db.chatNotes).go();
+      await _db.delete(_db.dailyNotes).go();
       await _db.delete(_db.habits).go();
       await _db.delete(_db.routines).go();
 
@@ -713,6 +735,7 @@ class ExportService {
         b.insertAll(_db.vacationPeriods, e.vacations);
         b.insertAll(_db.vacationScopes, e.vacationScopes);
         b.insertAll(_db.chatNotes, e.chatNotes);
+        b.insertAll(_db.dailyNotes, e.dailyNotes);
         b.insertAll(_db.habitFreezes, e.freezes);
         b.insertAll(_db.habitSkips, e.skips);
         b.insertAll(_db.tombstones, e.tombstones);
