@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/backup/auto_backup_service.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/backup_service.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/domain/schema_version.dart';
 
 /// Rotating daily backups: one snapshot per day, keep-7 pruning, explicit
 /// restore round-trip, and guarded failure paths.

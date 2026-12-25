@@ -1,9 +1,9 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Schema v10 → v11 upgrade on a v10-shaped database: habits survive and

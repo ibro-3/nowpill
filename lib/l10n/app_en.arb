@@ -1918,7 +1918,19 @@
     "description": "Shown when sharing the diagnostics log fails"
   },
   "journalMoodPrompt": "How did today feel (optional)?",
+  "@journalMoodPrompt": {
+    "description": "Prompt above the 1-5 mood picker in the daily journal sheet"
+  },
   "journalNoteHint": "A note to your future self (optional)",
+  "@journalNoteHint": {
+    "description": "Hint text of the daily journal note field"
+  },
   "journalClear": "Clear entry",
-  "journalOpen": "Journal"
+  "@journalClear": {
+    "description": "Button that deletes the saved daily journal entry"
+  },
+  "journalOpen": "Journal",
+  "@journalOpen": {
+    "description": "Tooltip/label of the action that opens the daily journal"
+  }
 }

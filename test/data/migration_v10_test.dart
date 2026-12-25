@@ -1,8 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Schema v9 → v10 upgrade on a database shaped like a real v9 install:

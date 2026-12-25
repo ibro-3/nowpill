@@ -3,8 +3,8 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/app_icon_button.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../../data/repositories/daily_notes_repository.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'daily_note_providers.dart';
 
 /// Editor for a standalone daily mood and journal entry. Shown as a modal

@@ -9,12 +9,12 @@ import 'daily_note_sheet.dart';
 class JournalScreen extends ConsumerWidget {
   const JournalScreen({super.key, required this.date});
 
-  /// Local calendar day (`yyyy-MM-dd`).
-  final String date;
-
   /// Today's date key, for routes without an explicit `?date=`.
   factory JournalScreen.today() =>
       JournalScreen(date: formatDate(DateTime.now()));
+
+  /// Local calendar day (`yyyy-MM-dd`).
+  final String date;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

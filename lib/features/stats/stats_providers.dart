@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/platform/logged_async_value.dart';
 import '../../core/time/now_provider.dart';
 import '../../data/db/app_database.dart';
-import '../../data/repositories/daily_notes_repository.dart';
 import '../../data/habit_schedules.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';

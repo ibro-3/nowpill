@@ -5,12 +5,12 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/sync/sync_coordinator.dart';
 import 'package:nowpill/data/sync/sync_folder.dart';
+import 'package:nowpill/domain/schema_version.dart';
 
 /// Sentinel distinguishing "folder not passed" from an explicit null folder.
 const Object _defaultFolder = Object();

@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Column;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
