@@ -121,4 +121,35 @@ void main() {
       expect(() => parseHabitKitJson('{"foo":1}'), throwsFormatException);
     });
   });
+
+  group('format detection', () {
+    test('detects each supported format and rejects unknown files', () {
+      expect(
+        detectHabitImportFormat('habit,date,value\nX,2026-01-01,1'),
+        HabitImportFormat.nowpillLong,
+      );
+      expect(
+        detectHabitImportFormat('Date,Meditate\n2026-01-01,YES_MANUAL'),
+        HabitImportFormat.loopWide,
+      );
+      expect(
+        detectHabitImportFormat('Habit;Date;Total log;Unit;Status;Habit ID\n'),
+        HabitImportFormat.habitifyCsv,
+      );
+      expect(
+        detectHabitImportFormat(
+          'full_date,date,weekday,time,mood,activities,note_title,note\n',
+        ),
+        HabitImportFormat.daylioCsv,
+      );
+      expect(
+        detectHabitImportFormat('{"habits":[],"completions":[]}'),
+        HabitImportFormat.habitKitJson,
+      );
+      expect(
+        () => detectHabitImportFormat('totally,unknown\n1,2\n'),
+        throwsFormatException,
+      );
+    });
+  });
 }

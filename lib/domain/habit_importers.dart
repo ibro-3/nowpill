@@ -12,6 +12,58 @@ import 'dart:convert';
 
 import 'csv_table.dart';
 
+/// The import shapes [detectHabitImportFormat] can recognise.
+enum HabitImportFormat {
+  nowpillLong,
+  loopWide,
+  habitifyCsv,
+  daylioCsv,
+  habitKitJson,
+}
+
+/// Detects which importer [content] belongs to. Throws
+/// [FormatException] when no supported shape matches, so callers can show
+/// their existing failure path.
+///
+/// Detection order: JSON object ⇒ HabitKit; `full_date` or the legacy
+/// Daylio header ⇒ Daylio; `habit` + `status` columns ⇒ Habitify; else the
+/// NowPill-long / Loop-wide header rules of [parseHabitCsv].
+HabitImportFormat detectHabitImportFormat(String content) {
+  final trimmed = content.trimLeft();
+  if (trimmed.startsWith('{')) return HabitImportFormat.habitKitJson;
+
+  final firstLine = trimmed.split('\n').first;
+  var cells = parseCsv(firstLine).first
+      .map((f) => f.trim().toLowerCase())
+      .toList();
+  // Habitify exports are semicolon-delimited; retry with ';' when the
+  // comma parse produced a single cell that contains semicolons.
+  if (cells.length == 1 && cells.single.contains(';')) {
+    cells = parseCsv(
+      firstLine,
+      delimiter: ';',
+    ).first.map((f) => f.trim().toLowerCase()).toList();
+  }
+  if (cells.contains('full_date')) return HabitImportFormat.daylioCsv;
+  if (cells.first == 'year' &&
+      cells.contains('mood') &&
+      cells.contains('activities')) {
+    return HabitImportFormat.daylioCsv;
+  }
+  if (cells.contains('habit') && cells.contains('status')) {
+    return HabitImportFormat.habitifyCsv;
+  }
+
+  // NowPill long vs Loop wide (parseHabitCsv owns those rules).
+  final habitIdx = cells.indexOf('habit');
+  final dateIdx = cells.indexOf('date');
+  if (habitIdx >= 0 && dateIdx >= 0) return HabitImportFormat.nowpillLong;
+  if (cells.first == 'date' && cells.length > 1)
+    return HabitImportFormat.loopWide;
+
+  throw const FormatException('Unrecognized import format.');
+}
+
 /// Parses a Habitify CSV export into check-in rows.
 ///
 /// Skips `Skipped`/`Failed` rows, unparseable dates and zero/unparseable

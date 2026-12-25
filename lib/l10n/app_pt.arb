@@ -116,6 +116,8 @@
   "csvImportConfirm": "Importar {count} registros deste arquivo?",
   "csvImported": "{added} registros importados ({created} hábitos novos)",
   "csvImportFailed": "Falha ao importar o CSV",
+  "daylioImportConfirm": "Importar {count} dias de diário deste arquivo?",
+  "daylioImported": "{count} dias de diário importados",
   "add": "Adicionar",
   "templatesTitle": "Modelos",
   "templateAdded": "{count} hábitos adicionados",

@@ -418,6 +418,24 @@
   "@csvImportFailed": {
     "description": "Snackbar shown when a CSV file cannot be imported"
   },
+  "daylioImportConfirm": "Import {count} journal days from this file?",
+  "@daylioImportConfirm": {
+    "description": "Confirmation body before importing a Daylio CSV journal file",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daylioImported": "Imported {count} journal days",
+  "@daylioImported": {
+    "description": "Snackbar after a successful Daylio journal import",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "add": "Add",
   "@add": {
     "description": "Generic add action used by template pack buttons"

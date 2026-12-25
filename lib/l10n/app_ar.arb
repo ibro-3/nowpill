@@ -116,6 +116,8 @@
   "csvImportConfirm": "استيراد {count} سجل من هذا الملف؟",
   "csvImported": "تم استيراد {added} سجل ({created} عادات جديدة)",
   "csvImportFailed": "فشل استيراد CSV",
+  "daylioImportConfirm": "استيراد {count} يومًا من المفكرة من هذا الملف؟",
+  "daylioImported": "تم استيراد {count} يومًا من المفكرة",
   "add": "إضافة",
   "templatesTitle": "القوالب",
   "templateAdded": "تمت إضافة {count} عادات",
