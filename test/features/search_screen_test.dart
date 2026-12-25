@@ -87,6 +87,20 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('finds journal notes grouped', (tester) async {
+    await db.dailyNotesDao.upsert(
+      date: '2026-12-24',
+      mood: 4,
+      note: 'Quiet groceries run, felt calm',
+    );
+    await pumpScreen(tester);
+    await type(tester, 'grocer');
+
+    expect(find.text('Journal'), findsOneWidget);
+    expect(find.textContaining('Quiet groceries run'), findsOneWidget);
+    await cleanup(tester);
+  });
+
   testWidgets('accent-insensitive matching', (tester) async {
     await HabitRepository(db).create(name: 'Llamar mañana', color: 1);
     await pumpScreen(tester);

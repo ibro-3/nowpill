@@ -105,6 +105,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         for (final note in results.notes)
                           _NoteResult(note: note, theme: theme),
                       ],
+                      if (results.journal.isNotEmpty) ...[
+                        _GroupHeader(title: l10n.journalOpen, theme: theme),
+                        for (final entry in results.journal)
+                          _JournalResult(entry: entry, theme: theme),
+                      ],
                     ],
                   ),
           ),
@@ -226,6 +231,47 @@ class _HabitResult extends StatelessWidget {
               child: Text(
                 habit.name,
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.typography.baseline.bodyLarge,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _JournalResult extends StatelessWidget {
+  const _JournalResult({required this.entry, required this.theme});
+
+  final DailyNote entry;
+  final M3EThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: M3ECard(
+        variant: M3ECardVariant.filled,
+        // Deep link straight to that day's journal entry.
+        onPressed: () => context.pushNamed(
+          AppRouteNames.journal,
+          queryParameters: {'date': entry.date},
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              M3EIcons.edit,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                entry.note ?? entry.date,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.typography.baseline.bodyLarge,
               ),

@@ -14,7 +14,8 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 16 (v16 adds the timed goal flag on habits; v15 adds
+/// Schema version 17 (v17 adds standalone daily mood/journal entries; v16 adds
+/// the timed goal flag on habits; v15 adds
 /// voice-memo chat fields; v14 adds chat replies; v13 adds opt-in health auto
 /// check-in; v12 adds habit stacking; v11 adds interval/monthly schedules,
 /// end dates and goal modes; v10 adds check-in completion timestamps + mood

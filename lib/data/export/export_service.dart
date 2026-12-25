@@ -12,6 +12,7 @@ import '../db/app_database.dart';
 /// Current export envelope schema version. Bump when the payload shape changes
 /// and add a migration path in `ExportService.importFromString`.
 ///
+/// v17 adds the `dailyNotes` list (older payloads import empty).
 /// v16 adds `timed` on habits (older payloads import false).
 /// v15 adds `audioPath` + `transcript` on chat notes (older payloads import
 /// with null).

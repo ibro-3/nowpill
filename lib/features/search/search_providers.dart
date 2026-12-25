@@ -6,6 +6,7 @@ import '../../data/db/app_database.dart';
 import '../../domain/search.dart';
 import '../chat/chat_providers.dart';
 import '../habits/habit_providers.dart';
+import '../journal/daily_note_providers.dart';
 
 part 'search_providers.g.dart';
 
@@ -21,17 +22,24 @@ class SearchQueryNotifier extends _$SearchQueryNotifier {
 
 /// Grouped search results, recomputed reactively on query or data changes.
 class SearchResults {
-  const SearchResults({this.habits = const [], this.notes = const []});
+  const SearchResults({
+    this.habits = const [],
+    this.notes = const [],
+    this.journal = const [],
+  });
 
   final List<Habit> habits;
   final List<ChatNote> notes;
 
-  bool get isEmpty => habits.isEmpty && notes.isEmpty;
-  int get total => habits.length + notes.length;
+  /// Standalone daily journal entries whose note matched (newest first).
+  final List<DailyNote> journal;
+
+  bool get isEmpty => habits.isEmpty && notes.isEmpty && journal.isEmpty;
+  int get total => habits.length + notes.length + journal.length;
 }
 
-/// Live search over habits (name/notes) and chat notes (body).
-/// Case/diacritic-insensitive substring match.
+/// Live search over habits (name/notes), chat notes (body) and daily journal
+/// entries (note). Case/diacritic-insensitive substring match.
 final searchResultsProvider = Provider<SearchResults>((ref) {
   final query = ref.watch(searchQueryProvider);
   if (query.trim().isEmpty) return const SearchResults();
@@ -39,11 +47,16 @@ final searchResultsProvider = Provider<SearchResults>((ref) {
   final habits = ref.watch(activeHabitsProvider).loggedValue ?? const <Habit>[];
   final notes =
       ref.watch(allChatNotesProvider).loggedValue ?? const <ChatNote>[];
+  final journal =
+      ref.watch(dailyNotesProvider).loggedValue ?? const <DailyNote>[];
 
   return SearchResults(
     habits: habits
         .where((h) => searchMatchesAny(query, [h.name, h.notes]))
         .toList(),
     notes: notes.where((n) => searchMatches(query, n.body)).toList(),
+    journal: journal
+        .where((n) => n.note != null && searchMatches(query, n.note!))
+        .toList(),
   );
 });
