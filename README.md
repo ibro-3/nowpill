@@ -112,8 +112,9 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
   v1–v17), now packaged as a **zip backup** that also carries voice-memo audio
   (restore writes the audio back and repoints memos at the current voice
   directory; older JSON backups still restore);
-  spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's
-  wide `Checkmarks.csv`)
+  spreadsheet **CSV export**, and **import** (NowPill long format, Loop's wide
+  `Checkmarks.csv`, Habitify CSV, Daylio CSV journal days, HabitKit JSON —
+  auto-detected from the picked file)
   with a confirm-replace-all flow; **automatic daily backups** (zip snapshots,
   last 7 kept, a health card with the newest snapshot's age/size/count and a
   Back up now action, explicit restore); **optional folder sync** on Android

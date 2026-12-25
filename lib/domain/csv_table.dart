@@ -11,10 +11,10 @@
 /// Pure Dart; no I/O.
 library;
 
-/// Parses CSV text into rows of fields. Handles quoted fields (commas,
+/// Parses CSV text into rows of fields. Handles quoted fields (delimiters,
 /// newlines, `""` escapes), CRLF/LF endings, a leading BOM, and skips
-/// blank lines.
-List<List<String>> parseCsv(String input) {
+/// blank lines. [delimiter] defaults to `,`; Habitify exports use `;`.
+List<List<String>> parseCsv(String input, {String delimiter = ','}) {
   final rows = <List<String>>[];
   var field = StringBuffer();
   final current = <String>[];
@@ -56,7 +56,7 @@ List<List<String>> parseCsv(String input) {
     if (ch == '"' && !fieldStarted && field.isEmpty) {
       inQuotes = true;
       fieldStarted = true;
-    } else if (ch == ',') {
+    } else if (ch == delimiter) {
       endField();
     } else if (ch == '\n') {
       endRow();

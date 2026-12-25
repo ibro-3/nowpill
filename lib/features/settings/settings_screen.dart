@@ -24,8 +24,10 @@ import '../../data/backup/auto_backup_service.dart';
 import '../../data/db/app_database.dart';
 import '../../data/export/backup_service.dart';
 import '../../data/export/csv_import_service.dart';
+import '../../data/export/daylio_import_service.dart';
 import '../../data/export/export_service.dart';
 import '../../data/notifications/notification_permission_service.dart';
+import '../../data/repositories/daily_notes_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/sync/device_identity.dart';
 import '../../data/sync/sync_coordinator.dart';
@@ -35,6 +37,7 @@ import '../../data/updates/update_coordinator.dart';
 import '../../domain/csv_table.dart';
 import '../../domain/date_utils.dart';
 import '../../domain/enums.dart';
+import '../../domain/habit_importers.dart';
 import '../../features/habits/habit_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'diagnostics_card.dart';
@@ -341,9 +344,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (mounted) setState(() => _busy = false);
         return;
       }
-      final int count;
+      // Auto-detect the source format; unknown files keep the failure path.
+      final HabitImportFormat format;
       try {
-        count = parseHabitCsv(content).length;
+        format = detectHabitImportFormat(content);
       } on FormatException {
         if (mounted) {
           setState(() => _busy = false);
@@ -354,13 +358,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         }
         return;
       }
+
+      final List<CsvImportRow> checkinRows;
+      final int daylioCount;
+      try {
+        switch (format) {
+          case HabitImportFormat.nowpillLong:
+          case HabitImportFormat.loopWide:
+            checkinRows = parseHabitCsv(content);
+            daylioCount = 0;
+          case HabitImportFormat.habitifyCsv:
+            checkinRows = parseHabitifyCsv(content);
+            daylioCount = 0;
+          case HabitImportFormat.habitKitJson:
+            checkinRows = parseHabitKitJson(content);
+            daylioCount = 0;
+          case HabitImportFormat.daylioCsv:
+            checkinRows = const [];
+            daylioCount = parseDaylioCsv(content).length;
+        }
+      } on FormatException {
+        if (mounted) {
+          setState(() => _busy = false);
+          M3ESnackbar.show(
+            context,
+            message: AppLocalizations.of(context).csvImportFailed,
+          );
+        }
+        return;
+      }
+
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       final confirmed = await M3EDialog.show<bool>(
         context,
         dialog: M3EDialog(
           title: l10n.importCsv,
-          content: Text(l10n.csvImportConfirm(count)),
+          content: Text(
+            format == HabitImportFormat.daylioCsv
+                ? l10n.daylioImportConfirm(daylioCount)
+                : l10n.csvImportConfirm(checkinRows.length),
+          ),
           actions: [
             M3EButton(
               key: const ValueKey('csv-import-cancel'),
@@ -381,14 +419,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (mounted) setState(() => _busy = false);
         return;
       }
-      final result = await CsvImportService(ref.read(habitRepositoryProvider))
-          .importCsv(content);
+
+      final String message;
+      if (format == HabitImportFormat.daylioCsv) {
+        final result = await DaylioImportService(
+          ref.read(dailyNotesRepositoryProvider),
+        ).importDaylio(content);
+        message = l10n.daylioImported(result.entriesImported);
+      } else {
+        final result = await CsvImportService(ref.read(habitRepositoryProvider))
+            .importRows(checkinRows);
+        message = l10n.csvImported(result.checkinsAdded, result.habitsCreated);
+      }
       if (!mounted) return;
       setState(() => _busy = false);
-      M3ESnackbar.show(
-        context,
-        message: l10n.csvImported(result.checkinsAdded, result.habitsCreated),
-      );
+      M3ESnackbar.show(context, message: message);
     } catch (_) {
       if (mounted) {
         setState(() => _busy = false);
