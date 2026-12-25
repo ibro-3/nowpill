@@ -41,8 +41,12 @@ class CsvImportService {
     0xFF00B4D8,
   ];
 
-  Future<CsvImportResult> importCsv(String content) async {
-    final rows = parseHabitCsv(content);
+  Future<CsvImportResult> importCsv(String content) =>
+      importRows(parseHabitCsv(content));
+
+  /// Imports already-parsed rows (any supported source format). Habits are
+  /// found or created by name; check-ins are added where missing.
+  Future<CsvImportResult> importRows(List<CsvImportRow> rows) async {
     final todayKey = formatDate(DateTime.now());
 
     bool isValidRow(CsvImportRow row) {

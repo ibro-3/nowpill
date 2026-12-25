@@ -8,6 +8,8 @@
 ///   [parseFlexibleDate]).
 library;
 
+import 'dart:convert';
+
 import 'csv_table.dart';
 
 /// Parses a Habitify CSV export into check-in rows.
@@ -53,6 +55,85 @@ List<CsvImportRow> parseHabitifyCsv(String content) {
     result.add(CsvImportRow(habitName: name, date: date, value: value));
   }
   return result;
+}
+
+/// Parses a HabitKit JSON backup leniently: the vendor does not publish the
+/// inner schema, so `habitId|habit_id`, `date|day` and `amount|count` are
+/// all accepted. Requires top-level `habits` (with `name`) and `completions`
+/// (may be empty); anything else throws [FormatException].
+///
+/// Pinned: amount 0 with a note ⇒ row with null value carrying the note
+/// (HabitKit stores missed-day notes this way); amount 0 without a note ⇒
+/// dropped. Unknown habit ids and unparsable dates drop the row.
+List<CsvImportRow> parseHabitKitJson(String content) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(content);
+  } on FormatException {
+    throw const FormatException('Unrecognized HabitKit JSON.');
+  }
+  if (decoded is! Map<String, Object?>) {
+    throw const FormatException('Unrecognized HabitKit JSON.');
+  }
+  final habits = decoded['habits'];
+  final completions = decoded['completions'];
+  if (habits is! List || completions is! List) {
+    throw const FormatException('Unrecognized HabitKit JSON.');
+  }
+
+  final names = <String, String>{};
+  for (final habit in habits) {
+    if (habit is! Map<String, Object?>) continue;
+    final id = habit['id'];
+    final name = habit['name'];
+    if (id is String && name is String && name.trim().isNotEmpty) {
+      names[id] = name.trim();
+    }
+  }
+  if (names.isEmpty) {
+    throw const FormatException('HabitKit JSON has no named habits.');
+  }
+
+  String? firstString(Map<String, Object?> row, List<String> keys) {
+    for (final key in keys) {
+      final value = row[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return null;
+  }
+
+  final rows = <CsvImportRow>[];
+  for (final completion in completions) {
+    if (completion is! Map<String, Object?>) continue;
+    final id = firstString(completion, ['habitId', 'habit_id']);
+    final name = id == null ? null : names[id];
+    if (name == null) continue;
+
+    final rawDate = completion['date'] ?? completion['day'];
+    String? date;
+    if (rawDate is String && _isIsoDay(rawDate)) {
+      date = rawDate;
+    } else if (rawDate is int) {
+      final parsed = DateTime.fromMillisecondsSinceEpoch(rawDate, isUtc: true);
+      date = _calendarDay(parsed.year, parsed.month, parsed.day);
+    }
+    if (date == null) continue;
+
+    final rawAmount = completion['amount'] ?? completion['count'];
+    final amount = rawAmount is num ? rawAmount.toDouble() : 1.0;
+    final note = firstString(completion, ['note']);
+    if (amount == 0 && note == null) continue;
+
+    rows.add(
+      CsvImportRow(
+        habitName: name,
+        date: date,
+        value: amount == 0 ? null : amount,
+        note: note,
+      ),
+    );
+  }
+  return rows;
 }
 
 /// One Daylio journal day extracted from a CSV export.

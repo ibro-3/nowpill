@@ -79,4 +79,46 @@ void main() {
       expect(() => parseDaylioCsv('foo,bar\n1,2\n'), throwsFormatException);
     });
   });
+
+  group('HabitKit JSON', () {
+    test('maps habits and completions leniently', () {
+      const json = '''
+      {"formatVersion":2,
+       "habits":[{"id":"h1","name":"Read"},{"id":"h2","name":"Run"}],
+       "completions":[
+         {"habit_id":"h1","day":"2026-12-24","count":1,"note":"10 pages"},
+         {"habitId":"h2","date":"2026-12-24","amount":0,"note":"skip day"},
+         {"habitId":"h2","date":"2026-12-25","amount":5}
+       ]}
+      ''';
+      final rows = parseHabitKitJson(json);
+      expect(rows.map((r) => '${r.habitName}|${r.date}|${r.value}').toList(), [
+        'Read|2026-12-24|1.0',
+        'Run|2026-12-24|null',
+        'Run|2026-12-25|5.0',
+      ]);
+      expect(rows.first.note, '10 pages');
+      expect(rows[1].note, 'skip day');
+    });
+
+    test('drops zero-amount completions without a note', () {
+      const json =
+          '{"habits":[{"id":"h1","name":"Read"}],'
+          '"completions":[{"habitId":"h1","date":"2026-12-24","amount":0}]}';
+      expect(parseHabitKitJson(json), isEmpty);
+    });
+
+    test('accepts integer epoch-millis dates', () {
+      final millis = DateTime.utc(2026, 12, 24).millisecondsSinceEpoch;
+      final json =
+          '{"habits":[{"id":"h1","name":"Read"}],'
+          '"completions":[{"habitId":"h1","date":$millis,"amount":1}]}';
+      final rows = parseHabitKitJson(json);
+      expect(rows.single.date, '2026-12-24');
+    });
+
+    test('throws FormatException without habits/completions', () {
+      expect(() => parseHabitKitJson('{"foo":1}'), throwsFormatException);
+    });
+  });
 }

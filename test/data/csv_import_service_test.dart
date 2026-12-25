@@ -4,6 +4,7 @@ import 'package:nowpill/data/export/csv_import_service.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
+import 'package:nowpill/domain/habit_importers.dart';
 
 import 'test_database.dart';
 
@@ -74,6 +75,31 @@ void main() {
     final all = await habits.getAll();
     expect(all.map((h) => h.name), isNot(contains('Foo, Bar')));
   });
+
+  test(
+    'importRows accepts parser rows and is idempotent (Habitify shape)',
+    () async {
+      final rows = parseHabitifyCsv(
+        'Habit;Date;Total log;Unit;Status;Habit ID\n'
+        'Run;2026-12-24;5.5;km;Completed;h1\n'
+        'Run;2026-12-25;;times;Completed;h1\n',
+      );
+
+      final first = await importer.importRows(rows);
+      expect(first.habitsCreated, 1);
+      expect(first.checkinsAdded, 2);
+
+      final second = await importer.importRows(rows);
+      expect(second.habitsCreated, 0);
+      expect(second.checkinsAdded, 0);
+
+      final run = (await habits.getAll()).single;
+      expect(run.name, 'Run');
+      final checkins = await habits.getCheckins(run.id);
+      expect(checkins, hasLength(2));
+      expect(checkins.firstWhere((c) => c.date == '2026-12-24').amount, 5.5);
+    },
+  );
 
   test('NowPill CSV export round-trips through the importer', () async {
     final id = await habits.create(name: 'Foo, Bar', color: 0xFF2DD4A8);
