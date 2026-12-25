@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/enums.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Schema v10 → v11 upgrade on a v10-shaped database: habits survive and
@@ -50,7 +51,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 16);
+    expect(version, kSchemaVersion);
 
     final habits = await db.select(db.habits).get();
     expect(habits.single.name, 'Meditate');

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/domain/sync_merge.dart';
 
 /// Chat notes participate in the same deterministic LWW/tombstone merge as
@@ -48,7 +49,7 @@ void main() {
       final rows = mergedNotes(result);
       expect(rows, hasLength(1));
       expect(rows.single['body'], 'new');
-      expect(result.envelope['schemaVersion'], 16);
+      expect(result.envelope['schemaVersion'], kSchemaVersion);
     }
   });
 

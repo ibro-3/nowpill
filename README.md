@@ -34,8 +34,11 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
   play inline with an on-device transcript as subtext; tap a memo's progress
   bar to seek. Tap `http`/`https` links to open them in your browser.
   Local-first, included in backups and optional folder sync; no AI or account.
-- **Search** — one reactive screen over habits and personal chat notes;
-  case- and accent-insensitive, tap-through to results.
+- **Journal** — a standalone daily mood (1–5) and journal entry that works on
+  any day, with or without a check-in; opens from Stats, syncs, backs up and
+  is searchable (`/journal?date=…` deep link).
+- **Search** — one reactive screen over habits, personal chat notes and daily
+  journal entries; case- and accent-insensitive, tap-through to results.
 - **Habits** — daily / weekdays / weekly-target / every-N-days / monthly
   schedules with optional end dates, curated icons & brand
   colors, a **List/Grid view toggle** (Grid puts one trailing-year heatmap row
@@ -58,7 +61,8 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
   routine-comparison rankings. Vacation-paused and frozen days are neutral.
 - **Stats** — a consistency hero, weekday breakdown and year activity map,
   a **mood correlation card** (low/mid/high mood bands against completion
-  rate, with a weekly trend), 30/90-day trend, weekly summary, streak
+  rate, with a weekly trend; mood comes from check-ins or standalone daily
+  journal entries), 30/90-day trend, weekly summary, streak
   leaderboard, trophy shelf, streaks at risk tonight, and a shareable year
   card (rendered PNG); habit templates/challenges and habit stacking
   ("after X") in the editor.
@@ -104,8 +108,8 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
   streak/token widgets, and charts; M3 focus rings and keyboard activation on
   habit cards; tap-target and 2× text-scale regression tests for the
   primary tabs.
-- **Backup & sync** — versioned JSON export/import (schema v16, imports
-  v1–v16), now packaged as a **zip backup** that also carries voice-memo audio
+- **Backup & sync** — versioned JSON export/import (schema v17, imports
+  v1–v17), now packaged as a **zip backup** that also carries voice-memo audio
   (restore writes the audio back and repoints memos at the current voice
   directory; older JSON backups still restore);
   spreadsheet **CSV export**, and **CSV import** (NowPill long format or Loop's

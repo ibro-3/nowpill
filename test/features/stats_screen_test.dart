@@ -298,11 +298,24 @@ void main() {
     expect(find.text('5 mood days'), findsOneWidget);
     expect(
       find.text(
-        'Mood is only recorded on check-in days, so these rates describe '
-        'those days only.',
+        'Mood can be logged on any day, with or without a check-in; these '
+        'rates describe the days with a mood.',
       ),
       findsOneWidget,
     );
+    await cleanup(tester);
+  });
+
+  testWidgets('the stats app bar opens the daily journal', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const ValueKey('stats-journal-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('How did today feel (optional)?'), findsOneWidget);
+    expect(find.byType(M3ETextField), findsOneWidget);
+
     await cleanup(tester);
   });
 

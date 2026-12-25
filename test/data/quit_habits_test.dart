@@ -8,6 +8,7 @@ import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
 import 'package:nowpill/domain/enums.dart';
 import 'package:nowpill/domain/habit_schedule.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/domain/streak_engine.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -61,7 +62,7 @@ void main() {
             .customSelect('PRAGMA user_version')
             .map((r) => r.data.values.first as int)
             .getSingle();
-        expect(version, 16);
+        expect(version, kSchemaVersion);
         await db.close();
       },
     );

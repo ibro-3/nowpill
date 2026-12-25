@@ -10,6 +10,7 @@ import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/data/sync/sync_coordinator.dart';
 import 'package:nowpill/data/sync/sync_folder.dart';
+import 'package:nowpill/domain/schema_version.dart';
 
 /// Sentinel distinguishing "folder not passed" from an explicit null folder.
 const Object _defaultFolder = Object();
@@ -352,7 +353,7 @@ void main() {
     final content = File('${dir.path}/nowpill-sync-devA.json')
         .readAsStringSync();
     final decoded = jsonDecode(content) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 16);
+    expect(decoded['schemaVersion'], kSchemaVersion);
     expect(decoded['deviceId'], 'devA');
   });
 }

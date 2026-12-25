@@ -341,6 +341,34 @@ class ChatNotes extends Table {
   TextColumn get transcript => text().nullable()();
 }
 
+/// One standalone daily mood and/or journal entry (schema v17). Unlike a
+/// check-in mood, this row exists independently of habit completions, so a
+/// quiet day can still be reflected in mood trends and journal search.
+class DailyNotes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get uuid => text().unique().clientDefault(syncUuid.v4)();
+
+  /// LWW key for sync; stamped on create and on every edit.
+  IntColumn get updatedAt => integer()
+      .map(const UtcMillisConverter())
+      .clientDefault(() => DateTime.now().toUtc().millisecondsSinceEpoch)();
+
+  /// Local calendar day (`yyyy-MM-dd`), unique per device.
+  TextColumn get date => text()();
+
+  /// Optional 1–5 mood; null for a note-only day.
+  IntColumn get mood => integer().nullable()();
+
+  /// Optional free-text journal entry; null for a mood-only day.
+  TextColumn get note => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {date},
+  ];
+}
+
 /// Deletion markers for sync (schema v3). When a row is deleted locally its
 /// uuid is recorded here so other devices drop it on merge instead of
 /// resurrecting it. Never pruned — history must not come back.

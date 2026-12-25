@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/domain/sync_merge.dart';
 
 /// Pure merge-engine matrix: LWW, tombstones, orphans, dedupe, convergence.
@@ -79,6 +80,60 @@ void main() {
     final data = r.envelope['data'] as Map<String, Object?>;
     return (data[table] as List).cast<Map<String, Object?>>();
   }
+
+  group('daily notes (schema v17)', () {
+    Map<String, Object?> dailyNote(String uuid, int updatedAt, String date) => {
+      'id': 1,
+      'uuid': uuid,
+      'updatedAt': updatedAt,
+      'date': date,
+      'mood': 4,
+      'note': 'from $uuid',
+    };
+
+    test('same-date rows from two devices dedupe to the newest copy', () {
+      final a = env(
+        'a',
+        data: {
+          'dailyNotes': [dailyNote('note-a', 100, '2026-12-24')],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'dailyNotes': [dailyNote('note-b', 200, '2026-12-24')],
+        },
+      );
+
+      for (final order in [
+        [a, b],
+        [b, a],
+      ]) {
+        final r = mergeEnvelopes(envelopes: order, deviceId: 'a', now: now);
+        final rows = rowsOf(r, 'dailyNotes');
+        expect(rows, hasLength(1), reason: 'one row per date must survive');
+        expect(rows.single['uuid'], 'note-b');
+        expect(rows.single['note'], 'from note-b');
+      }
+    });
+
+    test('different dates from two devices both survive', () {
+      final a = env(
+        'a',
+        data: {
+          'dailyNotes': [dailyNote('note-a', 100, '2026-12-23')],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'dailyNotes': [dailyNote('note-b', 200, '2026-12-24')],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      expect(rowsOf(r, 'dailyNotes'), hasLength(2));
+    });
+  });
 
   group('last-write-wins', () {
     test('newer copy wins regardless of input order', () {
@@ -528,7 +583,7 @@ void main() {
         now: now,
       );
       expect(rowsOf(result, 'habits').single['kind'], 1);
-      expect(result.envelope['schemaVersion'], 16);
+      expect(result.envelope['schemaVersion'], kSchemaVersion);
     });
 
     test('relapses dedupe by habit+date, newest wins', () {
@@ -680,7 +735,7 @@ void main() {
       );
       expect(rowsOf(result, 'vacationScopes').single['targetUuid'], 'r2');
       expect(result.stats.duplicatesMerged, 1);
-      expect(result.envelope['schemaVersion'], 16);
+      expect(result.envelope['schemaVersion'], kSchemaVersion);
     });
 
     test('scope natural-key dedupe keeps the newest copy', () {

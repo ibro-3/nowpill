@@ -6,6 +6,7 @@ import '../../domain/schema_version.dart';
 import 'connection.dart';
 import 'converters.dart';
 import 'daos/chat_notes_dao.dart';
+import 'daos/daily_notes_dao.dart';
 import 'daos/habits_dao.dart';
 import 'tables.dart';
 
@@ -13,7 +14,8 @@ part 'app_database.g.dart';
 
 /// The NowPill local database. Offline-first; all feature data lives here.
 ///
-/// Schema version 16 (v16 adds the timed goal flag on habits; v15 adds
+/// Schema version 17 (v17 adds standalone daily mood/journal entries; v16 adds
+/// the timed goal flag on habits; v15 adds
 /// voice-memo chat fields; v14 adds chat replies; v13 adds opt-in health auto
 /// check-in; v12 adds habit stacking; v11 adds interval/monthly schedules,
 /// end dates and goal modes; v10 adds check-in completion timestamps + mood
@@ -34,9 +36,10 @@ part 'app_database.g.dart';
     VacationPeriods,
     VacationScopes,
     ChatNotes,
+    DailyNotes,
     Tombstones,
   ],
-  daos: [HabitsDao, ChatNotesDao],
+  daos: [HabitsDao, ChatNotesDao, DailyNotesDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens the platform-appropriate persistent connection.
@@ -105,6 +108,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 16) {
         await _migrateToV16(m);
+      }
+      if (from < 17) {
+        await _migrateToV17(m);
       }
     },
     beforeOpen: (details) async {
@@ -263,6 +269,14 @@ class AppDatabase extends _$AppDatabase {
     if (!await _tableExists('habits')) return;
     if (!await _columnExists('habits', 'timed')) {
       await m.addColumn(habits, habits.timed);
+    }
+  }
+
+  /// Schema v17: standalone daily mood and journal entries. Guarded like
+  /// the earlier steps so hand-built partial schemas upgrade safely.
+  Future<void> _migrateToV17(Migrator m) async {
+    if (!await _tableExists('daily_notes')) {
+      await m.createTable(dailyNotes);
     }
   }
 

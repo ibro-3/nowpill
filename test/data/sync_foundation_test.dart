@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:nowpill/domain/sync_merge.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -126,7 +127,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 16);
+      expect(version, kSchemaVersion);
       final taskTables = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN "

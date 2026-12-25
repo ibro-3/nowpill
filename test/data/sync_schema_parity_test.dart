@@ -17,6 +17,7 @@ const Map<String, String> _syncTableToSql = {
   'vacations': 'vacation_periods',
   'vacationScopes': 'vacation_scopes',
   'chatNotes': 'chat_notes',
+  'dailyNotes': 'daily_notes',
   'tombstones': 'tombstones',
 };
 

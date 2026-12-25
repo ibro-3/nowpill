@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Schema v8 → v9 upgrade on a database shaped like a real v8 install:
@@ -126,7 +127,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 16);
+    expect(version, kSchemaVersion);
 
     final surviving = await db
         .customSelect(

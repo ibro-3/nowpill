@@ -9,6 +9,7 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/backup_service.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/domain/schema_version.dart';
 
 /// Rotating daily backups: one snapshot per day, keep-7 pruning, explicit
 /// restore round-trip, and guarded failure paths.
@@ -46,7 +47,7 @@ void main() {
     expect(entry, isNotNull);
     final decoded =
         jsonDecode(utf8.decode(entry!.readBytes()!)) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 16);
+    expect(decoded['schemaVersion'], kSchemaVersion);
     expect((decoded['data'] as Map)['habits'], hasLength(1));
   });
 

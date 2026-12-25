@@ -5,6 +5,7 @@ import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
 import 'package:nowpill/domain/date_utils.dart';
+import 'package:nowpill/domain/schema_version.dart';
 
 import 'test_database.dart';
 
@@ -94,7 +95,7 @@ void main() {
 
     final json = await service.exportToString();
     final decoded = jsonDecode(json) as Map<String, Object?>;
-    expect(decoded['schemaVersion'], 16);
+    expect(decoded['schemaVersion'], kSchemaVersion);
     final data = decoded['data'] as Map<String, Object?>;
     expect(data['skips'], isA<List<Object?>>());
     expect(data['skips'] as List<Object?>, hasLength(1));

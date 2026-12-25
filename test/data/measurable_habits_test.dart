@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'test_database.dart';
@@ -73,7 +74,7 @@ void main() {
           .customSelect('PRAGMA user_version')
           .map((r) => r.data.values.first as int)
           .getSingle();
-      expect(version, 16);
+      expect(version, kSchemaVersion);
       await db.close();
     });
   });
@@ -145,7 +146,7 @@ void main() {
       await habits.checkIn(id, '2026-11-20', amount: 5);
       final json = await ExportService(db).exportToString();
       final decoded = jsonDecode(json) as Map<String, Object?>;
-      expect(decoded['schemaVersion'], 16);
+      expect(decoded['schemaVersion'], kSchemaVersion);
 
       final db2 = createTestDatabase();
       addTearDown(db2.close);

@@ -6,7 +6,7 @@ import 'package:nowpill/domain/enums.dart';
 
 import 'test_database.dart';
 
-/// One fixture per backup schema version v1–v16, imported through the real
+/// One fixture per backup schema version v1–v17, imported through the real
 /// [ExportService] into a fresh database.
 ///
 /// Each fixture has the shape that version's export actually produced: rows
@@ -203,11 +203,22 @@ void main() {
               'createdAt': 11000,
             },
           ],
+        if (version >= 17)
+          'dailyNotes': [
+            {
+              'id': 1,
+              'uuid': 'daily-note-uuid',
+              'updatedAt': 12000,
+              'date': checkinDate,
+              'mood': 4,
+              'note': 'from v$version',
+            },
+          ],
       },
     };
   }
 
-  for (var version = 1; version <= 16; version++) {
+  for (var version = 1; version <= kExportSchemaVersion; version++) {
     test('v$version fixture imports with the expected rows and fields', () async {
       final db = createTestDatabase();
       addTearDown(db.close);
@@ -293,6 +304,15 @@ void main() {
           freeze.updatedAt.millisecondsSinceEpoch,
           version >= 3 ? freezeUpdatedAt : freezeCreatedAt,
         );
+      }
+
+      // --- daily notes -----------------------------------------------------
+      final dailyNotes = await db.select(db.dailyNotes).get();
+      expect(dailyNotes, version >= 17 ? hasLength(1) : isEmpty);
+      if (dailyNotes.isNotEmpty) {
+        expect(dailyNotes.single.date, checkinDate);
+        expect(dailyNotes.single.mood, 4);
+        expect(dailyNotes.single.note, 'from v$version');
       }
 
       // --- tombstones (task tombstones filtered) ---------------------------

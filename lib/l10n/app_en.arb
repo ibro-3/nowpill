@@ -969,7 +969,7 @@
   "@statsMoodNotEnough": {
     "description": "Shown in the mood card when fewer than five mood days exist"
   },
-  "statsMoodCaption": "Mood is only recorded on check-in days, so these rates describe those days only.",
+  "statsMoodCaption": "Mood can be logged on any day, with or without a check-in; these rates describe the days with a mood.",
   "@statsMoodCaption": {
     "description": "Caption under the mood card clarifying that unchecked days are not represented"
   },
@@ -1916,5 +1916,21 @@
   "diagnosticsShareFailed": "Could not open the share sheet.",
   "@diagnosticsShareFailed": {
     "description": "Shown when sharing the diagnostics log fails"
+  },
+  "journalMoodPrompt": "How did today feel (optional)?",
+  "@journalMoodPrompt": {
+    "description": "Prompt above the 1-5 mood picker in the daily journal sheet"
+  },
+  "journalNoteHint": "A note to your future self (optional)",
+  "@journalNoteHint": {
+    "description": "Hint text of the daily journal note field"
+  },
+  "journalClear": "Clear entry",
+  "@journalClear": {
+    "description": "Button that deletes the saved daily journal entry"
+  },
+  "journalOpen": "Journal",
+  "@journalOpen": {
+    "description": "Tooltip/label of the action that opens the daily journal"
   }
 }

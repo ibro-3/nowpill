@@ -2,11 +2,13 @@ import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPage;
 
+import '../../domain/date_utils.dart';
 import '../../domain/insights_engine.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/habits/archived_habits_screen.dart';
 import '../../features/habits/habit_detail_screen.dart';
 import '../../features/habits/habits_screen.dart';
+import '../../features/journal/journal_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/runner/routine_runner_screen.dart';
 import '../../features/search/search_screen.dart';
@@ -31,6 +33,7 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String archivedHabits = '/habits/archived';
   static const String routineRunner = '/runner/:routineId';
+  static const String journal = '/journal';
 
   static const String habitDetail = '$habits/:id';
   static const String settingsSection = '$settings/:section';
@@ -51,6 +54,7 @@ abstract final class AppRouteNames {
   static const String habitDetail = 'habitDetail';
   static const String settingsSection = 'settingsSection';
   static const String routineRunner = 'routineRunner';
+  static const String journal = 'journal';
 }
 
 /// Root navigator key. The keyboard-shortcut host sits in `MaterialApp.builder`
@@ -75,6 +79,14 @@ GoRouter buildRouter({GoRouterRedirect? redirect}) {
         path: AppRoutes.archivedHabits,
         name: AppRouteNames.archivedHabits,
         builder: (context, state) => const ArchivedHabitsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.journal,
+        name: AppRouteNames.journal,
+        builder: (context, state) {
+          final date = state.uri.queryParameters['date'];
+          return JournalScreen(date: date ?? formatDate(DateTime.now()));
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

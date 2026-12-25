@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/repositories/habit_repository.dart';
+import 'package:nowpill/domain/schema_version.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Schema v9 → v10 upgrade on a database shaped like a real v9 install:
@@ -54,7 +55,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((r) => r.data.values.first as int)
         .getSingle();
-    expect(version, 16);
+    expect(version, kSchemaVersion);
 
     final checkins = await db.select(db.habitCheckins).get();
     expect(checkins.single.mood, isNull);
