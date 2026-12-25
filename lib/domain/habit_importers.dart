@@ -58,8 +58,9 @@ HabitImportFormat detectHabitImportFormat(String content) {
   final habitIdx = cells.indexOf('habit');
   final dateIdx = cells.indexOf('date');
   if (habitIdx >= 0 && dateIdx >= 0) return HabitImportFormat.nowpillLong;
-  if (cells.first == 'date' && cells.length > 1)
+  if (cells.first == 'date' && cells.length > 1) {
     return HabitImportFormat.loopWide;
+  }
 
   throw const FormatException('Unrecognized import format.');
 }
