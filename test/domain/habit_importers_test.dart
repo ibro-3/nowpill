@@ -150,5 +150,13 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test(
+      'empty or whitespace content throws FormatException, not StateError',
+      () {
+        expect(() => detectHabitImportFormat(''), throwsFormatException);
+        expect(() => detectHabitImportFormat('   \n  '), throwsFormatException);
+      },
+    );
   });
 }

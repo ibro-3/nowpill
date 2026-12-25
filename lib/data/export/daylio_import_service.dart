@@ -8,7 +8,7 @@ class DaylioImportResult {
     required this.moodsMapped,
   });
 
-  /// Distinct dates written (or merged into an existing entry).
+  /// Distinct dates whose content actually changed (no-ops are not counted).
   final int entriesImported;
 
   /// Rows whose mood label mapped to a 1–5 score.
@@ -38,13 +38,18 @@ class DaylioImportService {
 
       final text = _entryText(entry);
       final mood = score ?? existing?.mood;
+      // Duplicate lines must preserve the existing note: the DAO upsert is a
+      // full replace, so writing null here would wipe stored journal text.
       String? note;
       if (text != null && existing?.note != null) {
         final lines = (existing!.note!).split('\n').toSet();
-        if (!lines.contains(text)) note = '${existing.note}\n$text';
+        note = lines.contains(text) ? existing.note : '${existing.note}\n$text';
       } else {
         note = text ?? existing?.note;
       }
+      // Skip no-op writes: re-importing must not churn `updatedAt` (phantom
+      // sync edits) or report dates that gained nothing.
+      if (mood == existing?.mood && note == existing?.note) continue;
       if (mood == null && note == null) continue;
 
       await _notes.upsert(date: entry.date, mood: mood, note: note);

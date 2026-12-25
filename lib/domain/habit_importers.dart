@@ -33,9 +33,11 @@ HabitImportFormat detectHabitImportFormat(String content) {
   if (trimmed.startsWith('{')) return HabitImportFormat.habitKitJson;
 
   final firstLine = trimmed.split('\n').first;
-  var cells = parseCsv(firstLine).first
-      .map((f) => f.trim().toLowerCase())
-      .toList();
+  final parsedHeader = parseCsv(firstLine);
+  if (parsedHeader.isEmpty) {
+    throw const FormatException('Unrecognized import format.');
+  }
+  var cells = parsedHeader.first.map((f) => f.trim().toLowerCase()).toList();
   // Habitify exports are semicolon-delimited; retry with ';' when the
   // comma parse produced a single cell that contains semicolons.
   if (cells.length == 1 && cells.single.contains(';')) {

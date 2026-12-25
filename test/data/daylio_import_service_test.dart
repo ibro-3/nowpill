@@ -27,4 +27,30 @@ void main() {
     expect(note?.note, contains('run'));
     expect(note?.note, contains('extra'));
   });
+
+  test('re-importing the same file is a no-op and never destroys text', () async {
+    final db = AppDatabase.withExecutor(
+      NativeDatabase.memory(),
+      deviceId: 'devA',
+    );
+    addTearDown(db.close);
+    final service = DaylioImportService(DailyNotesRepository(db));
+
+    const csv =
+        'full_date,date,weekday,time,mood,activities,note_title,note\n'
+        '2026-12-24,December 24,Thursday,09:00 AM,happy,run | read,Title,Body\n'
+        '2026-12-24,December 24,Thursday,09:00 PM,,extra,,\n';
+
+    await service.importDaylio(csv);
+    final before = await DailyNotesRepository(db).forDate('2026-12-24');
+
+    final second = await service.importDaylio(csv);
+    expect(second.entriesImported, 0);
+
+    final after = await DailyNotesRepository(db).forDate('2026-12-24');
+    expect(after?.mood, before?.mood);
+    expect(after?.note, before?.note);
+    expect(after?.note, contains('run'));
+    expect(after?.note, contains('extra'));
+  });
 }
