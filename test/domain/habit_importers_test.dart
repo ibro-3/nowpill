@@ -39,4 +39,44 @@ void main() {
       expect(() => parseHabitifyCsv('a;b\n1;2\n'), throwsFormatException);
     });
   });
+
+  group('Daylio CSV', () {
+    test('parses the 8-column export', () {
+      const csv =
+          'full_date,date,weekday,time,mood,activities,note_title,note\n'
+          '2022-10-26,October 26,Wednesday,10:00 PM,captivated,'
+          'at the office | board game,Work day,Shipped the importer\n';
+      final entries = parseDaylioCsv(csv);
+      expect(entries.single.date, '2022-10-26');
+      expect(entries.single.moodLabel, 'captivated');
+      expect(entries.single.activities, ['at the office', 'board game']);
+      expect(entries.single.noteTitle, 'Work day');
+      expect(entries.single.note, 'Shipped the importer');
+    });
+
+    test('parses the legacy 6-column export', () {
+      // Legacy shape: year,date,time,mood,activities,note where `date` is
+      // "Month day". Pinned: build the date as year + parsed month/day;
+      // unparsable dates drop the row.
+      const csv =
+          'year,date,time,mood,activities,note\n'
+          '2021,October 26,09:00 AM,happy,run | read,Morning log\n'
+          '2021,not-a-date,09:00 AM,happy,run,dropped\n';
+      final entries = parseDaylioCsv(csv);
+      expect(entries, hasLength(1));
+      expect(entries.single.date, '2021-10-26');
+      expect(entries.single.activities, ['run', 'read']);
+    });
+
+    test('maps known mood labels and never fabricates scores', () {
+      expect(daylioMoodScore('happy'), greaterThanOrEqualTo(4));
+      expect(daylioMoodScore('awful'), lessThanOrEqualTo(2));
+      expect(daylioMoodScore('sparklejoy'), isNull);
+      expect(daylioMoodScore(null), isNull);
+    });
+
+    test('throws FormatException on unknown headers', () {
+      expect(() => parseDaylioCsv('foo,bar\n1,2\n'), throwsFormatException);
+    });
+  });
 }
