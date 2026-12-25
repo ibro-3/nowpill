@@ -81,6 +81,60 @@ void main() {
     return (data[table] as List).cast<Map<String, Object?>>();
   }
 
+  group('daily notes (schema v17)', () {
+    Map<String, Object?> dailyNote(String uuid, int updatedAt, String date) => {
+      'id': 1,
+      'uuid': uuid,
+      'updatedAt': updatedAt,
+      'date': date,
+      'mood': 4,
+      'note': 'from $uuid',
+    };
+
+    test('same-date rows from two devices dedupe to the newest copy', () {
+      final a = env(
+        'a',
+        data: {
+          'dailyNotes': [dailyNote('note-a', 100, '2026-12-24')],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'dailyNotes': [dailyNote('note-b', 200, '2026-12-24')],
+        },
+      );
+
+      for (final order in [
+        [a, b],
+        [b, a],
+      ]) {
+        final r = mergeEnvelopes(envelopes: order, deviceId: 'a', now: now);
+        final rows = rowsOf(r, 'dailyNotes');
+        expect(rows, hasLength(1), reason: 'one row per date must survive');
+        expect(rows.single['uuid'], 'note-b');
+        expect(rows.single['note'], 'from note-b');
+      }
+    });
+
+    test('different dates from two devices both survive', () {
+      final a = env(
+        'a',
+        data: {
+          'dailyNotes': [dailyNote('note-a', 100, '2026-12-23')],
+        },
+      );
+      final b = env(
+        'b',
+        data: {
+          'dailyNotes': [dailyNote('note-b', 200, '2026-12-24')],
+        },
+      );
+      final r = mergeEnvelopes(envelopes: [a, b], deviceId: 'a', now: now);
+      expect(rowsOf(r, 'dailyNotes'), hasLength(2));
+    });
+  });
+
   group('last-write-wins', () {
     test('newer copy wins regardless of input order', () {
       final old = env(

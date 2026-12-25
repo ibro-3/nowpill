@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowpill/data/db/app_database.dart';
 import 'package:nowpill/data/export/export_service.dart';
+import 'package:nowpill/domain/sync_merge.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -34,6 +35,53 @@ void main() {
     expect(imported?.mood, 3);
     expect(imported?.note, 'Steady day');
   });
+
+  test(
+    'same-date rows from two devices merge then apply without violation',
+    () async {
+      final a = AppDatabase.withExecutor(
+        NativeDatabase.memory(),
+        deviceId: 'devA',
+      );
+      addTearDown(a.close);
+      final b = AppDatabase.withExecutor(
+        NativeDatabase.memory(),
+        deviceId: 'devB',
+      );
+      addTearDown(b.close);
+
+      await a.dailyNotesDao.upsert(
+        date: '2026-12-24',
+        mood: 3,
+        note: 'morning',
+      );
+      await b.dailyNotesDao.upsert(
+        date: '2026-12-24',
+        mood: 5,
+        note: 'evening',
+      );
+
+      final merged = mergeEnvelopes(
+        envelopes: [
+          (await ExportService(a).collect()).toJson(),
+          (await ExportService(b).collect()).toJson(),
+        ],
+        deviceId: 'devA',
+        now: DateTime.now().toUtc(),
+      );
+
+      final target = AppDatabase.withExecutor(
+        NativeDatabase.memory(),
+        deviceId: 'devC',
+      );
+      addTearDown(target.close);
+      // Must not throw a UNIQUE(daily_notes.date) violation.
+      await ExportService(target).applyMerged(merged.envelope);
+      final row = await target.dailyNotesDao.forDate('2026-12-24');
+      expect(row, isNotNull);
+      expect(await target.dailyNotesDao.watchAll().first, hasLength(1));
+    },
+  );
 
   test('v16 import without dailyNotes succeeds', () async {
     final db = AppDatabase.withExecutor(

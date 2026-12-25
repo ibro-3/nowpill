@@ -412,6 +412,9 @@ SyncMergeResult mergeEnvelopes({
   dedupe('skips', ['habitUuid', 'date']);
   dedupe('relapses', ['habitUuid', 'date']);
   dedupe('vacationScopes', ['periodUuid', 'targetKind', 'targetUuid']);
+  // One entry per local day: two devices writing the same date independently
+  // would otherwise violate UNIQUE(daily_notes.date) on apply and brick sync.
+  dedupe('dailyNotes', ['date']);
 
   // --- 7. Assemble the merged envelope. ---
   final data = <String, Object?>{

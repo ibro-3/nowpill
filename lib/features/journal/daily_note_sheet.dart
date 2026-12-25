@@ -83,8 +83,16 @@ class _DailyNoteSheetState extends ConsumerState<DailyNoteSheet> {
     final labels = [l10n.mood1, l10n.mood2, l10n.mood3, l10n.mood4, l10n.mood5];
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      child: SingleChildScrollView(
+        // The modal sheet does not offset for the keyboard (same reason
+        // planner_sheet pads the inset manually); without this the note
+        // field and Save land behind the keyboard on a real device.
+        padding: EdgeInsets.fromLTRB(
+          24,
+          16,
+          24,
+          24 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

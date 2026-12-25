@@ -59,6 +59,27 @@ void main() {
   });
 
   test(
+    'concurrent upserts for the same new date do not violate uniqueness',
+    () async {
+      final db = AppDatabase.withExecutor(
+        NativeDatabase.memory(),
+        deviceId: 'devA',
+      );
+      addTearDown(db.close);
+
+      // Both upserts race on the same missing row: without serialization the
+      // second INSERT would violate UNIQUE(daily_notes.date).
+      await Future.wait([
+        db.dailyNotesDao.upsert(date: '2026-12-24', mood: 4),
+        db.dailyNotesDao.upsert(date: '2026-12-24', mood: 5, note: 'second'),
+      ]);
+
+      final rows = await db.dailyNotesDao.watchAll().first;
+      expect(rows, hasLength(1));
+    },
+  );
+
+  test(
     'upsert replaces one row per date and delete writes a tombstone',
     () async {
       final db = AppDatabase.withExecutor(
