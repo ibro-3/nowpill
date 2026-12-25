@@ -28,8 +28,10 @@ void main() {
         AppRouteNames.onboarding,
         AppRouteNames.habitDetail,
         AppRouteNames.settingsSection,
+        AppRouteNames.journal,
       ]),
     );
+    expect(router.namedLocation(AppRouteNames.journal), '/journal');
   });
 
   test('deep-link routes carry path parameters', () {

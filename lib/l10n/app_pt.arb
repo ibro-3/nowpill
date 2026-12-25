@@ -1033,5 +1033,9 @@
   "diagnosticsClear": "Limpar registo",
   "diagnosticsCleared": "Registo de diagnóstico limpo.",
   "diagnosticsExportSubject": "Diagnóstico da NowPill",
-  "diagnosticsShareFailed": "Não foi possível abrir o menu de partilha."
+  "diagnosticsShareFailed": "Não foi possível abrir o menu de partilha.",
+  "journalMoodPrompt": "Como você se sentiu hoje (opcional)?",
+  "journalNoteHint": "Uma nota para você no futuro (opcional)",
+  "journalClear": "Limpar registro",
+  "journalOpen": "Diário"
 }

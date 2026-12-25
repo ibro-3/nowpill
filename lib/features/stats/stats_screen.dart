@@ -12,8 +12,10 @@ import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/app_overflow_menu.dart';
 import '../../core/widgets/connected_choice_group.dart';
 import '../../core/widgets/soul_illustration.dart';
+import '../../domain/date_utils.dart';
 import '../../domain/insights_engine.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../journal/daily_note_sheet.dart';
 import '../shell/feature_placeholders.dart';
 import '../today/widgets/today_progress_ring.dart';
 import 'stats_providers.dart';
@@ -245,6 +247,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       appBar: M3EAppBar.top(
         titleText: l10n.navStats,
         actions: [
+          AppIconButton(
+            key: const ValueKey('stats-journal-open'),
+            variant: M3EIconButtonVariant.standard,
+            icon: const Icon(M3EIcons.edit),
+            tooltip: l10n.journalOpen,
+            onPressed: () =>
+                showDailyNoteSheet(context, date: formatDate(DateTime.now())),
+          ),
           AppIconButton(
             variant: M3EIconButtonVariant.standard,
             icon: const Icon(M3EIcons.share),

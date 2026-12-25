@@ -306,6 +306,19 @@ void main() {
     await cleanup(tester);
   });
 
+  testWidgets('the stats app bar opens the daily journal', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const ValueKey('stats-journal-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('How did today feel (optional)?'), findsOneWidget);
+    expect(find.byType(M3ETextField), findsOneWidget);
+
+    await cleanup(tester);
+  });
+
   testWidgets('the mood card asks for more days below the minimum', (
     tester,
   ) async {

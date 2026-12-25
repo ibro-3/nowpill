@@ -1916,5 +1916,9 @@
   "diagnosticsShareFailed": "Could not open the share sheet.",
   "@diagnosticsShareFailed": {
     "description": "Shown when sharing the diagnostics log fails"
-  }
+  },
+  "journalMoodPrompt": "How did today feel (optional)?",
+  "journalNoteHint": "A note to your future self (optional)",
+  "journalClear": "Clear entry",
+  "journalOpen": "Journal"
 }

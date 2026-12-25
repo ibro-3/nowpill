@@ -1034,5 +1034,9 @@
   "diagnosticsClear": "مسح السجل",
   "diagnosticsCleared": "تم مسح سجل التشخيص.",
   "diagnosticsExportSubject": "تشخيص NowPill",
-  "diagnosticsShareFailed": "تعذّر فتح قائمة المشاركة."
+  "diagnosticsShareFailed": "تعذّر فتح قائمة المشاركة.",
+  "journalMoodPrompt": "كيف شعرت اليوم (اختياري)؟",
+  "journalNoteHint": "ملاحظة لنفسك في المستقبل (اختياري)",
+  "journalClear": "مسح الإدخال",
+  "journalOpen": "المفكرة"
 }
