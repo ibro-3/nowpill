@@ -160,6 +160,24 @@ void main() {
       expect(await habits.getCheckins(first), isEmpty);
     });
 
+    test('equal sortOrder resolves by lowest id', () async {
+      // Same name AND same sortOrder: the lower id must win.
+      final first = await habits.create(
+        name: 'Read',
+        color: 0xFF2DD4A8,
+        sortOrder: 3,
+      );
+      final second = await habits.create(
+        name: 'Read',
+        color: 0xFF5B8DEF,
+        sortOrder: 3,
+      );
+      expect(second, greaterThan(first), reason: 'ids increase with creation');
+      await applyWidgetCheckInByName(db, 'Read');
+      expect(await habits.getCheckins(first), hasLength(1));
+      expect(await habits.getCheckins(second), isEmpty);
+    });
+
     test('re-applying by name is idempotent', () async {
       final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);
       await applyWidgetCheckInByName(db, 'Read');

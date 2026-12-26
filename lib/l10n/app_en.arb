@@ -1894,7 +1894,7 @@
   "@helpAutomationTitle": {
     "description": "FAQ topic title about automation-app check-ins"
   },
-  "helpAutomationBody": "Tasker and similar apps can check habits in for you: send a broadcast named app.nowpill.action.CHECK_HABIT with a payload extra like checkName:Read or check:12. The automation app must declare the app.nowpill.permission.AUTOMATE permission. Nothing leaves your device.",
+  "helpAutomationBody": "Tasker and similar apps can check habits in for you: send a broadcast named app.nowpill.action.CHECK_HABIT with a payload extra like checkName:Read or check:12. Nothing leaves your device.",
   "@helpAutomationBody": {
     "description": "FAQ answer about automation-app check-ins"
   },

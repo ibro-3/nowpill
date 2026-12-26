@@ -25,12 +25,6 @@
     <!-- INTERNET and REQUEST_INSTALL_PACKAGES are added only by the `github`
          flavor source set (android/app/src/github), never on Google Play
          builds. -->
-    <!-- Automation check-ins (P1-6a): external apps (Tasker, MacroDroid, …)
-         declare this normal-level permission to send CHECK_HABIT broadcasts.
-         Senders without it are silently dropped by the system. -->
-    <permission
-        android:name="app.nowpill.permission.AUTOMATE"
-        android:protectionLevel="normal"/>
     <application
         android:label="NowPill"
         android:name="${applicationName}"
@@ -195,12 +189,15 @@
             </intent-filter>
         </receiver>
         <!-- Automation check-ins (P1-6a): Tasker-compatible broadcast that
-              forwards to WidgetActionReceiver; permission-gated so only
-              senders declaring app.nowpill.permission.AUTOMATE get through. -->
+              forwards to WidgetActionReceiver. Deliberately ungated: stock
+              Tasker/MacroDroid cannot hold custom permissions (Send Intent
+              has no permission field), and a normal-level permission would
+              not deter malicious senders anyway. Safety comes from the
+              receiver's check:/checkName: prefix gate, the Dart parser, and
+              the surface being check-in-only, idempotent and silent. -->
         <receiver
             android:exported="true"
-            android:name=".AutomationReceiver"
-            android:permission="app.nowpill.permission.AUTOMATE">
+            android:name=".AutomationReceiver">
             <intent-filter>
                 <action android:name="app.nowpill.action.CHECK_HABIT"/>
             </intent-filter>

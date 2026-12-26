@@ -38,7 +38,7 @@ const String kWidgetActionCheckName = 'checkName';
     if (parts.length != 2) return null;
     final id = int.tryParse(parts[1]);
     if (id == null) return null;
-    return (action: action, habitId: id, habitName: null);
+    return (action: kWidgetActionCheck, habitId: id, habitName: null);
   }
   if (action == kWidgetActionCheckName) {
     final name = rest.trim();
