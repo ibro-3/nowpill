@@ -31,6 +31,20 @@ void main() {
         expect(parseWidgetActionPayload(s), isNull, reason: '$s');
       }
     });
+
+    test('parses checkName and splits on the first colon', () {
+      final p = parseWidgetActionPayload('checkName:Read: deep work');
+      expect(p, isNotNull);
+      expect(p!.action, kWidgetActionCheck);
+      expect(p.habitId, isNull);
+      expect(p.habitName, 'Read: deep work');
+    });
+
+    test('trims whitespace and rejects empty names', () {
+      expect(parseWidgetActionPayload('checkName:  Read  ')?.habitName, 'Read');
+      expect(parseWidgetActionPayload('checkName:'), isNull);
+      expect(parseWidgetActionPayload('checkName:   '), isNull);
+    });
   });
 
   group('applyWidgetCheckIn', () {
@@ -95,6 +109,62 @@ void main() {
         checkins.single.updatedAt.millisecondsSinceEpoch,
         greaterThanOrEqualTo(before - 1000),
       );
+    });
+  });
+
+  group('applyWidgetCheckInByName', () {
+    late AppDatabase db;
+    late HabitRepository habits;
+
+    setUp(() {
+      db = createTestDatabase();
+      habits = HabitRepository(db);
+    });
+
+    tearDown(() async {
+      await db.close();
+    });
+
+    test('checks in the unique case-insensitive match', () async {
+      final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);
+      final snapshot = await applyWidgetCheckInByName(db, 'read');
+      expect(snapshot, isNotNull);
+      final checkins = await habits.getCheckins(id);
+      expect(checkins.single.date, formatDate(DateTime.now()));
+      expect(snapshot!.done, 1);
+    });
+
+    test('ignores archived habits and unknown names', () async {
+      final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);
+      await habits.archive(id);
+      expect(await applyWidgetCheckInByName(db, 'Read'), isNull);
+      expect(await applyWidgetCheckInByName(db, 'Nope'), isNull);
+      expect(await habits.getCheckins(id), isEmpty);
+    });
+
+    test('ambiguous names resolve by sortOrder then id', () async {
+      // Both active and named 'Read'; the second has the lower sortOrder,
+      // so it must win the tie-break.
+      final first = await habits.create(
+        name: 'Read',
+        color: 0xFF2DD4A8,
+        sortOrder: 5,
+      );
+      final second = await habits.create(
+        name: 'Read',
+        color: 0xFF5B8DEF,
+        sortOrder: 1,
+      );
+      await applyWidgetCheckInByName(db, 'Read');
+      expect(await habits.getCheckins(second), hasLength(1));
+      expect(await habits.getCheckins(first), isEmpty);
+    });
+
+    test('re-applying by name is idempotent', () async {
+      final id = await habits.create(name: 'Read', color: 0xFF2DD4A8);
+      await applyWidgetCheckInByName(db, 'Read');
+      await applyWidgetCheckInByName(db, 'Read');
+      expect(await habits.getCheckins(id), hasLength(1));
     });
   });
 }

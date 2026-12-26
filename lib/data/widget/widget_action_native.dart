@@ -42,7 +42,11 @@ Future<String?> _handle(String? payload) async {
     // The device identity matches the main isolate's, so tombstones written
     // here carry the same id (a check-in writes none, but keep it consistent).
     db = await openBackgroundDatabase();
-    final snapshot = await applyWidgetCheckIn(db, parsed.habitId);
+    final snapshot = parsed.habitId != null
+        ? await applyWidgetCheckIn(db, parsed.habitId!)
+        : parsed.habitName != null
+        ? await applyWidgetCheckInByName(db, parsed.habitName!)
+        : null;
     return snapshot == null ? null : jsonEncode(snapshot.toJson());
   } catch (_) {
     // Guarded: a failed action must never crash the background isolate.
