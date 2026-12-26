@@ -25,6 +25,12 @@
     <!-- INTERNET and REQUEST_INSTALL_PACKAGES are added only by the `github`
          flavor source set (android/app/src/github), never on Google Play
          builds. -->
+    <!-- Automation check-ins (P1-6a): external apps (Tasker, MacroDroid, …)
+         declare this normal-level permission to send CHECK_HABIT broadcasts.
+         Senders without it are silently dropped by the system. -->
+    <permission
+        android:name="app.nowpill.permission.AUTOMATE"
+        android:protectionLevel="normal"/>
     <application
         android:label="NowPill"
         android:name="${applicationName}"
@@ -186,6 +192,17 @@
             android:name=".WidgetActionReceiver">
             <intent-filter>
                 <action android:name="app.nowpill.widget.CHECK"/>
+            </intent-filter>
+        </receiver>
+        <!-- Automation check-ins (P1-6a): Tasker-compatible broadcast that
+              forwards to WidgetActionReceiver; permission-gated so only
+              senders declaring app.nowpill.permission.AUTOMATE get through. -->
+        <receiver
+            android:exported="true"
+            android:name=".AutomationReceiver"
+            android:permission="app.nowpill.permission.AUTOMATE">
+            <intent-filter>
+                <action android:name="app.nowpill.action.CHECK_HABIT"/>
             </intent-filter>
         </receiver>
         <!-- Widget freshness (v0.60): re-renders widgets after midnight, on
