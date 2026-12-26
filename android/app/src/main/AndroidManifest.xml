@@ -188,6 +188,20 @@
                 <action android:name="app.nowpill.widget.CHECK"/>
             </intent-filter>
         </receiver>
+        <!-- Automation check-ins (P1-6a): Tasker-compatible broadcast that
+              forwards to WidgetActionReceiver. Deliberately ungated: stock
+              Tasker/MacroDroid cannot hold custom permissions (Send Intent
+              has no permission field), and a normal-level permission would
+              not deter malicious senders anyway. Safety comes from the
+              receiver's check:/checkName: prefix gate, the Dart parser, and
+              the surface being check-in-only, idempotent and silent. -->
+        <receiver
+            android:exported="true"
+            android:name=".AutomationReceiver">
+            <intent-filter>
+                <action android:name="app.nowpill.action.CHECK_HABIT"/>
+            </intent-filter>
+        </receiver>
         <!-- Widget freshness (v0.60): re-renders widgets after midnight, on
              date/time/zone changes, after reboot and after app updates. The
              alarm is the dependable trigger; the broadcasts are best-effort.

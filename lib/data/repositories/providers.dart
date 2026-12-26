@@ -165,7 +165,11 @@ WidgetBridgeService widgetBridgeService(Ref ref) {
     if (call.method != 'apply') return null;
     final parsed = parseWidgetActionPayload(call.arguments as String?);
     if (parsed == null) return null;
-    final snapshot = await applyWidgetCheckIn(db, parsed.habitId);
+    final snapshot = parsed.habitId != null
+        ? await applyWidgetCheckIn(db, parsed.habitId!)
+        : parsed.habitName != null
+        ? await applyWidgetCheckInByName(db, parsed.habitName!)
+        : null;
     refreshDatabaseStreams(db);
     return snapshot == null ? null : jsonEncode(snapshot.toJson());
   });

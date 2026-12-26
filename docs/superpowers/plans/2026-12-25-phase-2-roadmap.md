@@ -72,6 +72,10 @@ validation polish → whichever plan next touches l10n or the router.
 ## Plans written
 
 **P0-3 Competitor importers** — `docs/superpowers/plans/2026-12-25-p0-3-competitor-importers.md`
-(research done 2026-12-25; TickTick deferred to its own plan because its
-habits export as XLSX, which needs a dependency decision). Next: **P0-2 iOS
-parity** (macOS gate) or **P1-6 automation surface** (next pure-Linux item).
+(merged; TickTick deferred to its own plan because its habits export as
+XLSX, which needs a dependency decision).
+
+**P1-6a Automation surface (Tasker-style check-ins)** —
+`docs/superpowers/plans/2026-12-25-p1-6-automation-surface.md` (iOS App
+Intents folded into P0-2; read-only API/MCP split out as P1-6b). Next after
+this: **P1-6b API/MCP** or **P0-2 iOS parity** (macOS gate).

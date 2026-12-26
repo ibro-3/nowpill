@@ -1027,6 +1027,8 @@
   "helpBackupBody": "صدّر أو استعِد نسخة احتياطية متى شئت من الإعدادات ← البيانات. يحفظ NowPill أيضًا نسخة تلقائية يومية على هذا الجهاز.",
   "helpWidgetsTitle": "الأدوات المصغرة للشاشة الرئيسية",
   "helpWidgetsBody": "أضف أداة NowPill المصغرة من منتقي الأدوات في شاشتك الرئيسية. تعرض تقدّم اليوم ويمكنها تسجيل العادات.",
+  "helpAutomationTitle": "الأتمتة",
+  "helpAutomationBody": "يمكن لتطبيقات مثل Tasker تسجيل العادات نيابةً عنك: أرسل رسالة broadcast باسم app.nowpill.action.CHECK_HABIT مع extra payload مثل checkName:قراءة أو check:12. لا شيء يغادر جهازك.",
   "diagnostics": "التشخيص",
   "diagnosticsTitle": "تشخيص التطبيق",
   "diagnosticsDesc": "تُحفظ أخطاء هذه الجلسة في ذاكرة هذا الجهاز فقط. صدّر السجل لإرفاقه بتقرير خطأ أو امسحه. لا يُرسل أي شيء تلقائيًا.",

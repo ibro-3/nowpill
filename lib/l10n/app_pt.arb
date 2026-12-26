@@ -1026,6 +1026,8 @@
   "helpBackupBody": "Exporta ou restaura uma cópia quando quiseres em Definições → Dados. A NowPill também guarda uma cópia automática diária neste dispositivo.",
   "helpWidgetsTitle": "Widgets do ecrã principal",
   "helpWidgetsBody": "Adiciona o widget da NowPill a partir do seletor de widgets do ecrã principal. Mostra o progresso de hoje e permite registar hábitos.",
+  "helpAutomationTitle": "Automações",
+  "helpAutomationBody": "O Tasker e apps semelhantes podem registar hábitos por ti: envia um broadcast chamado app.nowpill.action.CHECK_HABIT com um extra payload como checkName:Leitura ou check:12. Nada sai do teu dispositivo.",
   "diagnostics": "Diagnóstico",
   "diagnosticsTitle": "Diagnóstico da aplicação",
   "diagnosticsDesc": "Os erros desta sessão ficam apenas na memória deste dispositivo. Exporta o registo para o incluir num relatório de erro ou limpa-o. Nada é enviado automaticamente.",
