@@ -44,6 +44,11 @@ class HelpSheet extends StatelessWidget {
       body: l10n.helpWidgetsBody,
       icon: M3EIcons.widgets,
     ),
+    (
+      title: l10n.helpAutomationTitle,
+      body: l10n.helpAutomationBody,
+      icon: M3EIcons.settings_remote,
+    ),
   ];
 
   /// Opens the help sheet.

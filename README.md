@@ -91,6 +91,10 @@ Current release: **v0.70.0** (see `CHANGELOG.md`).
 - **Quick actions (Android)** — long-press launcher shortcuts for New habit,
   Today and Routine runner, and a Quick Settings tile that checks the next
   undone habit (or opens the app when everything is done).
+- **Automation (Android)** — a permission-protected broadcast
+  (`app.nowpill.action.CHECK_HABIT`, extra `payload` = `check:<id>` or
+  `checkName:<name>`) checks habits in through the same headless engine as
+  the widgets; automation apps declare `app.nowpill.permission.AUTOMATE`.
 - **Quit habits** — track what you're leaving behind without logging good days:
   pick a quit date, log relapses when they happen, and keep a "days clean"
   streak with a best-ever record. Relapses and the quit date sync and back up.
